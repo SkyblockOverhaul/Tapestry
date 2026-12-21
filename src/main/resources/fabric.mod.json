@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["Saotzuri"],
+  "contact": {
+    "sources": "https://github.com/SkyblockOverhaul/Tapestry",
+    "issues": "https://github.com/SkyblockOverhaul/Tapestry/issues"
+  },
+  "license": "LicenseRef-Tapestry",
+  "icon": "assets/tapestry/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      { "adapter": "kotlin", "value": "net.sbo.tapestry.TapestryMod" }
+    ]
+  },
+  "mixins": [
+    { "config": "tapestry.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_constraint}",
+    "minecraft": "${mc_version_constraint}",
+    "java": ">=${java_version_major}",
+    "fabric-api": ">=${fabric_api_constraint}",
+    "fabric-language-kotlin": ">=${fabric_language_kotlin_version}",
+    "weaveui": ">=${weaveui_version}"
+  }
+}

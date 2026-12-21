@@ -1,0 +1,116 @@
+package net.sbo.tapestry.data
+
+import net.sbo.tapestry.api.EditorSettings
+import net.sbo.tapestry.api.HudLayout
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Base64
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class HudTemplateTest {
+    private val sample = HudTemplate(
+        HudTemplate.VERSION,
+        EditorSettings(
+            grid = true,
+            frames = listOf("tapestry:frame-1"),
+            styles = mapOf(
+                "tapestry:frame-1" to mapOf("frame" to mapOf("image" to "banner.png", "bgColor" to "#112233ff")),
+                "sbo:diana_loot" to mapOf("frame" to mapOf("bgColor" to "#445566ff"))
+            )
+        ),
+        mapOf(
+            "tapestry:frame-1" to HudLayout(offsetX = 10f, offsetY = 20f, scale = 1.5f),
+            "sbo:diana_loot" to HudLayout(offsetX = 30f, offsetY = 40f),
+            "skyhanni:pet" to HudLayout(offsetX = 50f, offsetY = 60f)
+        )
+    )
+
+    @Test
+    fun roundTripsCodeAndSubsets() {
+        val encoded = sample.code()
+        assertTrue(encoded.startsWith("TAP1:"))
+        val decoded = HudTemplate.decode(encoded)
+        assertEquals(sample, decoded)
+
+        val subset = decoded.subset(setOf("tapestry:frame-1"), styles = true, settings = false)
+        assertEquals(setOf("tapestry:frame-1"), subset.elements.keys)
+        assertEquals(setOf("tapestry:frame-1"), subset.editor?.styles?.keys)
+        assertEquals(listOf("tapestry:frame-1"), subset.editor?.frames)
+        assertEquals(false, subset.editor?.grid)
+    }
+
+    @Test
+    fun mergesPartialAndCompleteTemplates() {
+        val base = SavedProfile(
+            EditorSettings(
+                grid = false,
+                frames = listOf("tapestry:frame-2"),
+                styles = mapOf("sbo:other" to mapOf("frame" to mapOf("bgColor" to "#ffffffff")))
+            ),
+            mapOf("sbo:other" to HudLayout(offsetX = 5f))
+        )
+        val partial = sample.subset(setOf("tapestry:frame-1"), styles = true, settings = false)
+            .merge(base, settings = false, styles = true, complete = false)
+        assertEquals(setOf("sbo:other", "tapestry:frame-1"), partial.elements.keys)
+        assertEquals(listOf("tapestry:frame-2", "tapestry:frame-1"), partial.editor.frames)
+        assertTrue("sbo:other" in partial.editor.styles && "tapestry:frame-1" in partial.editor.styles)
+
+        val full = sample.merge(base, settings = true, styles = true, complete = true)
+        assertEquals(sample.elements, full.elements)
+        assertEquals(true, full.editor.grid)
+        assertEquals(listOf("tapestry:frame-1"), full.editor.frames)
+    }
+
+    @Test
+    fun exportsAndReadsZipArchivesWithImages(@TempDir temp: Path) {
+        val textures = temp.resolve("textures")
+        val out = temp.resolve("templates")
+        Files.createDirectories(textures)
+        val png = byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)
+        Files.write(textures.resolve("banner.png"), png)
+
+        val zip = sample.export(out, textures)
+        val (loaded, images) = HudTemplate.archive(zip)
+        assertEquals(sample, loaded)
+        assertEquals(setOf("banner.png"), images.keys)
+        assertArrayEquals(png, images["banner.png"])
+
+        val renamed = loaded.renameImages(mapOf("banner.png" to "banner-2.png"))
+        assertEquals(setOf("banner-2.png"), renamed.images())
+    }
+
+    @Test
+    fun rejectsMalformedCodesAndUnsafeArchives(@TempDir temp: Path) {
+        assertThrows(IllegalArgumentException::class.java) { HudTemplate.decode("BAD:abc") }
+        val badScale = gzipCode("""{"version":1,"editor":{"context":"GAME"},"elements":{"a":{"anchor":"TOP_LEFT","offsetX":0,"offsetY":0,"scale":9.0,"opacity":1.0,"overrides":{}}}}""")
+        assertThrows(IllegalArgumentException::class.java) { HudTemplate.decode(badScale) }
+        val badFrame = gzipCode("""{"version":1,"editor":{"context":"GAME","frames":["bad:id"]},"elements":{}}""")
+        assertThrows(IllegalArgumentException::class.java) { HudTemplate.decode(badFrame) }
+
+        val traversal = temp.resolve("bad.zip")
+        ZipOutputStream(Files.newOutputStream(traversal)).use { zip ->
+            zip.putNextEntry(ZipEntry("layout.json"))
+            zip.write("""{"version":1,"editor":{"context":"GAME"},"elements":{}}""".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("textures/../evil.png"))
+            zip.write(byteArrayOf(1, 2, 3))
+            zip.closeEntry()
+        }
+        assertThrows(IllegalArgumentException::class.java) { HudTemplate.archive(traversal) }
+    }
+
+    private fun gzipCode(json: String): String {
+        val buffer = ByteArrayOutputStream()
+        GZIPOutputStream(buffer).use { it.write(json.toByteArray()) }
+        return "TAP1:" + Base64.getEncoder().encodeToString(buffer.toByteArray())
+    }
+}

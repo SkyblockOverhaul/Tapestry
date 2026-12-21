@@ -1,0 +1,23 @@
+package net.sbo.tapestry.mixin;
+
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.sbo.tapestry.api.HudEditorScreen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/** Skip the effect cards only on the inventory drawn inside the HUD editor. */
+@Mixin(InventoryScreen.class)
+abstract class InventoryPreviewMixin {
+    @WrapWithCondition(
+        method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/EffectsInInventory;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V")
+    )
+    private boolean tapestry$showEffects(EffectsInInventory effects, GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
+        return !(Minecraft.getInstance().gui.screen() instanceof HudEditorScreen editor)
+            || editor.getInventoryPreview() != (Object) this;
+    }
+}

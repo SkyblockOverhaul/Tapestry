@@ -1,0 +1,97 @@
+package net.sbo.tapestry.skyblock.scoreboard
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+/** Transforms only the matching tokens of changed sidebar lines. Surrounding icons and labels stay intact. */
+internal object LineFormat {
+    private val clock = Regex("""\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])m\b""", RegexOption.IGNORE_CASE)
+    private val date = Regex("""\b(0?[1-9]|1[0-2])/(0?[1-9]|[12]\d|3[01])/(\d{4}|\d{2})\b""")
+    private val number = Regex("""(?<![\w.,])(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d+)?(?![\w.,])""")
+    private val units = listOf("", "k", "M", "B", "T")
+
+    private val level = Regex("""\[(?:Lvl|Level)\s+\d+]\s*""", RegexOption.IGNORE_CASE)
+    private val dungeon = Regex("""The Catacombs\s*\([FM]\d+\)|Dungeon Cleared:|Cleared:\s*\d+%""", RegexOption.IGNORE_CASE)
+    private val slayerArea = Regex(
+        """Hub|Graveyard|Coal Mine|Wilderness|Ruins|Crypt|Spider|Arachne|Howling|Park|The End|Dragon|Void Sepulture|Crimson|Burning|Stronghold|Smoldering|Rift|Stillgore|Chateau""",
+        RegexOption.IGNORE_CASE
+    )
+    private val eventLine = Regex(
+        """^(?:Event|Next Event|Jacob'?s Contest|Spooky Festival|Traveling Zoo|New Year|Jerry'?s Workshop|Season of Jerry|Dark Auction|Hoppity|Carnival|Mining Fiesta|Fishing Festival|Mythological|Cult of the Fallen Star|Election|Mayor|Broodmother|Magma Boss|Kuudra|Dragon)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun inDungeon(line: String) = dungeon.containsMatchIn(line)
+
+    /** Removes Minecraft section formatting codes without allocating when none are present. */
+    fun stripFormatting(raw: String): String {
+        val first = raw.indexOf('\u00a7')
+        if (first < 0) return raw
+        val out = StringBuilder(raw.length)
+        out.append(raw, 0, first)
+        var i = first
+        while (i < raw.length) {
+            if (raw[i] == '\u00a7' && i + 1 < raw.length) i += 2
+            else out.append(raw[i++])
+        }
+        return out.toString()
+    }
+
+    fun inSlayerArea(line: String) = slayerArea.containsMatchIn(line)
+
+    fun isEvent(line: String) = eventLine.containsMatchIn(line)
+
+    fun eventPriority(line: String): Int {
+        val lower = line.lowercase()
+        return when {
+            lower.startsWith("next event") -> 40
+            "jacob" in lower || "spooky" in lower || "mythological" in lower || "dark auction" in lower -> 0
+            "fiesta" in lower || "fishing festival" in lower || "carnival" in lower -> 5
+            "dragon" in lower || "magma boss" in lower || "kuudra" in lower || "broodmother" in lower -> 10
+            "jerry" in lower || "new year" in lower || "hoppity" in lower || "traveling zoo" in lower -> 15
+            "election" in lower || "mayor" in lower || "cult" in lower -> 20
+            else -> 30
+        }
+    }
+
+    fun withoutLevel(line: String) = level.replaceFirst(line, "")
+
+    fun perk(line: String) = line.startsWith("- ") || line.startsWith("\u2022 ") || line.startsWith("\u2726 ")
+
+    fun label(line: String, prefix: String): String {
+        if (prefix.isEmpty() || ':' !in line || line.startsWith("Party Leader:", true) || perk(line)) return line
+        return prefix.removeSuffix(":") + ":" + line.substringAfter(':')
+    }
+
+    fun season(line: String) = when {
+        "Spring" in line -> "color: #88db8e;"
+        "Summer" in line -> "color: #ffda61;"
+        "Autumn" in line -> "color: #ffa65a;"
+        "Winter" in line -> "color: #92dcff;"
+        else -> ""
+    }
+
+    fun clock(line: String) = clock.replace(line) {
+        val hour = it.groupValues[1].toInt() % 12 + if (it.groupValues[3].equals("p", true)) 12 else 0
+        hour.toString().padStart(2, '0') + ":" + it.groupValues[2]
+    }
+
+    fun date(line: String, order: String?): String {
+        if (order != "day" && order != "year") return line
+        return date.replace(line) {
+            val month = it.groupValues[1].padStart(2, '0')
+            val day = it.groupValues[2].padStart(2, '0')
+            val year = it.groupValues[3]
+            if (order == "year") "$year-$month-$day" else "$day/$month/$year"
+        }
+    }
+
+    fun compact(line: String) = number.replace(line) {
+        val value = it.value.replace(",", "").toBigDecimalOrNull() ?: return@replace it.value
+        var unit = ((value.precision() - value.scale() - 1) / 3).coerceIn(0, units.lastIndex)
+        if (unit == 0) return@replace it.value
+        fun scaled() = value.movePointLeft(unit * 3).setScale(1, RoundingMode.HALF_UP)
+        if (unit < units.lastIndex && scaled() >= BigDecimal(1000)) unit++
+        scaled().stripTrailingZeros().toPlainString() + units[unit]
+    }
+}

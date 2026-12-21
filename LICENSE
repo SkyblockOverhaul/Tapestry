@@ -1,0 +1,63 @@
+Tapestry License
+Copyright (c) 2026 Saotzuri. All rights reserved.
+
+"Tapestry" means the source code, resources and compiled files in this
+repository, except the third-party components listed at the end, which keep
+their own licenses. A "Release" is an unmodified compiled build of Tapestry
+published by the copyright holder (for example on Modrinth, the project's
+Maven repository or its GitHub releases).
+
+1. Using a Release
+
+   You may, free of charge, install and use a Release. You may use a Release
+   as a dependency of your own mod and bundle the unmodified Release inside
+   your mod (for example jar-in-jar) and distribute it with your mod. Your mod
+   may be under any license. This license does not cover your own code.
+
+2. Private use and changes
+
+   You may view and study the source code, build it, and change it for your
+   own private use. A changed or self-built version must stay with you. You
+   may not publish, distribute, upload, sell or offer for download such a
+   version or any part of it, and you may not share it with others.
+
+3. Forks and contributions
+
+   You may fork this repository to prepare contributions to it (pull
+   requests, or patches attached to issues). You may not publish Tapestry or
+   a part of it as your own or under another name. Bugs and feature requests
+   belong in this repository's issue tracker.
+
+4. Contributions
+
+   By submitting a contribution (a pull request, patch or code in an issue)
+   you confirm that you have the right to submit it, and you grant the
+   copyright holder a perpetual, worldwide, non-exclusive, royalty-free,
+   irrevocable license to use, modify, sublicense and distribute your
+   contribution under any license, including this one and later versions of
+   it.
+
+5. Notices
+
+   Keep this license and the copyright notice inside any copy of a Release you
+   distribute. Do not remove or change them.
+
+6. Everything else
+
+   Any right not granted here is reserved by the copyright holder. Permission
+   for other uses can be asked for in the repository's issue tracker.
+
+7. No warranty
+
+   Tapestry is provided "as is", without warranty of any kind, express or
+   implied, including the warranties of merchantability, fitness for a
+   particular purpose and non-infringement. In no event shall the copyright
+   holder be liable for any claim, damages or other liability arising from or
+   in connection with Tapestry or its use.
+
+8. Termination
+
+   If you break this license, your rights under it end automatically.
+
+Third-party components bundled with Tapestry, under their own licenses:
+- WeaveUI (bundled jar-in-jar): WeaveUI License
