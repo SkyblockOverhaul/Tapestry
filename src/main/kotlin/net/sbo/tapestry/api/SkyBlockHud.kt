@@ -181,7 +181,6 @@ object SkyBlockHud {
         level = null
         TabWidgets.reset()
         BankTracker.reset()
-        EquipmentHud.resetSession()
         inventoryHud?.clear()
         armorHud?.clear()
         equipmentHud?.clear()
@@ -231,7 +230,6 @@ object SkyBlockHud {
             armorHud?.clear()
             if (current == null) {
                 BankTracker.reset()
-                EquipmentHud.resetSession()
                 equipmentHud?.clear()
                 bars?.clear()
             }

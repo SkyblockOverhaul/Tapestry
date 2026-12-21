@@ -49,8 +49,9 @@ internal class ExtraFields(private val elements: MutableList<SkyBlockElement>?) 
             list.add(target)
             Slot(target).also { slots[kind.ordinal] = it }
         }
-        slot.current = text
-        slot.sample = text
+        val display = if (kind == Extra.SKILL && text.endsWith("/0)")) text.removeSuffix("/0)") + ")" else text
+        slot.current = display
+        slot.sample = display
     }
 
     fun refresh(fresh: Boolean, preview: Boolean, styles: Map<String, ElementStyle>) {

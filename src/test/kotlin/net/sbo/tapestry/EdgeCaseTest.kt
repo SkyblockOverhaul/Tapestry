@@ -99,6 +99,10 @@ class EdgeCaseTest {
         assertEquals("Bank: 500M", BankTracker.line())
         assertTrue(BankTracker.onChat("\u00a7aYou deposited 10M coins! You now have 510M coins in your account!"))
         assertEquals("Bank: 510M", BankTracker.line())
+        assertTrue(BankTracker.onChat("\u00a7aDeposited 1M coins! There's now 1M coins in the account!"))
+        assertEquals("Bank: 1M", BankTracker.line())
+        assertEquals("Purse: 47.8M", LineFormat.compact("Purse: 47,770,243"))
+        assertEquals("Bank: 1M / 1.4M", LineFormat.compact("Bank: 1,000,000.8 / 1,356,353.1"))
         BankTracker.reset()
         assertNull(BankTracker.line())
 

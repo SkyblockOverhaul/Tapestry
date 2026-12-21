@@ -170,18 +170,23 @@ internal class Sidebar {
         if (look.value(Section.EVENT.part, StyleProp.SORT_EVENTS) != "false") {
             rows[Section.EVENT]?.takeIf { it.size > 1 }?.sortBy(LineFormat::eventPriority)
         }
+        val globalCompact = display[StyleProp.COMPACT.key] == "true"
         val ordered = order.flatMap { section ->
             val values = look.source[section.part]
             if (section.name in hidden) emptyList() else rows[section].orEmpty().mapNotNull { line ->
                 if (values?.get(StyleProp.PERKS.key) == "false" && LineFormat.perk(line)) return@mapNotNull null
                 if (values?.get(StyleProp.SHOW_LEADER.key) == "false" && line.startsWith("Party Leader:", true)) return@mapNotNull null
+                val compact = when (values?.get(StyleProp.COMPACT.key)) {
+                    "true" -> true
+                    "false" -> false
+                    else -> globalCompact && section in compactable
+                }
                 val formatted = when {
-                    values == null -> line
-                    section == Section.TIME && values[StyleProp.CLOCK_24.key] == "true" -> LineFormat.clock(line)
-                    section == Section.DATE -> LineFormat.date(line, values[StyleProp.DATE_ORDER.key])
-                    section == Section.PET && values[StyleProp.SHOW_LEVEL.key] == "false" -> LineFormat.withoutLevel(line)
-                    section == Section.OTHER && values[StyleProp.MARK_UNKNOWN.key] == "true" && line.isNotEmpty() -> "[?] $line"
-                    values[StyleProp.COMPACT.key] == "true" -> LineFormat.compact(line)
+                    section == Section.TIME && values?.get(StyleProp.CLOCK_24.key) == "true" -> LineFormat.clock(line)
+                    section == Section.DATE && values != null -> LineFormat.date(line, values[StyleProp.DATE_ORDER.key])
+                    section == Section.PET && values?.get(StyleProp.SHOW_LEVEL.key) == "false" -> LineFormat.withoutLevel(line)
+                    section == Section.OTHER && values?.get(StyleProp.MARK_UNKNOWN.key) == "true" && line.isNotEmpty() -> "[?] $line"
+                    compact -> LineFormat.compact(line)
                     else -> line
                 }
                 val label = values?.get(StyleProp.PREFIX.key)?.trim()?.take(40).orEmpty()
@@ -288,6 +293,7 @@ internal class Sidebar {
 
     private companion object {
         val tabBalances = listOf(Section.BANK, Section.GEMS, Section.BITS_AVAILABLE)
+        val compactable = setOf(Section.PURSE, Section.BANK, Section.GEMS, Section.BITS, Section.BITS_AVAILABLE, Section.POWDER)
         val customHeadTail = listOf(Section.TITLE, Section.FOOTER)
         val comparator = compareByDescending<PlayerScoreEntry> { it.value() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.owner() }
         val date = Regex("""\d+/\d+/\d+|Spring|Summer|Autumn|Winter""")

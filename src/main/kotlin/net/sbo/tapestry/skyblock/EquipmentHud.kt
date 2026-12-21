@@ -1,7 +1,12 @@
 package net.sbo.tapestry.skyblock
 
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.NbtAccounter
+import net.minecraft.nbt.NbtIo
+import net.minecraft.nbt.NbtOps
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.api.Anchor
@@ -10,10 +15,15 @@ import net.sbo.tapestry.api.HudLayout
 import net.sbo.tapestry.api.StyleProp
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.item
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /**
  * Displays the four SkyBlock equipment slots (necklace, cloak, belt, gloves).
- * Caches item stacks when the player opens the Equipment menu, checking stateId once per change.
+ * Caches item stacks when the player opens the Equipment menu and persists them per account as NBT across restarts.
  * Unchanged ticks and frames do zero allocations.
  */
 internal class EquipmentHud {
@@ -39,6 +49,7 @@ internal class EquipmentHud {
             if (element.present) clear()
             return
         }
+        if (ensureLoaded(mc)) dirty = true
         scanMenu(mc)
         if (!dirty) return
         dirty = false
@@ -74,6 +85,7 @@ internal class EquipmentHud {
         lastState = menu.stateId
         if (!screen.title.string.contains("Equipment", true)) return
         if (menu.slots.size <= MENU_SLOTS[MENU_SLOTS.lastIndex]) return
+        var changed = false
         for (i in MENU_SLOTS.indices) {
             val stack = menu.slots[MENU_SLOTS[i]].item
             val emptyPlaceholder = stack.isEmpty || stack.hoverName.string.contains("Empty Equipment", true)
@@ -82,18 +94,72 @@ internal class EquipmentHud {
             val same = prev == null && next == null || prev != null && next != null && ItemStack.matches(prev, next)
             if (!same) {
                 cached[i] = next
-                dirty = true
+                changed = true
             }
+        }
+        if (changed) {
+            dirty = true
+            save(mc)
         }
     }
 
     companion object {
+        private const val MAX_FILE_BYTES = 2L * 1024L * 1024L
         private val MENU_SLOTS = intArrayOf(10, 19, 28, 37)
         private val cached = arrayOfNulls<ItemStack>(MENU_SLOTS.size)
+        private var loadedAccount: String? = null
+        private val dir: Path by lazy { FabricLoader.getInstance().configDir.resolve("tapestry").resolve("equipment") }
 
-        /** Clears session equipment cache when leaving SkyBlock or disconnecting. */
-        fun resetSession() {
+        private fun accountId(mc: Minecraft) = mc.user.profileId.toString().replace("-", "")
+
+        private fun fileFor(account: String) = dir.resolve("$account.nbt")
+
+        private fun ensureLoaded(mc: Minecraft): Boolean {
+            val level = mc.level ?: return false
+            val account = accountId(mc)
+            if (loadedAccount == account) return false
+            loadedAccount = account
             cached.fill(null)
+            val file = fileFor(account)
+            if (!Files.isRegularFile(file)) return false
+            val root = runCatching { NbtIo.readCompressed(file, NbtAccounter.create(MAX_FILE_BYTES)) }.getOrNull() ?: return false
+            val ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
+            var any = false
+            for (i in MENU_SLOTS.indices) {
+                val tag = root.get(i.toString()) ?: continue
+                val stack = ItemStack.CODEC.parse(ops, tag).result().orElse(null) ?: continue
+                if (!stack.isEmpty) {
+                    cached[i] = stack
+                    any = true
+                }
+            }
+            return any
+        }
+
+        private fun save(mc: Minecraft) {
+            val level = mc.level ?: return
+            val account = accountId(mc)
+            loadedAccount = account
+            val ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
+            val root = CompoundTag()
+            for (i in MENU_SLOTS.indices) {
+                val stack = cached[i] ?: continue
+                if (stack.isEmpty) continue
+                ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent { root.put(i.toString(), it) }
+            }
+            try {
+                Files.createDirectories(dir)
+                val target = fileFor(account)
+                val temp = dir.resolve(".$account.nbt.tmp")
+                NbtIo.writeCompressed(root, temp)
+                try {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING)
+                }
+            } catch (_: IOException) {
+                return
+            }
         }
     }
 }

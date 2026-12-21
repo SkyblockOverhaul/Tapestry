@@ -181,6 +181,7 @@ internal object Looks {
         ).withImage()),
         StylePart(SECTIONS, "Sections", emptyMap()),
         StylePart(DISPLAY, "Display", linkedMapOf(
+            StyleProp.COMPACT to "false",
             StyleProp.SEPARATORS to "off", StyleProp.TRIM_EDGES to "true",
             StyleProp.HIDE_TAB to "false", StyleProp.HIDE_CHAT to "false", StyleProp.HIDE_DEBUG to "false",
             StyleProp.OUTSIDE_SKYBLOCK to "false", StyleProp.EVERY_TICK to "false", StyleProp.CLICK_ACTIONS to "true"
