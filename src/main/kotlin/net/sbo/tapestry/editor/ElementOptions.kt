@@ -83,6 +83,12 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
                                 else -> prefs.copy(equipmentHud = false)
                             })
                         }) { +"Disable HUD" }
+                    } else if (target is VanillaLayer && target.replacement != null) {
+                        val custom = target.replacement!!
+                        button(className = "menu-link menu-end", onClick = {
+                            screen.configure(custom.toggle(screen.settings, false))
+                            open(target)
+                        }) { +("Use vanilla " + target.label.lowercase()) }
                     } else switchBack(screen, target, board, open)
                 }
             }

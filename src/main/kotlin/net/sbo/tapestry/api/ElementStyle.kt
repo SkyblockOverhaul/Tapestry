@@ -75,6 +75,8 @@ enum class StyleProp(
     FONT("font", "Font", StyleKind.CHOICE, choices = listOf("inter" to "Inter", "minecraft" to "Minecraft")),
     ALIGN("align", "Align", StyleKind.CHOICE, choices = listOf("left" to "Left", "center" to "Center", "right" to "Right")),
     LABEL("label", "Show as", StyleKind.CHOICE, choices = listOf("text" to "Text", "icon" to "Icon", "both" to "Both")),
+    XP_LABEL("xpLabel", "Show", StyleKind.CHOICE, choices = listOf("off" to "Off", "icon" to "Icon", "percent" to "Percent", "both" to "Both")),
+    SHOW_ICON("showIcon", "Show icon", StyleKind.TOGGLE),
     IMAGE("image", "Image", StyleKind.IMAGE),
     IMAGE_MODE("imageMode", "Image fit", StyleKind.CHOICE, requires = "image", hideOff = true, choices = listOf(
         "stretch" to "Stretch", "fit" to "Fit", "fill" to "Fill", "center" to "Center", "tile" to "Tile", "slice" to "9-slice"

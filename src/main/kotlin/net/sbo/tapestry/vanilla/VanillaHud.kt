@@ -2,9 +2,11 @@ package net.sbo.tapestry.vanilla
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements as Layers
+import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import net.sbo.tapestry.api.Anchor
 import net.sbo.tapestry.api.EditorSettings
+import net.sbo.tapestry.api.HudEditorScreen
 import net.sbo.tapestry.api.SkyBlockHud
 import net.sbo.tapestry.api.Tapestry
 
@@ -24,6 +26,10 @@ internal object VanillaHud {
         private set
     lateinit var hotbar: VanillaLayer
         private set
+    lateinit var experienceBar: VanillaLayer
+        private set
+    lateinit var experienceLevel: VanillaLayer
+        private set
 
     fun inSkyBlock() = skyBlock()
 
@@ -38,11 +44,11 @@ internal object VanillaHud {
         add(Layers.FOOD_BAR, "Food", Anchor.BOTTOM, 10, -39, 81, 9)
         add(Layers.AIR_BAR, "Air", Anchor.BOTTOM, 10, -49, 81, 9)
         add(Layers.MOUNT_HEALTH, "Mount health", Anchor.BOTTOM, 10, -39, 81, 9)
-        add(Layers.INFO_BAR, "Experience bar", Anchor.BOTTOM, -91, -29, 182, 5)
+        experienceBar = add(Layers.INFO_BAR, "Experience bar", Anchor.BOTTOM, -91, -29, 182, 5).also { it.replacement = ExperienceBar }
         //#if MC > 26.2
-        //$$ wrap(Layers.INFO_BAR_FOREGROUND, layers.last())
+        //$$ wrap(Layers.INFO_BAR_FOREGROUND, experienceBar)
         //#endif
-        add(Layers.EXPERIENCE_LEVEL, "Experience level", Anchor.BOTTOM, -10, -35, 20, 9)
+        experienceLevel = add(Layers.EXPERIENCE_LEVEL, "Experience level", Anchor.BOTTOM, -10, -35, 20, 9).also { it.replacement = ExperienceLevel }
         add(Layers.HELD_ITEM_TOOLTIP, "Held item", Anchor.BOTTOM, -60, -59, 120, 10)
         add(Layers.SPECTATOR_TOOLTIP, "Spectator tooltip", Anchor.BOTTOM, -60, -35, 120, 10)
         add(Layers.MOB_EFFECTS, "Effects", Anchor.TOP_RIGHT, -76, 1, 75, 24)
@@ -67,9 +73,15 @@ internal object VanillaHud {
     private fun wrap(id: Identifier, layer: VanillaLayer) {
         val sidebar = id == Layers.SCOREBOARD
         val actionBar = id == Layers.OVERLAY_MESSAGE
+        //#if MC > 26.2
+        //$$ val infoForeground = id == Layers.INFO_BAR_FOREGROUND
+        //#endif
         HudElementRegistry.replaceElement(id) { original ->
             net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement { ctx, delta ->
                 if (!Tapestry.enabled) original.extractRenderState(ctx, delta)
+                //#if MC > 26.2
+                //$$ else if (infoForeground && ExperienceBar.enabled && (inSkyBlock() || Minecraft.getInstance().gui.screen() is HudEditorScreen)) Unit
+                //#endif
                 else if (!sidebar || !SkyBlockHud.drawSidebar(ctx)) {
                     layer.extract(original, ctx, delta)
                     if (actionBar) SkyBlockHud.drawStats(ctx)
@@ -82,6 +94,8 @@ internal object VanillaHud {
     fun configure(settings: EditorSettings) {
         Crosshair.configure(settings)
         Hotbar.configure(settings)
+        ExperienceBar.configure(settings)
+        ExperienceLevel.configure(settings)
     }
 
     fun activate() {
@@ -95,6 +109,8 @@ internal object VanillaHud {
         measuring = null
         Crosshair.release()
         Hotbar.release()
+        ExperienceBar.release()
+        ExperienceLevel.release()
         layers.forEach { it.clear() }
     }
 

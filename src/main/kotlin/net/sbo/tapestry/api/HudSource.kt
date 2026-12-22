@@ -44,6 +44,8 @@ data class EditorSettings(
     val customScoreboard: Boolean = false,
     val customCrosshair: Boolean = false,
     val customHotbar: Boolean = false,
+    val customExperienceBar: Boolean = false,
+    val customExperienceLevel: Boolean = false,
     /** Ids of the free frames, in creation order. */
     val frames: List<String> = emptyList(),
     val scoreOrder: List<String> = emptyList(),

@@ -11,6 +11,9 @@ import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.textures.FontLibrary
 import net.sbo.tapestry.textures.TextureLibrary
+import net.sbo.tapestry.vanilla.ExperienceBar
+import net.sbo.tapestry.vanilla.ExperienceStyle
+import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.colorInput
@@ -84,7 +87,8 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
             val title = chosen.title(prop)
             val linkable = prop == StyleProp.WIDTH && chosen.key == Looks.BAR
             val shown = stored ?: when {
-                linkable -> ((target as? SkyBlockElement)?.look?.track ?: Looks.TRACK_WIDTH).toString()
+                linkable -> ((target as? SkyBlockElement)?.look?.track
+                    ?: if (target === VanillaHud.experienceBar) ExperienceBar.trackWidth else Looks.TRACK_WIDTH).toString()
                 prop == StyleProp.FILL_END -> fadeEnd(target, current(StyleProp.FILL.key))
                 prop == StyleProp.EDGE -> current(StyleProp.SLICE.key) ?: StyleProp.DEFAULT_SLICE.toString()
                 else -> fallback
@@ -329,6 +333,10 @@ private fun showName(screen: HudEditorScreen, target: EditorTarget) {
 
 /** Colors without a fixed default follow the stat color, otherwise white. */
 private fun automatic(target: EditorTarget): Int {
-    val tint = SkyBlockHud.statFor(target)?.color ?: return -1
+    val tint = when {
+        target === VanillaHud.experienceBar -> ExperienceStyle.XP_COLOR
+        target === VanillaHud.experienceLevel -> ExperienceStyle.LEVEL_COLOR
+        else -> SkyBlockHud.statFor(target)?.color ?: return -1
+    }
     return StyleProp.argb(tint) ?: -1
 }

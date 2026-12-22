@@ -179,6 +179,8 @@ internal class VanillaLayer(
         val content = when {
             editor != null && next == HudContext.CHAT && this === VanillaHud.chat -> focusedChat
             this === VanillaHud.hotbar && Hotbar.enabled -> Hotbar.element
+            this === VanillaHud.experienceBar && ExperienceBar.enabled -> ExperienceBar.element
+            this === VanillaHud.experienceLevel && ExperienceLevel.enabled -> ExperienceLevel.element
             else -> original
         }
         if (editor != null) VanillaHud.measuring = this

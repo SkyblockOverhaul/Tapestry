@@ -334,7 +334,7 @@ open class HudEditorScreen private constructor(
                         layer.render(ctx, layer.layout, mouseX.toDouble(), mouseY.toDouble())
                         preview(layer)
                     }
-                    settings.showInactive && active(layer) -> {
+                    (settings.showInactive || selected === layer) && active(layer) -> {
                         if (showsInFull(layer)) layer.render(ctx, layer.layout, mouseX.toDouble(), mouseY.toDouble())
                         preview(layer)
                     }
@@ -380,7 +380,7 @@ open class HudEditorScreen private constructor(
             if (frame.hidden) listHidden(frame) else if (frame.present) preview(frame)
         }
         if (settings.sbo) renderHost(ctx)
-        selected?.let { if (it !in items || !settings.showInactive && inactive(it)) select(null) }
+        selected?.let { if (it !in items) select(null) }
         val hovered = if (draggingElement || panel.covers(mouseX, mouseY)) null
         else targetAt(mouseX.toDouble(), mouseY.toDouble(), true)
         panel.hover(hovered?.takeUnless { it === selected }, mouseX, mouseY)

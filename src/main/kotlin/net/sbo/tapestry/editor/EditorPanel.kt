@@ -393,6 +393,7 @@ internal class EditorPanel {
                         button(className = if (showInactive) "on" else "", title = "Show elements of the selected sources that are not on screen right now. Select one to preview it",
                             disabled = inactiveCount == 0 && !showInactive, onClick = {
                                 if (!showInactive) clearSearch()
+                                else if (screen.selected?.let(screen::inactive) == true) screen.select(null)
                                 revealSelector = if (showInactive) null else ".missing"
                                 screen.configure(prefs.copy(showInactive = !showInactive))
                             }) { +if (showInactive) "Hide inactive ($inactiveCount)" else "Show inactive ($inactiveCount)" }
@@ -446,10 +447,11 @@ internal class EditorPanel {
                 searchBox(key = searchVersion)
                 scroll(className = "elements weaveui-autohide", id = "elements", key = "elements") {
                     var count = 0
+                    val searching = search.isNotEmpty()
                     for (target in rows) {
                         if (!screen.active(target) || !target.label.contains(search, ignoreCase = true)) continue
                         val inactive = screen.inactive(target)
-                        if (!showInactive && inactive) continue
+                        if (!showInactive && !searching && inactive) continue
                         entry(target, enabled, inactive)
                         count++
                     }
