@@ -2,21 +2,19 @@ package net.sbo.tapestry.editor
 
 import net.sbo.tapestry.api.EditorTarget
 import net.sbo.tapestry.api.HudEditorScreen
-import net.sbo.tapestry.api.SkyBlockHud
 import net.sbo.tapestry.skyblock.Looks
-import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dom.Ref
+import java.util.IdentityHashMap
 
 /**
  * The window opens at the left screen edge, centered vertically. It follows its own height there until the title is dragged.
  * After a drag it stays where the user put it for the rest of the editor session. A window resize pulls it back into view.
- * Scoreboard rows reorder by dragging. Each crossing of a row center saves the new order once.
+ * Scoreboard sections and tab list widgets reorder by dragging, see [RowList]. Each crossing of a row center saves the new order once.
  * A press on a row that never moves selects that section for styling. A press on All sections selects all at once.
  * Both selections go through [grab] so they never depend on a click reaching the button.
- * Only the scoreboard menu has a fixed height. Other menus take their content height, measured once per frame while open.
  * Elements with style parts get one tab per part and open on the first one. Such menus are wider.
- * Only the scoreboard Sections tab has a fixed height. Other tabs take their content height.
+ * Only a tab with such rows has a fixed height. Other tabs take their content height, measured once per frame while open.
  */
 internal class OptionsWindow {
     var target: EditorTarget? = null
@@ -35,7 +33,7 @@ internal class OptionsWindow {
         private set
     private var reordered = false
 
-    /** The scoreboard section styled in the Sections tab. Null is All sections. */
+    /** The row styled in the Sections or Widgets tab. Null is all of them at once. */
     var section: String? = null
 
     /** The image row with an open picker as `part/property`. Null while no picker is open. */
@@ -46,6 +44,58 @@ internal class OptionsWindow {
 
     /** The texture whose delete button was clicked once. A second click deletes it. */
     var deleting: String? = null
+
+    /** True while the user picks an element on the HUD for Copy style. The window shrinks to a small bar and the panel hides. */
+    var copying = false
+        private set
+
+    /** The picker writes onto the clicked elements instead of reading from one. */
+    var copyTo = false
+
+    /** Also copy the text and bar colors that differ per element. */
+    var copyColors = false
+
+    /** Elements that already took the style since picking started, in click order. */
+    val copied = ArrayList<EditorTarget>()
+
+    /** Whether an element shares a style with [target]. Asked every frame while picking, so each answer is kept. */
+    private val matches = IdentityHashMap<EditorTarget, Boolean>()
+
+    fun matches(screen: HudEditorScreen, item: EditorTarget): Boolean {
+        val own = target ?: return false
+        return matches.getOrPut(item) { screen.copyable(item, own) }
+    }
+
+    fun copying(screen: HudEditorScreen, on: Boolean) {
+        if (copying == on) return
+        copying = on
+        copied.clear()
+        matches.clear()
+        fit(screen, resized = true)
+    }
+
+    /** Reading from one element ends the picking. Writing goes on for the next one. */
+    fun pick(screen: HudEditorScreen, item: EditorTarget) {
+        val own = target ?: return
+        if (item === own || !matches(screen, item)) return
+        if (copyTo) {
+            if (item !in copied) copied += item
+            screen.copyStyle(own, item, copyColors)
+        } else {
+            copying(screen, false)
+            screen.copyStyle(item, own, copyColors)
+        }
+    }
+
+    /** The label next to the pointer while picking. */
+    fun pickLabel(screen: HudEditorScreen, item: EditorTarget) = when {
+        item === target -> item.label
+        !matches(screen, item) -> "${item.label} has no matching style"
+        item in copied -> "Applied to ${item.label}"
+        copyTo -> "Apply to ${item.label}"
+        else -> "Copy ${item.label}"
+    }
+
     val dragging get() = grip != null || draggedSection != null
     private var fixed = false
     /** The open style tab. Null for an element without style parts. */
@@ -66,6 +116,9 @@ internal class OptionsWindow {
             picker = null
             notice = null
             deleting = null
+            copying = false
+            copied.clear()
+            matches.clear()
         }
         target = item
         if (item == null) return
@@ -87,7 +140,7 @@ internal class OptionsWindow {
      */
     fun fit(screen: HudEditorScreen, resized: Boolean = false) {
         val item = target ?: return
-        fixed = item === SkyBlockHud.board && part == Looks.SECTIONS
+        fixed = RowList.of(item) != null && part == Looks.SECTIONS && !copying
         width = minOf(if (item.styleParts.isNotEmpty()) 240 else 168, screen.width - 8)
         if (fixed) height = minOf(BOARD_HEIGHT, screen.height - 8)
         else if (height == 0) height = 80
@@ -137,7 +190,7 @@ internal class OptionsWindow {
             offsetY = y.toInt() - top
             return true
         }
-        if (target !== SkyBlockHud.board) return false
+        if (copying || part != Looks.SECTIONS || RowList.of(target) == null) return false
         val all = body.querySelector(".section-all")
         if (all != null && all.getBoundingClientRect().contains(px, py)) {
             screen.finishStyle()
@@ -179,6 +232,7 @@ internal class OptionsWindow {
     /** The target slot counts the other rows whose center lies above the pointer. */
     private fun reorder(screen: HudEditorScreen, y: Float) {
         val key = draggedSection ?: return
+        val list = RowList.of(target) ?: return
         val rows = screen.root.document.body.querySelectorAll(".section-row")
         var slot = 0
         for (row in rows) {
@@ -186,12 +240,12 @@ internal class OptionsWindow {
             val rect = row.getBoundingClientRect()
             if (rect.y + rect.height / 2 < y) slot++
         }
-        val keys = Section.ordered(screen.settings.scoreOrder).mapTo(ArrayList()) { it.name }
+        val keys = ArrayList(list.keys(screen.settings))
         val from = keys.indexOf(key)
         if (from < 0 || from == slot) return
         keys.add(slot.coerceIn(0, keys.size - 1), keys.removeAt(from))
         reordered = true
-        screen.configure(screen.settings.copy(scoreOrder = keys))
+        screen.configure(list.reorder(screen.settings, keys))
     }
 
     /** Returns true when a row drag ended so the caller can redraw without the drag state. A row that never moved is selected. */
@@ -204,7 +258,7 @@ internal class OptionsWindow {
     }
 
     private companion object {
-        /** Fixed height of the scoreboard Sections tab. The section list scrolls inside it. */
+        /** Fixed height of a tab with a row list. The list scrolls inside it. */
         const val BOARD_HEIGHT = 360
 
         /** Gap between the docked window and the left screen edge. */

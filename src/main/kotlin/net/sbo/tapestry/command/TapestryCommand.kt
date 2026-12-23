@@ -14,10 +14,10 @@ internal object TapestryCommand {
     fun register() {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             val profile = ClientCommands.literal("profile")
-            for (action in listOf("use", "copy")) {
+            for (action in listOf("use", "new")) {
                 profile.then(ClientCommands.literal(action).then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes {
                     val name = StringArgumentType.getString(it, "name").trim()
-                    val changed = Tapestry.switchProfile(name, create = action == "copy")
+                    val changed = Tapestry.switchProfile(name, create = action == "new")
                     val text = if (changed) "Tapestry profile: $name" else "Cannot switch profile. Check the name and that Tapestry is enabled."
                     it.source.sendFeedback(Component.literal(text))
                     if (changed) 1 else 0

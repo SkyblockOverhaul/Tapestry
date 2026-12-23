@@ -57,10 +57,10 @@ internal val templateControls = component<HudEditorScreen>("HudTemplates") { scr
 
     div(className = "help-item preference") {
         div(className = "help-copy") {
-            div(className = "help-label") { +"HUD templates" }
-            div(className = "help-detail") { +"Share a code or drop a template ZIP here." }
+            div(className = "help-label") { +"Share or import" }
+            div(className = "help-detail") { +"Send your HUD to a friend as a code or ZIP, or add theirs as a profile." }
         }
-        button(className = "help-close", onClick = { expanded = !expanded }) { +if (expanded) "Close" else "Share" }
+        button(className = "help-close", onClick = { expanded = !expanded }) { +if (expanded) "Close" else "Open" }
     }
     if (!expanded) return@component
     val current = Tapestry.snapshot()
@@ -109,7 +109,7 @@ internal val templateControls = component<HudEditorScreen>("HudTemplates") { scr
                 key != "minecraft" && key != "tapestry" && Tapestry.registered.none { it.id.startsWith("$key:") }
             }.toList()
             val changed = chosen.count { incoming.elements[it] != current.elements[it] || styles && incoming.editor?.styles?.get(it) != current.editor.styles[it] }
-            div(className = "help-detail") { +"$changed changed elements. ${images.size} included images. Import creates a new profile." }
+            div(className = "help-detail") { +"$changed changed elements. ${images.size} included images. It becomes a new profile, your current one stays." }
             if (missing.isNotEmpty()) div(className = "help-detail") { +("Needs " + missing.joinToString()) }
             input(value = name, className = "search", placeholder = "New profile name", onInput = { name = it.value.take(32) })
             div(className = "profile-actions") {
@@ -121,7 +121,7 @@ internal val templateControls = component<HudEditorScreen>("HudTemplates") { scr
                         val layout = it.merge(current, withSettings, includeStyles, complete)
                         Tapestry.switchProfile(target, create = true, imported = layout)
                     }
-                }) { +"Import copy" }
+                }) { +"Add as profile" }
                 button(className = "menu-chip", disabled = busy, onClick = {
                     preview = null
                     images = emptyMap()

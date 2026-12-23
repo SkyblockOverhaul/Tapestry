@@ -124,6 +124,7 @@ internal object Hotbar : LayerReplacement {
         val x = (ctx.guiWidth() / 2f - w / 2f).toInt().toFloat()
         val y = ctx.guiHeight() - h
         document.draw(ctx, x, y)
+        VanillaHud.cover(ctx, x, y, w, h)
     }
 
     private fun number(values: Map<String, String>?, prop: StyleProp, fallback: Int) =

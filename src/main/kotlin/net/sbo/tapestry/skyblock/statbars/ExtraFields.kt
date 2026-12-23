@@ -8,7 +8,10 @@ import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.weaveui.core.dsl.div
 import java.util.regex.Pattern
 
-/** Known action bar parts besides the five stats. Everything else stays on the vanilla action bar. */
+/**
+ * Known action bar parts besides the five stats. Everything else stays on the vanilla action bar.
+ * [marker] is a character of every match, a cheap check before [pattern] runs. Hypixel sends the Rift clock with the old or the new icon.
+ */
 internal enum class Extra(val key: String, val title: String, val marker: Char, val pattern: Pattern, val layout: HudLayout) {
     SKILL(
         "skill_xp", "Skill XP", '+',
@@ -16,8 +19,8 @@ internal enum class Extra(val key: String, val title: String, val marker: Char, 
         HudLayout(Anchor.BOTTOM, -45f, -124f)
     ),
     RIFT_TIME(
-        "rift_time", "Rift Time", '\u0444',
-        Regex("""(?:[\d,]+m)?\d{1,2}s\h*ф\h+Left""").toPattern(),
+        "rift_time", "Rift Time", 'L',
+        Regex("""(?:[\d,]+m\h*)?\d{1,2}s\h*[\x{0444}\x{E020}]\h+Left""").toPattern(),
         HudLayout(Anchor.BOTTOM, -139f, -124f)
     )
 }

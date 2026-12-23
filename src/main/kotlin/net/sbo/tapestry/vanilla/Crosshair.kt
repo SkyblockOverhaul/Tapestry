@@ -17,7 +17,7 @@ import net.sbo.weaveui.fabric.WeaveUIHud
  * The custom crosshair. A mixin hands over only the crosshair sprite of vanilla, so the vanilla rules stay: first person only,
  * the spectator check, the debug crosshair and the attack indicator below it.
  * The pieces are one cached WeaveUI document. It is built again only when the style changes. Drawing replays its commands.
- * The center pixel of the shape sits on the center pixel of the vanilla sprite, so moving and scaling the layer work as before.
+ * The shape sits on the exact middle of the screen, see [ScreenCenter]. The vanilla sprite is half a GUI pixel off at most sizes.
  * Like the other vanilla changes it applies inside SkyBlock and in the editor.
  */
 internal object Crosshair : LayerReplacement {
@@ -27,6 +27,7 @@ internal object Crosshair : LayerReplacement {
     private const val DEFAULT_OUTLINE = "#000000ff"
     private const val DEFAULT_ARM = 5
     private const val DEFAULT_THICKNESS = 1
+    private const val OFF_SCREEN = -10_000f
 
     override val parts = listOf(StylePart(PART, "Crosshair", linkedMapOf(
         StyleProp.SHAPE to "cross", StyleProp.CROSS_COLOR to DEFAULT_COLOR, StyleProp.ARM to DEFAULT_ARM.toString(),
@@ -63,9 +64,9 @@ internal object Crosshair : LayerReplacement {
         built = false
     }
 
-    /** Draws the custom crosshair centered on the vanilla sprite box. Returns false when vanilla draws. */
+    /** Draws the custom crosshair around the exact middle of the screen, on whole pixels. Returns false when vanilla draws. */
     @JvmStatic
-    fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int): Boolean {
+    fun draw(ctx: GuiGraphicsExtractor): Boolean {
         if (!enabled || !Tapestry.enabled) return false
         if (Minecraft.getInstance().gui.screen() !is HudEditorScreen && !VanillaHud.inSkyBlock()) return false
         val document = hud ?: WeaveUIHud().also { hud = it }
@@ -74,34 +75,25 @@ internal object Crosshair : LayerReplacement {
             built = true
             textureRevision = TextureLibrary.revision
             document.render { shape(values.orEmpty()) }
+            if (edge == 0) VanillaHud.unmeasured { document.draw(ctx, OFF_SCREEN, OFF_SCREEN) }
         }
-        val w = if (edge > 0) edge else document.width.toInt()
-        val h = if (edge > 0) edge else document.height.toInt()
-        val left = x + width / 2 - (w - 1) / 2
-        val top = y + height / 2 - (h - 1) / 2
-        document.draw(ctx, left.toFloat(), top.toFloat())
+        val pose = ctx.pose()
+        val scaleX = pose.m00().takeIf { it > 0f } ?: 1f
+        val scaleY = pose.m11().takeIf { it > 0f } ?: 1f
+        val x = pose.m20() + left * scaleX
+        val y = pose.m21() + top * scaleY
+        document.draw(ctx, left + (ScreenCenter.snap(x) - x) / scaleX, top + (ScreenCenter.snap(y) - y) / scaleY)
+        VanillaHud.cover(ctx, left, top, width, height)
         return true
     }
 
-    /** Width of the shape in GUI px, or 0 before an image was drawn once. */
-    val width get() = if (edge > 0) edge else hud?.width?.toInt() ?: 0
+    /** Size of the shape in GUI px, or 0 before an image was drawn once. */
+    val width get() = if (edge > 0) edge.toFloat() else hud?.width ?: 0f
+    val height get() = if (edge > 0) edge.toFloat() else hud?.height ?: 0f
 
-    /** Height of the shape in GUI px, or 0 before an image was drawn once. */
-    val height get() = if (edge > 0) edge else hud?.height?.toInt() ?: 0
-
-    /** Draws the shape into the editor box of the layer. Vanilla shows no crosshair while a screen is open. */
-    fun preview(ctx: GuiGraphicsExtractor, x: Float, y: Float, scale: Float, width: Int, height: Int): Boolean {
-        if (!enabled) return false
-        val pose = ctx.pose()
-        pose.pushMatrix()
-        pose.translate(x, y)
-        pose.scale(scale, scale)
-        try {
-            return draw(ctx, 0, 0, width, height)
-        } finally {
-            pose.popMatrix()
-        }
-    }
+    /** Top left of the shape before the layer moves it. */
+    val left get() = ScreenCenter.x - width / 2f
+    val top get() = ScreenCenter.y - height / 2f
 
     private fun number(values: Map<String, String>, prop: StyleProp, fallback: Int) =
         values[prop.key]?.toIntOrNull()?.coerceIn(prop.min, prop.max) ?: fallback

@@ -24,6 +24,6 @@ abstract class CrosshairMixin {
     private void tapestry$crosshair(
         GuiGraphicsExtractor ctx, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original
     ) {
-        if (!Crosshair.draw(ctx, x, y, width, height)) original.call(ctx, pipeline, sprite, x, y, width, height);
+        if (!Crosshair.draw(ctx)) original.call(ctx, pipeline, sprite, x, y, width, height);
     }
 }

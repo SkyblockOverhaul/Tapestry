@@ -9,11 +9,13 @@ import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.skyblock.Looks
 import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.tapestry.skyblock.scoreboard.Section
+import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.textures.FontLibrary
 import net.sbo.tapestry.textures.TextureLibrary
 import net.sbo.tapestry.vanilla.ExperienceBar
 import net.sbo.tapestry.vanilla.ExperienceStyle
 import net.sbo.tapestry.vanilla.VanillaHud
+import net.sbo.tapestry.vanilla.chat.ChatLook
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.colorInput
@@ -39,7 +41,7 @@ internal fun NodeBuilder.tabs(screen: HudEditorScreen, target: EditorTarget, pan
     }
     div(className = "menu-chips style-parts") {
         for (part in target.styleParts) {
-            val edited = if (part.key == Looks.SECTIONS) style.keys.any { it == Looks.ROWS || it.startsWith("section.") }
+            val edited = if (part.key == Looks.SECTIONS) style.keys.any { it == Looks.ROWS || it.startsWith("section.") || TabList.isWidget(it) }
             else !style[part.key].isNullOrEmpty()
             val state = (if (part.key == current) " on" else "") + if (edited) " edited" else ""
             button(className = "menu-chip$state", onClick = { open(part.key) }) { +part.title }
@@ -54,6 +56,7 @@ internal fun NodeBuilder.tabs(screen: HudEditorScreen, target: EditorTarget, pan
  * A row whose condition is not met stays in place but is disabled, so rows never jump.
  * The bar width row has a link button. A linked bar follows the frame width and its slider only shows that width.
  * Unlinking stores the current width. Linking again removes it.
+ * Simple mode leaves out fine tuning and disabled rows. A link tells how many hidden rows are changed, see [SimpleMode].
  * [actions] adds links to the end of the footer.
  */
 internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget, chosen: StylePart, actions: NodeBuilder.() -> Unit = {}) {
@@ -61,7 +64,10 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
     val values = style[chosen.key].orEmpty()
     fun current(key: String) = values[key] ?: chosen.defaults.entries.firstOrNull { it.key.key == key }?.value
     val limitHeight = when {
-        target !== SkyBlockHud.board -> ""
+        target !== SkyBlockHud.board && !(target === VanillaHud.playerList && screen.menu.part == Looks.SECTIONS) -> {
+            val rows = if (chosen.key == Looks.FRAME && SkyBlockHud.reading(target) != null) 146 else 118
+            "max-height: min(62vh, ${(screen.height - rows).coerceAtLeast(36)}px);"
+        }
         chosen.key == Looks.FRAME -> "max-height: ${(screen.height - 118).coerceAtLeast(36)}px;"
         chosen.key == Looks.DISPLAY -> ""
         else -> "max-height: ${(screen.height - 202).coerceIn(36, 132)}px;"
@@ -80,10 +86,16 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
             val parent = chosen.props.firstOrNull { it.key == needed }
             return own && (parent == null || on(parent))
         }
+        val simple = screen.settings.simple
+        var tucked = 0
         for ((prop, fallback) in chosen.defaults) {
             val stored = values[prop.key]
             val enabled = on(prop)
-            if (!enabled && prop.hideOff) continue
+            if (!enabled && (simple || prop.hideOff)) continue
+            if (simple && SimpleMode.hides(prop)) {
+                if (stored != null) tucked++
+                continue
+            }
             val title = chosen.title(prop)
             val linkable = prop == StyleProp.WIDTH && chosen.key == Looks.BAR
             val shown = stored ?: when {
@@ -97,11 +109,13 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
                 if (linkable) link(screen, target, prop, stored == null, shown)
                 val limit = if (prop == StyleProp.RADIUS && StyleProp.HEIGHT in chosen.props) {
                     ((current(StyleProp.HEIGHT.key)?.toIntOrNull() ?: 0) / 2).coerceIn(1, prop.max)
-                } else prop.max
+                } else if (prop == StyleProp.SIZE && target === VanillaHud.chat) ChatLook.MAX_SIZE else prop.max
                 control(screen, target, chosen.key, prop, shown, enabled && !(linkable && stored == null), limit)
             }
             if (prop.kind == StyleKind.IMAGE && screen.menu.picker == chosen.key + "/" + prop.key) picker(screen, target, chosen.key, prop, stored)
         }
+        if (tucked > 0) button(className = "menu-link", title = "Simple mode hides them, they still apply",
+            onClick = { screen.configure(screen.settings.copy(simple = false)) }) { +"$tucked more changed. Show all settings" }
     }
     div(className = "menu-footer") {
         button(className = "menu-link", disabled = values.isEmpty(),

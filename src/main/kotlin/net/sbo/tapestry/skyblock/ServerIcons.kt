@@ -1,0 +1,108 @@
+package net.sbo.tapestry.skyblock
+
+import net.sbo.weaveui.core.dsl.NodeBuilder
+import net.sbo.weaveui.core.dsl.img
+
+/**
+ * Hypixel puts its icons on private use characters that only its resource pack can draw, as 7 pixel glyphs.
+ * Beside a smooth font the known ones become own SVG icons in the color of the text. Any other character stays with the pack.
+ * Texts are split while a document is built, drawing costs the same as text.
+ */
+internal object ServerIcons {
+    const val AUTO = "auto"
+    private const val FOLDER = "tapestry:icons/"
+
+    private val icons = buildMap {
+        fun icon(path: String, vararg codes: Int) = codes.forEach { put(it.toChar(), "$FOLDER$path.svg") }
+        icon("stat/health", 0xE000, 0xE010)
+        icon("stat/defense", 0xE008, 0xE080)
+        icon("stat/overflow", 0xE017)
+        icon("stat/vitality", 0xE028)
+        icon("stat/mana", 0xE029, 0x2726)
+        icon("glyph/attack_speed", 0xE001, 0xE050)
+        icon("glyph/ability_damage", 0xE002)
+        icon("glyph/intelligence", 0xE003)
+        icon("glyph/cold", 0xE006, 0xE07A)
+        icon("glyph/crit_damage", 0xE007)
+        icon("glyph/fear", 0xE00A, 0xE082)
+        icon("glyph/ferocity", 0xE00B)
+        icon("glyph/fishing_speed", 0xE00C)
+        icon("glyph/strength", 0xE00D)
+        icon("glyph/health_regen", 0xE011)
+        icon("glyph/heat", 0xE012, 0xE07C)
+        icon("glyph/pet_growth", 0xE013)
+        icon("glyph/mending", 0xE014)
+        icon("glyph/mining_speed", 0xE015)
+        icon("glyph/mining_spread", 0xE016)
+        icon("glyph/pest", 0xE018, 0xE019, 0xE07F)
+        icon("glyph/magic_find", 0xE01A)
+        icon("glyph/pressure", 0xE01B)
+        icon("glyph/pristine", 0xE01C)
+        icon("glyph/respiration", 0xE01D)
+        icon("glyph/time", 0xE020)
+        icon("glyph/sea_creature", 0xE021, 0xE072)
+        icon("glyph/speed", 0xE022)
+        icon("glyph/sweep", 0xE023)
+        icon("glyph/swing_range", 0xE024)
+        icon("glyph/treasure", 0xE025)
+        icon("glyph/true_defense", 0xE027)
+        icon("glyph/trophy", 0xE02A)
+        icon("glyph/overbloom", 0xE02B)
+        icon("glyph/crit_chance", 0xE02C, 0xE100)
+        icon("glyph/farming_fortune", 0xE051)
+        icon("glyph/fishing", 0xE052)
+        icon("glyph/mining_fortune", 0xE053)
+        icon("glyph/foraging_fortune", 0xE054)
+        icon("glyph/enchanting", 0xE055)
+        icon("glyph/alchemy", 0xE056)
+        icon("glyph/carpentry", 0xE057)
+        icon("glyph/runecrafting", 0xE058)
+        icon("glyph/taming", 0xE059)
+        icon("glyph/social", 0xE05A, 0xE07B)
+        icon("glyph/hunting", 0xE05B, 0xE087)
+        icon("glyph/arrow_left", 0xE060)
+        icon("glyph/arrow_right", 0xE061)
+        icon("glyph/arrow_up", 0xE062)
+        icon("glyph/arrow_down", 0xE063)
+        icon("glyph/lock", 0xE066)
+        icon("glyph/pin", 0xE067)
+        icon("glyph/tracking", 0xE077)
+        icon("glyph/charm", 0x2763)
+        icon("glyph/wisdom", 0x262F)
+    }
+
+    /** All icon files, for the test that every one of them exists. */
+    val files get() = icons.values.toSet()
+
+    /** [choice] is the Icons row. Auto follows the [font], because pixel icons fit the Minecraft font. */
+    fun smooth(choice: String?, font: String?) = when (choice) {
+        "vector" -> true
+        "pixel" -> false
+        else -> font != "minecraft"
+    }
+
+    /** Texts and the icon files between them, in order. */
+    fun split(text: String): List<Pair<String, Boolean>> {
+        val result = ArrayList<Pair<String, Boolean>>()
+        var from = 0
+        for (i in text.indices) {
+            val file = icons[text[i]] ?: continue
+            if (i > from) result += text.substring(from, i) to false
+            result += file to true
+            from = i + 1
+        }
+        if (from < text.length) result += text.substring(from) to false
+        return result
+    }
+
+    /** Adds [text] to the current element, with own icons when [smooth] is set. */
+    fun NodeBuilder.serverText(text: String, smooth: Boolean, shadow: Boolean) {
+        if (!smooth || text.none { it in icons }) {
+            +text
+            return
+        }
+        for ((part, icon) in split(text)) {
+            if (icon) img(part, className = "server-icon", style = if (shadow) IconStyle.SHADOW else null) else +part
+        }
+    }
+}

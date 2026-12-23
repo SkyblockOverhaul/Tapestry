@@ -10,6 +10,9 @@ import net.sbo.tapestry.skyblock.Looks
 import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.tapestry.skyblock.statbars.Stat
 import net.sbo.tapestry.skyblock.statbars.StatMode
+import net.sbo.tapestry.skyblock.tablist.TabContent
+import net.sbo.tapestry.skyblock.tablist.TabList
+import net.sbo.tapestry.vanilla.ActionBarText
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.VanillaLayer
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -31,12 +34,14 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
     val board = target === SkyBlockHud.board
     val stat = SkyBlockHud.statFor(target)
     val parts = target.styleParts
-    val chosen = parts.firstOrNull { it.key == menu.part } ?: parts.firstOrNull()
+    val chosen = (parts.firstOrNull { it.key == menu.part } ?: parts.firstOrNull())?.let {
+        if (it === TabList.people) TabList.widgetPart(TabContent.PLAYERS, emptyMap()) else it
+    }
     val size = if (chosen != null) " customize-options" else if (board) " board-options" else ""
     div(id = "element-options", className = "options-window$size", style = menu.style, key = target.editorId, ref = menu.node) {
         div(className = "menu-header") {
             div(id = "options-grip", className = "menu-title", title = "Drag to move") { +target.label }
-            if (stat != null) {
+            if (stat != null && !menu.copying) {
                 fun step(direction: Int) {
                     val count = Stat.entries.size
                     var index = (stat.ordinal + count + direction) % count
@@ -46,9 +51,24 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
                 button(className = "menu-icon", title = "Previous stat", onClick = { step(-1) }) { +"<" }
                 button(className = "menu-icon", title = "Next stat", onClick = { step(1) }) { +">" }
             }
-            button(className = "menu-icon", title = "Close (Esc)", onClick = { open(null) }) { +"x" }
+            if (chosen != null && !menu.copying) {
+                val simple = screen.settings.simple
+                button(className = "menu-simple" + if (simple) " on" else "",
+                    title = if (simple) "Show every setting" else "Show only the most important settings",
+                    onClick = { screen.configure(screen.settings.copy(simple = !screen.settings.simple)) }) { +"Simple" }
+            }
+            button(className = "menu-icon", title = "Close (Esc)", onClick = {
+                if (menu.copying) {
+                    menu.copying(screen, false)
+                    panel.changed()
+                } else open(null)
+            }) { +"x" }
         }
-        tools(screen, target)
+        if (menu.copying) {
+            copyStyle(screen, target, panel)
+            return@div
+        }
+        tools(screen, target, panel)
         if (chosen == null) {
             placement(screen, target)
             footer(screen, target, open)
@@ -56,7 +76,7 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
         }
         tabs(screen, target, panel, chosen.key)
         when (chosen.key) {
-            Looks.SECTIONS -> sections(screen, target, panel)
+            Looks.SECTIONS -> if (target === VanillaHud.playerList) tabWidgets(screen, target, panel) else sections(screen, target, panel)
             Looks.FRAME -> {
                 val shows = target is SkyBlockElement && !board && SkyBlockHud.reading(target) != null
                 if (shows || placed(screen, target)) div(className = "menu-options") {
@@ -85,10 +105,11 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
                         }) { +"Disable HUD" }
                     } else if (target is VanillaLayer && target.replacement != null) {
                         val custom = target.replacement!!
+                        if (target === VanillaHud.actionBar) statBarLink(screen, open)
                         button(className = "menu-link menu-end", onClick = {
                             screen.configure(custom.toggle(screen.settings, false))
                             open(target)
-                        }) { +("Use vanilla " + target.label.lowercase()) }
+                        }) { +(if (target === VanillaHud.actionBar) "Use vanilla text" else "Use vanilla " + target.label.lowercase()) }
                     } else switchBack(screen, target, board, open)
                 }
             }
@@ -106,7 +127,39 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
     }
 }
 
-private fun NodeBuilder.tools(screen: HudEditorScreen, target: EditorTarget) {
+/**
+ * The small bar shown while picking. The element itself is clicked on the HUD.
+ * Copy from takes the look of one element and returns to the settings. Apply to writes this look onto every clicked one.
+ */
+private fun NodeBuilder.copyStyle(screen: HudEditorScreen, target: EditorTarget, panel: EditorPanel) {
+    val menu = panel.menu
+    fun change(action: () -> Unit) {
+        action()
+        panel.changed()
+    }
+    div(className = "menu-chips style-parts") {
+        button(className = "menu-chip" + if (!menu.copyTo) " on" else "", title = "${target.label} takes the look of another element",
+            onClick = { change { menu.copyTo = false } }) { +"Copy from" }
+        button(className = "menu-chip" + if (menu.copyTo) " on" else "", title = "Other elements take the look of ${target.label}",
+            onClick = { change { menu.copyTo = true } }) { +"Apply to" }
+    }
+    span(className = "copy-hint") {
+        +if (menu.copyTo) "Click every element on the HUD that should look like ${target.label}."
+        else "Click an element on the HUD. ${target.label} takes its look."
+    }
+    button(className = "menu-check copy-colors" + if (menu.copyColors) " on" else "", title = "Off keeps for example Health red and Mana blue",
+        onClick = { change { menu.copyColors = !menu.copyColors } }) {
+        span(className = "menu-box") { if (menu.copyColors) +"x" }
+        span { +"Also copy text and bar colors" }
+    }
+    div(className = "menu-footer") {
+        button(className = "menu-link", title = "Back to the settings (Esc)", onClick = { change { menu.copying(screen, false) } }) {
+            +if (menu.copied.isEmpty()) "Cancel" else "Done"
+        }
+    }
+}
+
+private fun NodeBuilder.tools(screen: HudEditorScreen, target: EditorTarget, panel: EditorPanel) {
     val disabled = target.locked || target.hidden
     div(className = "menu-row") {
         val eye = if (target.hidden) "Show" else "Hide"
@@ -117,6 +170,13 @@ private fun NodeBuilder.tools(screen: HudEditorScreen, target: EditorTarget) {
         tool("reset", if (game) "Reset position and scale" else "Back to the Game position", false) { screen.reset(target) }
         if (screen.grouped(target)) {
             button(className = "menu-chip", title = "Leave the group", onClick = { screen.detach(target) }) { +"Detach" }
+        }
+        if (target.styleParts.isNotEmpty()) {
+            button(className = "menu-chip menu-copy", title = "Copy the look from or to another element", onClick = {
+                screen.finishStyle()
+                panel.menu.copying(screen, true)
+                panel.changed()
+            }) { +"Copy style" }
         }
         div(className = "menu-stepper") {
             button(className = "menu-icon", title = "Smaller", disabled = disabled || target.scale <= 0.5f,
@@ -220,6 +280,14 @@ private fun NodeBuilder.footer(screen: HudEditorScreen, target: EditorTarget, op
                 open(SkyBlockHud.board)
             }) { +"Use custom scoreboard" }
         }
+        target === VanillaHud.actionBar -> div(className = "menu-footer") {
+            button(className = "menu-action", onClick = {
+                screen.configure(ActionBarText.toggle(screen.settings, true))
+                open(target)
+            }) { +"Customize text" }
+            statBarLink(screen, open)
+            if (prefs.statBars) switchBack(screen, target, false, open)
+        }
         target is VanillaLayer && target.replacement != null -> div(className = "menu-footer") {
             val custom = target.replacement!!
             button(className = "menu-action", onClick = {
@@ -227,17 +295,15 @@ private fun NodeBuilder.footer(screen: HudEditorScreen, target: EditorTarget, op
                 open(target)
             }) { +("Use custom " + target.label.lowercase()) }
         }
-        target === VanillaHud.actionBar && !prefs.statBars -> div(className = "menu-footer") {
-            button(className = "menu-action", onClick = {
-                screen.configure(screen.settings.copy(statBars = true))
-                open(SkyBlockHud.stats.firstOrNull())
-            }) { +"Use custom action bar" }
-        }
-        target === VanillaHud.actionBar -> div(className = "menu-footer") {
-            button(className = "menu-link", onClick = { open(SkyBlockHud.stats.firstOrNull()) }) { +"Edit stats" }
-            switchBack(screen, target, false, open)
-        }
     }
+}
+
+/** The stats of the action bar are own elements. The link turns them on or leads to them. */
+private fun NodeBuilder.statBarLink(screen: HudEditorScreen, open: (EditorTarget?) -> Unit) {
+    button(className = "menu-link", title = "Health, Defense, Mana and more as own elements", onClick = {
+        if (!screen.settings.statBars) screen.configure(screen.settings.copy(statBars = true))
+        open(SkyBlockHud.stats.firstOrNull())
+    }) { +if (screen.settings.statBars) "Edit stats" else "Use stat bars" }
 }
 
 /** Turns the SkyBlock replacement off. The menu switches to the vanilla element like the way back does. */

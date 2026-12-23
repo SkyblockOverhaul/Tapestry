@@ -10,6 +10,10 @@ import net.sbo.tapestry.editor.EditHistory
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorOutline
 import net.sbo.tapestry.editor.GroupMove
+import net.sbo.tapestry.editor.StatShow
+import net.sbo.tapestry.editor.StyleCopy
+import net.sbo.tapestry.skyblock.statbars.Stat
+import net.sbo.tapestry.skyblock.statbars.StatMode
 import net.sbo.tapestry.editor.Groups
 import net.sbo.tapestry.editor.detach
 import net.sbo.tapestry.editor.join
@@ -20,6 +24,7 @@ import net.sbo.tapestry.skyblock.CustomFrames
 import net.sbo.tapestry.skyblock.TabWidgets
 import net.sbo.tapestry.textures.FontLibrary
 import net.sbo.tapestry.textures.TextureLibrary
+import net.sbo.tapestry.vanilla.ScreenCenter
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.VanillaLayer
 import net.sbo.weaveui.fabric.WeaveUIScreen
@@ -83,7 +88,7 @@ open class HudEditorScreen private constructor(
     private var styleGesture: String? = null
 
     protected open fun renderHost(ctx: GuiGraphicsExtractor) = Unit
-    protected open fun primary(click: MouseButtonEvent) = click.buttonInfo().button == 0
+    protected open fun primary(click: MouseButtonEvent) = click.button() == InputConstants.MOUSE_BUTTON_LEFT
     protected open fun saveLegacy(settings: EditorSettings) = Unit
     protected open fun pinned(target: EditorTarget) = false
     protected open fun onEdit(target: EditorTarget, pin: Boolean = true) = Unit
@@ -163,13 +168,50 @@ open class HudEditorScreen private constructor(
         panel.changed()
     }
 
+    private fun statShow(stat: String) = StatShow(stat, settings.statFormats[stat], stat in settings.hiddenStatNames)
+
+    /** True when [source] and [target] share at least one style row. */
+    internal fun copyable(source: EditorTarget, target: EditorTarget) =
+        source.editorId != target.editorId && active(source) && active(target) && StyleCopy.possible(source.styleParts, target.styleParts)
+
+    /** Copies the look as one undo step. Between two stats it also copies what they show. Hearts become a bar outside Health. */
+    internal fun copyStyle(source: EditorTarget, target: EditorTarget, colors: Boolean) {
+        if (!copyable(source, target)) return
+        finishStyle()
+        val styles = settings.styles
+        val merged = StyleCopy.merge(source.styleParts, styles[source.editorId].orEmpty(), target.styleParts, styles[target.editorId].orEmpty(), colors)
+        var next = settings.copy(styles = if (merged.isEmpty()) styles - target.editorId else styles + (target.editorId to merged))
+        val from = SkyBlockHud.statFor(source)
+        val to = SkyBlockHud.statFor(target)
+        if (from != null && to != null) {
+            val mode = StatMode.from(settings.statFormats[from.name])
+            val shown = if (mode.hearts && to != Stat.HEALTH) StatMode.of(mode.value, bar = true, hearts = false) else mode
+            val names = settings.hiddenStatNames
+            next = next.copy(
+                statFormats = settings.statFormats + (to.name to shown.name),
+                hiddenStatNames = if (from.name in names) names + to.name else names - to.name
+            )
+        }
+        val stat = to?.name?.takeIf { from != null }
+        history.beginStyle(context, groups, styles, stat?.let(::statShow))
+        configure(next)
+        history.finish(groups, settings.styles, stat?.let(::statShow))
+        panel.changed()
+    }
+
     internal fun undo(forward: Boolean) {
         if (draggingElement) endDrag()
         finishStyle()
         val restored = history.apply(forward, { mode ->
             if (context != mode) configure(settings.copy(context = mode))
             groups
-        }, ::pinned, ::onEdit, { settings.styles }, { configure(settings.copy(styles = it)) }) ?: return
+        }, ::pinned, ::onEdit, { settings.styles }, ::statShow, { styles, show ->
+            val next = settings.copy(styles = styles)
+            configure(if (show == null) next else next.copy(
+                statFormats = if (show.format == null) next.statFormats - show.stat else next.statFormats + (show.stat to show.format),
+                hiddenStatNames = if (show.nameless) next.hiddenStatNames + show.stat else next.hiddenStatNames - show.stat
+            ))
+        }) ?: return
         blocked = false
         if (selected?.hidden == true) select(null)
         updateGroups(restored)
@@ -381,11 +423,15 @@ open class HudEditorScreen private constructor(
         }
         if (settings.sbo) renderHost(ctx)
         selected?.let { if (it !in items) select(null) }
-        val hovered = if (draggingElement || panel.covers(mouseX, mouseY)) null
-        else targetAt(mouseX.toDouble(), mouseY.toDouble(), true)
+        val copying = panel.menu.copying
+        val hovered = when {
+            draggingElement || panel.covers(mouseX, mouseY) -> null
+            copying -> pickAt(mouseX.toDouble(), mouseY.toDouble())
+            else -> targetAt(mouseX.toDouble(), mouseY.toDouble(), true)
+        }
         panel.hover(hovered?.takeUnless { it === selected }, mouseX, mouseY)
         val selectedGroup = selected?.let { groups.members(it.editorId) }
-        val styling = panel.menu.target?.takeIf { panel.menu.part != null && !draggingElement }
+        val styling = panel.menu.target?.takeIf { panel.menu.part != null && !draggingElement && !copying }
         for (i in previews.indices) {
             val target = previews[i]
             val x = target.renderX.roundToInt()
@@ -402,15 +448,23 @@ open class HudEditorScreen private constructor(
                 ctx.outline(x, y, right - x, bottom - y, INACTIVE_LINE)
                 continue
             }
+            if (copying && target is VanillaLayer && target.fullScreen) continue
+            val usable = copying && target !== selected && panel.menu.matches(this, target)
             val color = when {
                 selected === target -> 0xccff584d.toInt()
+                copying && target in panel.menu.copied -> LINK
+                copying -> if (usable) GUIDE else 0
                 contact === target -> LINK
                 selectedGroup != null && target.editorId in selectedGroup -> GUIDE
                 else -> 0x42ffffff
             }
             if (target === styling && target !== hovered) continue
             val box = target.editorBox
-            val fill = if (target === hovered) 0x64000000 else 0
+            val fill = when {
+                copying -> if (target === selected) 0 else if (!usable) PICK_OFF else if (target === hovered) PICK_HOVER else 0
+                target === hovered -> 0x64000000
+                else -> 0
+            }
             if (box != null) {
                 val outline = outlines.getOrPut(target) { EditorOutline() }
                 outline.draw(ctx, target, box, color, fill)
@@ -423,11 +477,11 @@ open class HudEditorScreen private constructor(
         if (draggingElement && moved && target != null) {
             if (horizontal.aligned(target.renderX, target.drawnWidth)) {
                 val x = SnapAxis.column(horizontal.guide, width)
-                ctx.fill(x, 0, x + 1, height, GUIDE)
+                if (horizontal.centered) centerColumn(ctx, GUIDE) else ctx.fill(x, 0, x + 1, height, GUIDE)
             }
             if (vertical.aligned(target.renderY, target.drawnHeight)) {
                 val y = SnapAxis.column(vertical.guide, height)
-                ctx.fill(0, y, width, y + 1, GUIDE)
+                if (vertical.centered) centerRow(ctx, GUIDE) else ctx.fill(0, y, width, y + 1, GUIDE)
             }
             if (horizontal.spaced) {
                 val y = (target.renderY + target.drawnHeight * 0.5f).roundToInt()
@@ -461,19 +515,34 @@ open class HudEditorScreen private constructor(
         }
     }
 
-    /** The center lines use the pixel Minecraft centers the crosshair on. See [SnapAxis.center]. */
+    /** One GUI pixel wide around the exact middle of the screen, where the camera aims. */
+    private fun centerColumn(ctx: GuiGraphicsExtractor, color: Int) {
+        ctx.pose().pushMatrix()
+        ctx.pose().translate(ScreenCenter.snap(ScreenCenter.x - 0.5f), 0f)
+        ctx.fill(0, 0, 1, height, color)
+        ctx.pose().popMatrix()
+    }
+
+    private fun centerRow(ctx: GuiGraphicsExtractor, color: Int) {
+        ctx.pose().pushMatrix()
+        ctx.pose().translate(0f, ScreenCenter.snap(ScreenCenter.y - 0.5f))
+        ctx.fill(0, 0, width, 1, color)
+        ctx.pose().popMatrix()
+    }
+
+    /** The center lines mark the exact middle, the grid counts from its pixel. See [SnapAxis.center]. */
     private fun drawGrid(ctx: GuiGraphicsExtractor) {
         val middleX = SnapAxis.center(width)
         val middleY = SnapAxis.center(height)
         if (settings.grid || draggingElement && lastGridOnly) {
-            for (x in middleX % SnapAxis.GRID until width step SnapAxis.GRID) ctx.fill(x, 0, x + 1, height, 0x14ffffff)
-            for (y in middleY % SnapAxis.GRID until height step SnapAxis.GRID) ctx.fill(0, y, width, y + 1, 0x14ffffff)
+            for (x in middleX % SnapAxis.GRID until width step SnapAxis.GRID) if (x != middleX) ctx.fill(x, 0, x + 1, height, 0x14ffffff)
+            for (y in middleY % SnapAxis.GRID until height step SnapAxis.GRID) if (y != middleY) ctx.fill(0, y, width, y + 1, 0x14ffffff)
         }
-        ctx.fill(middleX, 0, middleX + 1, height, 0x40ffffff)
-        ctx.fill(0, middleY, width, middleY + 1, 0x40ffffff)
+        centerColumn(ctx, 0x40ffffff)
+        centerRow(ctx, 0x40ffffff)
     }
 
-    private fun overPanel(x: Double, y: Double) =
+    private fun overPanel(x: Double, y: Double) = !panel.menu.copying &&
         root.document.body.querySelector("#panel")?.getBoundingClientRect()?.contains(x.toFloat(), y.toFloat()) == true
 
     /** Content that overflows the menu box still belongs to the menu. */
@@ -498,10 +567,17 @@ open class HudEditorScreen private constructor(
                 }
                 return super.mouseClicked(click, doubled)
             }
+            if (panel.menu.copying) {
+                pressed = null
+                if (primary(click)) pickAt(click.x, click.y)?.let { panel.menu.pick(this, it) } else panel.menu.copying(this, false)
+                panel.changed()
+                panel.relabel()
+                return true
+            }
             val hit = if (Tapestry.enabled && !overPanel(click.x, click.y)) targetAt(click.x, click.y, true) else null
             if (hit == null) panel.options(null) else if (hit !== panel.menu.target) panel.options(hit)
         }
-        if (Tapestry.enabled && click.buttonInfo().button == 1 && !overPanel(click.x, click.y)) {
+        if (Tapestry.enabled && click.button() == InputConstants.MOUSE_BUTTON_RIGHT && !overPanel(click.x, click.y)) {
             val target = targetAt(click.x, click.y, true) ?: return false
             panel.options(target, click.x.toInt(), click.y.toInt())
             return true
@@ -526,8 +602,8 @@ open class HudEditorScreen private constructor(
         grabY = click.y - target.renderY
         candidates.clear()
         val unit = 1f / minecraft.window.guiScale.toFloat()
-        horizontal.begin(width, previews.size, unit)
-        vertical.begin(height, previews.size, unit)
+        horizontal.begin(width, previews.size, unit, ScreenCenter.x)
+        vertical.begin(height, previews.size, unit, ScreenCenter.y)
         for (i in previews.indices) {
             val other = previews[i]
             if (other in movement.targets || !active(other) || inactive(other) || other is VanillaLayer && other.fullScreen) continue
@@ -549,6 +625,21 @@ open class HudEditorScreen private constructor(
             if (active(item) && hit(item, x, y)) return item
         }
         return null
+    }
+
+    /**
+     * The element Copy style picks at this point. The smallest matching one wins, so an element on a frame stays reachable.
+     * Without a match it is the topmost element, which only names itself.
+     */
+    private fun pickAt(x: Double, y: Double): EditorTarget? {
+        var best: EditorTarget? = null
+        for (i in previews.indices.reversed()) {
+            val item = previews[i]
+            if (item === selected || item is VanillaLayer && item.fullScreen || !active(item) || !hit(item, x, y)) continue
+            if (!panel.menu.matches(this, item)) continue
+            if (best == null || item.drawnWidth * item.drawnHeight < best.drawnWidth * best.drawnHeight) best = item
+        }
+        return best ?: targetAt(x, y, true)
     }
 
     private fun hit(target: EditorTarget, x: Double, y: Double) =
@@ -670,6 +761,7 @@ open class HudEditorScreen private constructor(
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontal: Double, vertical: Double): Boolean {
+        if (panel.menu.copying) return true
         val target = selected
         if (panel.covered || panel.menuOpen && (overPopover(mouseX, mouseY) || overMenu(mouseX, mouseY)) ||
             panel.menu.contains(mouseX.toInt(), mouseY.toInt()) || target == null || target.locked || target.hidden || overPanel(mouseX, mouseY)
@@ -692,10 +784,18 @@ open class HudEditorScreen private constructor(
     override fun keyPressed(keyInput: KeyEvent): Boolean {
         val key = keyInput.key
         if (panel.menuOpen) {
+            if (panel.menu.copying && historyKey(keyInput)) {
+                panel.menu.copied.removeLastOrNull()
+                panel.relabel()
+                return true
+            }
             if (key != InputConstants.KEY_ESCAPE || root.document.body.querySelector(".weaveui-select-menu") != null) {
                 return super.keyPressed(keyInput)
             }
-            panel.options(null)
+            if (panel.menu.copying) {
+                panel.menu.copying(this, false)
+                panel.changed()
+            } else panel.options(null)
             return true
         }
         if (panel.covered) {
@@ -705,17 +805,7 @@ open class HudEditorScreen private constructor(
             return true
         }
         if (root.document.focusedElement?.tagName == "input") return super.keyPressed(keyInput)
-        if (keyInput.hasControlDown() && key in InputConstants.KEY_A..InputConstants.KEY_Z) {
-            //#if MC >= 26.3
-            //$$ val letter = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, 0, false).toChar().uppercaseChar()
-            //#else
-            val letter = GLFW.glfwGetKeyName(key, 0)?.singleOrNull()?.uppercaseChar() ?: key.toChar()
-            //#endif
-            if (letter == 'Z' || letter == 'Y') {
-                undo(letter == 'Y' || keyInput.hasShiftDown())
-                return true
-            }
-        }
+        if (historyKey(keyInput)) return true
         if (!keyInput.hasControlDown() && key in TOGGLES) {
             heldKey = key
             return true
@@ -748,6 +838,20 @@ open class HudEditorScreen private constructor(
         return true
     }
 
+    /** Undo and redo by the letter on the key, so it works on every keyboard layout. */
+    private fun historyKey(keyInput: KeyEvent): Boolean {
+        val key = keyInput.key
+        if (!keyInput.hasControlDown() || key !in InputConstants.KEY_A..InputConstants.KEY_Z) return false
+        //#if MC >= 26.3
+        //$$ val letter = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, 0, false).toChar().uppercaseChar()
+        //#else
+        val letter = GLFW.glfwGetKeyName(key, 0)?.singleOrNull()?.uppercaseChar() ?: key.toChar()
+        //#endif
+        if (letter != 'Z' && letter != 'Y') return false
+        undo(letter == 'Y' || keyInput.hasShiftDown())
+        return true
+    }
+
     override fun keyReleased(keyInput: KeyEvent): Boolean {
         if (keyInput.key != heldKey) return super.keyReleased(keyInput)
         heldKey = -1
@@ -766,13 +870,19 @@ open class HudEditorScreen private constructor(
 
     internal fun refreshMenu() = panel.changed()
 
-    /**
-     * Files dropped onto the editor go into the texture folder. With an image picker open the first file is set on its row.
-     * Refused files show under the picker.
-     */
-    /** Font files go to the font folder, everything else to the texture folder. */
+    internal val preferencesOpen get() = panel.preferences
+
+    internal fun openPreferences() {
+        if (!panel.preferences) panel.togglePreferences()
+    }
+
+    /** The last template ZIP dropped onto the editor. The settings window offers it for a preview. */
     internal var templateDrop: Path? = null
 
+    /**
+     * Template archives open in the settings window. Font files go to the font folder, everything else to the texture folder.
+     * With an image picker open the first image is set on its row. Refused files show under the picker.
+     */
     override fun onFilesDrop(paths: List<Path>) {
         val (archives, files) = paths.partition { it.fileName?.toString()?.endsWith(".zip", true) == true }
         if (archives.isNotEmpty()) {
@@ -824,6 +934,8 @@ open class HudEditorScreen private constructor(
         val GUIDE = 0xdc55ffdc.toInt()
         val SPACING = 0xf0ff5c8a.toInt()
         val INACTIVE_LINE = 0x99b6e8ed.toInt()
+        const val PICK_HOVER = 0x6655ffdc
+        const val PICK_OFF = 0x66070e17
         const val INACTIVE_FILL = 0x2214283a
         const val INACTIVE_HOVER = 0x4414283a
         val TOGGLES = intArrayOf(InputConstants.KEY_G, InputConstants.KEY_S, InputConstants.KEY_L, InputConstants.KEY_B, InputConstants.KEY_H)

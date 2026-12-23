@@ -13,7 +13,19 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.Executors
 
-internal data class SavedProfile(val editor: EditorSettings, val elements: Map<String, HudLayout>)
+internal data class SavedProfile(val editor: EditorSettings, val elements: Map<String, HudLayout>) {
+    companion object {
+        /** A profile with the default HUD. It keeps only how the editor itself is set up in [editor]. */
+        fun blank(editor: EditorSettings) = SavedProfile(
+            EditorSettings(
+                grid = editor.grid, snap = editor.snap, link = editor.link, blur = editor.blur, sbo = editor.sbo, vanilla = editor.vanilla,
+                showInactive = editor.showInactive, drawInactive = editor.drawInactive, simple = editor.simple, context = editor.context,
+                panelX = editor.panelX, panelY = editor.panelY, panelWidth = editor.panelWidth, panelHeight = editor.panelHeight
+            ),
+            emptyMap()
+        )
+    }
+}
 
 /** The current profile stays in the original fields so existing accounts need no conversion. */
 internal data class AccountLayout(
@@ -47,6 +59,25 @@ internal data class ProfileIndex(
     val others: Map<String, SavedProfile> = emptyMap(),
     val islands: Map<String, String> = emptyMap()
 ) {
+    /** Every profile name, sorted for lists. */
+    val names get() = (others.keys + current).sortedBy { it.lowercase() }
+
+    /** The first unused name of the form `Profile 2`. */
+    fun freeName() = generateSequence(others.size + 2) { it + 1 }.map { "Profile $it" }.first { it != current && it !in others }
+
+    /** Renames [name] everywhere, also in the island bindings. */
+    fun rename(name: String, to: String): ProfileIndex {
+        require(valid(to) && to != current && to !in others)
+        fun next(value: String) = if (value == name) to else value
+        return ProfileIndex(next(current), next(fallback), others.mapKeys { next(it.key) }, islands.mapValues { next(it.value) })
+    }
+
+    /** Removes [name], which must not be the active profile. Islands bound to it follow the active choice again. */
+    fun remove(name: String): ProfileIndex {
+        require(name in others)
+        return copy(fallback = if (fallback == name) current else fallback, others = others - name, islands = islands.filterValues { it != name })
+    }
+
     companion object {
         fun valid(name: String) = name.length in 1..32 && name == name.trim() && name.none { it.isISOControl() }
     }

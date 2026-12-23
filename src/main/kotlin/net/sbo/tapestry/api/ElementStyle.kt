@@ -17,6 +17,7 @@ enum class StyleKind { LENGTH, COLOR, TOGGLE, CHOICE, IMAGE, TEXT }
  * A ring as `box-shadow` left a see through line at a scaled HUD: the ring edge and the content edge both blend on the same pixel.
  * [DROP] adds a hard shadow below and right as `box-shadow`.
  * [SHADOW] also gives an icon a hard shadow filter. [ICON_OUTLINE] switches the icon to a variant with a dark outline in the SVG.
+ * [TEXT_ALIGN] places the text beside an icon at the top, middle or bottom of the icon.
  * An image value is a file name in the texture folder (see [TextureLibrary]). [IMAGE] is the background of a frame.
  * [IMAGE_MODE] places it: stretched, fitted, filling, centered, tiled or as a 9-slice frame. A 9-slice cuts [SLICE] image px
  * from every side and draws them [EDGE] GUI px wide (the slice width while unset). [SLICE_FILL] also draws the middle.
@@ -29,6 +30,9 @@ enum class StyleKind { LENGTH, COLOR, TOGGLE, CHOICE, IMAGE, TEXT }
  * Each shape shows only the rows it uses, so the Image shape only offers the file and [SMOOTH].
  * [SLOT_SIZE] [SELECTED] [DIRECTION] and [OFFHAND] style the custom hotbar and emit no CSS either.
  * [HEART_STYLE] up to [FLASH] style Health shown as hearts. [BOX_WIDTH] and [BOX_HEIGHT] size a free frame up to a screen.
+ * [TAB_ROWS] up to [SELF_TOP] arrange and color the custom tab list, which draws them itself.
+ * [SERVER_ICONS] chooses between own icons and those of the Hypixel resource pack. Auto takes the ones that fit the font.
+ * [CHAT_BOX] up to [CHAT_RIGHT_CLICK] shape the custom chat, its input and its extras.
  * Only these properties emit CSS. A value that does not parse is skipped. Colors are written as `rgba()`.
  * [requires] names another property of the same part. Without [requiresValue] it has to be a length above zero or a set image.
  * With [requiresValue] it has to equal that value or one of several values split by `|`. Until then the row is shown disabled.
@@ -63,6 +67,8 @@ enum class StyleProp(
     DROP("drop", "Shadow", StyleKind.LENGTH, 0, 4),
     DROP_COLOR("dropColor", "Shadow color", StyleKind.COLOR, requires = "drop"),
     COLOR("color", "Text color", StyleKind.COLOR),
+    VALUE_COLOR("valueColor", "Values", StyleKind.COLOR),
+    DETAIL_COLOR("detailColor", "Details", StyleKind.COLOR),
     FILL_MODE("fillMode", "Fill", StyleKind.CHOICE, choices = listOf("solid" to "Solid", "gradient" to "Gradient")),
     FILL("fill", "Color", StyleKind.COLOR),
     FILL_END("fillEnd", "Color to", StyleKind.COLOR, requires = "fillMode", requiresValue = "gradient"),
@@ -70,6 +76,7 @@ enum class StyleProp(
     ABSORB_FILL("absorbFill", "Absorption", StyleKind.COLOR),
     SIZE("size", "Text size", StyleKind.LENGTH, 5, 16),
     ICON_SIZE("iconSize", "Icon size", StyleKind.LENGTH, 6, 24),
+    TEXT_ALIGN("textAlign", "Text align", StyleKind.CHOICE, choices = listOf("top" to "Top", "center" to "Center", "bottom" to "Bottom")),
     SHADOW("shadow", "Shadow", StyleKind.TOGGLE),
     ICON_OUTLINE("iconOutline", "Icon outline", StyleKind.TOGGLE),
     FONT("font", "Font", StyleKind.CHOICE, choices = listOf("inter" to "Inter", "minecraft" to "Minecraft")),
@@ -138,7 +145,30 @@ enum class StyleProp(
     CLOCK_24("clock24", "24-hour clock", StyleKind.TOGGLE),
     DATE_ORDER("dateOrder", "Date", StyleKind.CHOICE, choices = listOf("server" to "Auto", "day" to "DMY", "year" to "YMD")),
     BOX_WIDTH("boxWidth", "Width", StyleKind.LENGTH, 1, 1000),
-    BOX_HEIGHT("boxHeight", "Height", StyleKind.LENGTH, 1, 600);
+    BOX_HEIGHT("boxHeight", "Height", StyleKind.LENGTH, 1, 600),
+    TAB_ROWS("tabRows", "Max rows", StyleKind.LENGTH, 8, 60),
+    TAB_HEADS("tabHeads", "Heads", StyleKind.TOGGLE),
+    TAB_LEVEL("tabLevel", "Levels", StyleKind.TOGGLE),
+    TAB_SORT("tabSort", "Sort by", StyleKind.CHOICE, choices = listOf("server" to "Server", "level" to "Level", "name" to "Name")),
+    SELF_COLOR("selfColor", "Your row", StyleKind.COLOR),
+    TITLE_COLOR("titleColor", "Title", StyleKind.COLOR),
+    SPLIT_VALUES("splitValues", "Values right", StyleKind.TOGGLE),
+    TAB_HEADER("tabHeader", "Header", StyleKind.TOGGLE),
+    TAB_FOOTER("tabFooter", "Footer", StyleKind.TOGGLE),
+    TAB_KEEP("tabKeep", "Stay open", StyleKind.TOGGLE),
+    TAB_PER_ROW("tabPerRow", "Per row", StyleKind.LENGTH, 1, 12, requires = "direction", requiresValue = "horizontal", hideOff = true),
+    TAB_LIMIT("tabLimit", "Max players", StyleKind.LENGTH, 1, 80),
+    SELF_TOP("selfTop", "You on top", StyleKind.TOGGLE),
+    SERVER_ICONS("serverIcons", "Icons", StyleKind.CHOICE, choices = listOf("auto" to "Auto", "vector" to "Vector", "pixel" to "Pixel")),
+    CHAT_BOX("chatBox", "Box", StyleKind.CHOICE, choices = listOf("panel" to "One panel", "lines" to "Per line")),
+    CHAT_FIT("chatFit", "Fit to text", StyleKind.TOGGLE),
+    CHAT_INPUT("chatInput", "Own look", StyleKind.TOGGLE),
+    CHAT_INPUT_WIDTH("chatInputWidth", "Width", StyleKind.CHOICE, choices = listOf("chat" to "Like chat", "full" to "Full screen")),
+    CHAT_REPEATS("chatStack", "Repeats", StyleKind.CHOICE, choices = listOf("off" to "Show all", "stack" to "Stack (2x)")),
+    CHAT_HISTORY("chatHistory", "Max lines", StyleKind.LENGTH, 100, 5000),
+    CHAT_ANIMATION("chatAnimation", "Animation", StyleKind.CHOICE, choices = listOf("off" to "Off", "fade" to "Fade", "slide" to "Slide")),
+    CHAT_SEARCH("chatSearch", "Search", StyleKind.TOGGLE),
+    CHAT_RIGHT_CLICK("chatRightClick", "Right click", StyleKind.CHOICE, choices = listOf("off" to "Nothing", "copy" to "Copies"));
 
     /** The CSS for one value, or an empty string when the value does not parse. Fill colors and choices besides [ALIGN] are drawn by the source. */
     fun css(value: String): String = when (kind) {
@@ -156,7 +186,7 @@ enum class StyleProp(
                 GAP -> "gap: ${px}px;"
                 RADIUS -> "border-radius: ${px}px;"
                 BORDER_WIDTH -> "border-width: ${px}px; border-style: solid;"
-                RING_WIDTH, DROP, ICON_SIZE, SLICE, EDGE, IMAGE_X, IMAGE_Y, ARM, THICKNESS, CROSS_GAP, CROSS_OUTLINE, SLOT_SIZE, HEART_COUNT, HEART_ROW, HEART_SIZE, HEART_GAP -> ""
+                RING_WIDTH, DROP, ICON_SIZE, SLICE, EDGE, IMAGE_X, IMAGE_Y, ARM, THICKNESS, CROSS_GAP, CROSS_OUTLINE, SLOT_SIZE, HEART_COUNT, HEART_ROW, HEART_SIZE, HEART_GAP, TAB_ROWS, TAB_PER_ROW, TAB_LIMIT, CHAT_HISTORY -> ""
                 else -> "font-size: ${px}px;"
             }
         }

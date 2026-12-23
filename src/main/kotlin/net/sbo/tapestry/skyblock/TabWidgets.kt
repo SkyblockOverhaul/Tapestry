@@ -4,7 +4,9 @@ import net.sbo.tapestry.api.Anchor
 import net.sbo.tapestry.api.EditorSettings
 import net.sbo.tapestry.api.EditorTarget
 import net.sbo.tapestry.api.HudLayout
+import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.scoreboard.BankTracker
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
@@ -70,9 +72,11 @@ internal object TabWidgets {
             }
             val look = element.look
             val text = look.css(Looks.TEXT)
+            val smooth = ServerIcons.smooth(null, look.value(Looks.TEXT, StyleProp.FONT))
+            val shadow = look.value(Looks.TEXT, StyleProp.SHADOW) == "true"
             element.update {
                 div(className = "extra tab-widget", style = look.css(Looks.FRAME), key = look.revision) {
-                    for (line in lines) div(style = text) { +line }
+                    for (line in lines) div(style = text) { serverText(line, smooth, shadow) }
                 }
             }
         }

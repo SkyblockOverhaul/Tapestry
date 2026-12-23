@@ -135,7 +135,7 @@ internal object Looks {
         ).withImage()),
         StylePart(VALUE, "Value", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "", StyleProp.SIZE to "8", StyleProp.SHADOW to "false")),
         StylePart(NAME, "Name", linkedMapOf(
-            StyleProp.LABEL to "text", StyleProp.ICON_SIZE to ICON_SIZE.toString(), StyleProp.ICON_OUTLINE to "false",
+            StyleProp.LABEL to "text", StyleProp.ICON_SIZE to ICON_SIZE.toString(), StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false",
             StyleProp.FONT to FONT, StyleProp.COLOR to "#dbdee1ff", StyleProp.SIZE to "7", StyleProp.SHADOW to "false"
         )),
         bar(extra)
@@ -181,7 +181,7 @@ internal object Looks {
         ).withImage()),
         StylePart(SECTIONS, "Sections", emptyMap()),
         StylePart(DISPLAY, "Display", linkedMapOf(
-            StyleProp.COMPACT to "false",
+            StyleProp.SERVER_ICONS to ServerIcons.AUTO, StyleProp.COMPACT to "false",
             StyleProp.SEPARATORS to "off", StyleProp.TRIM_EDGES to "true",
             StyleProp.HIDE_TAB to "false", StyleProp.HIDE_CHAT to "false", StyleProp.HIDE_DEBUG to "false",
             StyleProp.OUTSIDE_SKYBLOCK to "false", StyleProp.EVERY_TICK to "false", StyleProp.CLICK_ACTIONS to "true"

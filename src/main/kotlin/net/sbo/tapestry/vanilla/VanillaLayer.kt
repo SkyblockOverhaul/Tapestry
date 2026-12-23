@@ -17,6 +17,8 @@ import net.sbo.tapestry.api.HudLayout
 import net.sbo.tapestry.api.HudSource
 import net.sbo.tapestry.api.StylePart
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.skyblock.tablist.TabList
+import net.sbo.tapestry.vanilla.chat.ChatLook
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.fabric.WeaveUIHud
 import kotlin.math.roundToInt
@@ -137,6 +139,9 @@ internal class VanillaLayer(
         bottom = maxOf(bottom, rect.bottom())
     }
 
+    /**
+     * Keeps a moved layer on the screen. A custom version has another size than vanilla, so it is only limited once it was measured.
+     */
     fun resolve(next: HudContext, w: Int, h: Int) {
         if (screenWidth == w && screenHeight == h && context == next) return
         context = next
@@ -148,8 +153,8 @@ internal class VanillaLayer(
         targetX = layout.x(w)
         targetY = layout.y(h)
         transformed = scale != 1f || originX != targetX || originY != targetY
-        if (transformed) {
-            val measured = measuredContext == next && measuredWidth == w && measuredHeight == h
+        val measured = measuredContext == next && measuredWidth == w && measuredHeight == h
+        if (transformed && (measured || replacement?.enabled != true)) {
             val dx = if (measured) insetX * scale else 0f
             val dy = if (measured) insetY * scale else 0f
             val spanX = if (measured) extentX * scale else width * scale
@@ -177,10 +182,13 @@ internal class VanillaLayer(
         resolve(next, mc.window.guiScaledWidth, mc.window.guiScaledHeight)
         if (hidden) return
         val content = when {
-            editor != null && next == HudContext.CHAT && this === VanillaHud.chat -> focusedChat
+            editor != null && this === VanillaHud.chat && (next == HudContext.CHAT || ChatLook.enabled && editor.selected === this) -> focusedChat
             this === VanillaHud.hotbar && Hotbar.enabled -> Hotbar.element
             this === VanillaHud.experienceBar && ExperienceBar.enabled -> ExperienceBar.element
             this === VanillaHud.experienceLevel && ExperienceLevel.enabled -> ExperienceLevel.element
+            this === VanillaHud.playerList && TabList.enabled -> TabList.element
+            this === VanillaHud.heldItem && HeldItemName.enabled -> HeldItemName.element
+            this === VanillaHud.actionBar && ActionBarText.enabled -> ActionBarText.element
             else -> original
         }
         if (editor != null) VanillaHud.measuring = this
@@ -207,15 +215,7 @@ internal class VanillaLayer(
         renderY = if (visible) top.toFloat() else targetY
         drawnWidth = if (visible) (right - left).toFloat() else (if (width == 0) w else width) * scale
         drawnHeight = if (visible) (bottom - top).toFloat() else (if (height == 0) h else height) * scale
-        val custom = !visible && Crosshair.enabled && this === VanillaHud.crosshair
-        val shapeWidth = if (custom) Crosshair.width else 0
-        val shapeHeight = if (custom) Crosshair.height else 0
-        if (shapeWidth > 0 && shapeHeight > 0) {
-            renderX = targetX + (width / 2 - (shapeWidth - 1) / 2) * scale
-            renderY = targetY + (height / 2 - (shapeHeight - 1) / 2) * scale
-            drawnWidth = shapeWidth * scale
-            drawnHeight = shapeHeight * scale
-        }
+        if (this === VanillaHud.crosshair) aim(w, h)
         measuredContext = if (visible) next else null
         if (visible) {
             measuredWidth = w
@@ -228,11 +228,23 @@ internal class VanillaLayer(
         resetBounds()
     }
 
+    /** The box of the crosshair without rounding and without the attack indicator, so centering it in the editor is exact. */
+    private fun aim(w: Int, h: Int) {
+        val own = Crosshair.enabled && Crosshair.width > 0f
+        renderX = screenX(if (own) Crosshair.left else ((w - width) / 2).toFloat())
+        renderY = screenY(if (own) Crosshair.top else ((h - height) / 2).toFloat())
+        drawnWidth = (if (own) Crosshair.width else width.toFloat()) * scale
+        drawnHeight = (if (own) Crosshair.height else height.toFloat()) * scale
+    }
+
     /** The custom crosshair always has its own preview, so it never counts as inactive. */
     override val inactive get() = !visible && !hidden && !(Crosshair.enabled && this === VanillaHud.crosshair)
 
-    /** An inactive vanilla layer has nothing to draw. Only the selected one shows its labeled placeholder. */
-    override val livePreview get() = false
+    /**
+     * An inactive vanilla layer has nothing to draw. Only the selected one shows its labeled placeholder.
+     * The custom tab list is closed most of the time but can always draw its entries.
+     */
+    override val livePreview get() = TabList.enabled && this === VanillaHud.playerList
 
     override fun bounds(): HudBounds? {
         if (!visible) return null
@@ -248,7 +260,14 @@ internal class VanillaLayer(
      */
     override fun render(ctx: GuiGraphicsExtractor, layout: HudLayout, mouseX: Double, mouseY: Double) {
         if (visible || hidden) return
-        if (this === VanillaHud.crosshair && Crosshair.preview(ctx, targetX, targetY, layout.scale, width, height)) return
+        if (this === VanillaHud.crosshair) {
+            push(ctx)
+            try {
+                if (Crosshair.draw(ctx)) return
+            } finally {
+                ctx.pose().popMatrix()
+            }
+        }
         val w = maxOf(1, (drawnWidth / scale).roundToInt())
         val h = maxOf(1, (drawnHeight / scale).roundToInt())
         val hud = placeholder?.takeIf { w == placeholderWidth && h == placeholderHeight } ?: WeaveUIHud(PLACEHOLDER_STYLES).also {

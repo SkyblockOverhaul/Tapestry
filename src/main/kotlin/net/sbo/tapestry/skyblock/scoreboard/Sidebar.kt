@@ -10,6 +10,8 @@ import net.sbo.tapestry.api.EditorSettings
 import net.sbo.tapestry.api.HudLayout
 import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.skyblock.Looks
+import net.sbo.tapestry.skyblock.ServerIcons
+import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dsl.div
@@ -116,8 +118,8 @@ internal class Sidebar {
                     group = Section.OTHER
                     continue
                 }
-                val section = classify(line, group)
-                group = if (section == Section.OBJECTIVE || section == Section.SLAYER || section == Section.EVENT) section else Section.OTHER
+                val section = SectionRules.classify(line, group)
+                group = SectionRules.following(section)
                 val text = if (!gains && (section == Section.PURSE || section == Section.BITS)) gain.replace(line, "") else line
                 val lines = rows.getOrPut(section) { mutableListOf() }
                 repeat(blanks) { lines.add("") }
@@ -222,7 +224,11 @@ internal class Sidebar {
                     val season = if (section == Section.DATE && look.value(section.part, StyleProp.COLORED_MONTH) == "true") {
                         LineFormat.season(text)
                     } else ""
-                    div(className = section.name.lowercase(), style = base + look.css(section.part) + season) { +text }
+                    fun own(prop: StyleProp) = look.value(section.part, prop) ?: look.value(Looks.ROWS, prop)
+                    val smooth = ServerIcons.smooth(display[StyleProp.SERVER_ICONS.key], own(StyleProp.FONT))
+                    div(className = section.name.lowercase(), style = base + look.css(section.part) + season) {
+                        serverText(text, smooth, own(StyleProp.SHADOW) == "true")
+                    }
                 }
             }
         }
@@ -275,30 +281,12 @@ internal class Sidebar {
         else -> null
     }
 
-    private fun classify(line: String, group: Section) = when {
-        line.contains("hypixel.net", true) -> Section.FOOTER
-        line.startsWith("Purse:") || line.startsWith("Piggy:") -> Section.PURSE
-        line.startsWith("Bits Available:", true) -> Section.BITS_AVAILABLE
-        line.startsWith("Gems:") -> Section.GEMS
-        line.startsWith("Bits:") -> Section.BITS
-        line.startsWith("Bank:") -> Section.BANK
-        line.startsWith("Objective", true) -> Section.OBJECTIVE
-        line.contains("Slayer Quest", true) -> Section.SLAYER
-        LineFormat.isEvent(line) -> Section.EVENT
-        line.startsWith('\u23e3') || line.startsWith('\u0444') -> Section.AREA
-        date.containsMatchIn(line) -> Section.DATE
-        time.containsMatchIn(line) -> Section.TIME
-        else -> group
-    }
-
     private companion object {
         val tabBalances = listOf(Section.BANK, Section.GEMS, Section.BITS_AVAILABLE)
         val compactable = setOf(Section.PURSE, Section.BANK, Section.GEMS, Section.BITS, Section.BITS_AVAILABLE, Section.POWDER)
         val customHeadTail = listOf(Section.TITLE, Section.FOOTER)
         val comparator = compareByDescending<PlayerScoreEntry> { it.value() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.owner() }
-        val date = Regex("""\d+/\d+/\d+|Spring|Summer|Autumn|Winter""")
         val gain = Regex("""\h*\(\+[\d,.]+[kKmMbB]?\)""")
-        val time = Regex("""\d+:\d+(?:am|pm)""", RegexOption.IGNORE_CASE)
         fun clean(value: String) = LineFormat.stripFormatting(value).trim()
     }
 }

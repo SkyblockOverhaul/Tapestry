@@ -13,6 +13,7 @@ import net.sbo.tapestry.api.Anchor
 import net.sbo.tapestry.api.ElementStyle
 import net.sbo.tapestry.api.HudLayout
 import net.sbo.tapestry.api.StyleProp
+import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.item
 import java.io.IOException
@@ -72,6 +73,10 @@ internal class EquipmentHud {
         }
     }
 
+    /**
+     * Reads the four slots of `/equipment` and `/stats`. Hypixel fills a free slot with a named placeholder.
+     * A menu without any item in them has not received its content yet, so it never clears the saved pieces.
+     */
     private fun scanMenu(mc: Minecraft) {
         val screen = mc.gui.screen() as? AbstractContainerScreen<*>
         if (screen == null) {
@@ -83,8 +88,13 @@ internal class EquipmentHud {
         if (menu === lastMenu && menu.stateId == lastState) return
         lastMenu = menu
         lastState = menu.stateId
-        if (!screen.title.string.contains("Equipment", true)) return
+        val title = LineFormat.stripFormatting(screen.title.string)
+        if (TITLES.none { title.startsWith(it) }) return
         if (menu.slots.size <= MENU_SLOTS[MENU_SLOTS.lastIndex]) return
+        if (MENU_SLOTS.all { menu.slots[it].item.isEmpty }) {
+            lastMenu = null
+            return
+        }
         var changed = false
         for (i in MENU_SLOTS.indices) {
             val stack = menu.slots[MENU_SLOTS[i]].item
@@ -106,6 +116,8 @@ internal class EquipmentHud {
     companion object {
         private const val MAX_FILE_BYTES = 2L * 1024L * 1024L
         private val MENU_SLOTS = intArrayOf(10, 19, 28, 37)
+        private val TITLES = listOf("Your Equipment", "Stats & Equipment")
+        private val logger = System.getLogger("Tapestry")
         private val cached = arrayOfNulls<ItemStack>(MENU_SLOTS.size)
         private var loadedAccount: String? = null
         private val dir: Path by lazy { FabricLoader.getInstance().configDir.resolve("tapestry").resolve("equipment") }
@@ -122,7 +134,8 @@ internal class EquipmentHud {
             cached.fill(null)
             val file = fileFor(account)
             if (!Files.isRegularFile(file)) return false
-            val root = runCatching { NbtIo.readCompressed(file, NbtAccounter.create(MAX_FILE_BYTES)) }.getOrNull() ?: return false
+            val root = runCatching { NbtIo.readCompressed(file, NbtAccounter.create(MAX_FILE_BYTES)) }
+                .onFailure { logger.log(System.Logger.Level.WARNING, "Cannot read the saved equipment", it) }.getOrNull() ?: return false
             val ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
             var any = false
             for (i in MENU_SLOTS.indices) {
@@ -157,8 +170,8 @@ internal class EquipmentHud {
                 } catch (_: AtomicMoveNotSupportedException) {
                     Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING)
                 }
-            } catch (_: IOException) {
-                return
+            } catch (error: IOException) {
+                logger.log(System.Logger.Level.WARNING, "Cannot save the equipment", error)
             }
         }
     }

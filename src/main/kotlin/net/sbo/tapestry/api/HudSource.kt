@@ -29,6 +29,8 @@ data class EditorSettings(
     val showInactive: Boolean = false,
     /** With [showInactive] every inactive element draws in full instead of as an outline. */
     val drawInactive: Boolean = false,
+    /** The element menus show only the most important rows. */
+    val simple: Boolean = false,
     val context: HudContext = HudContext.GAME,
     val panelX: Float = 1f,
     val panelY: Float = 0f,
@@ -46,6 +48,13 @@ data class EditorSettings(
     val customHotbar: Boolean = false,
     val customExperienceBar: Boolean = false,
     val customExperienceLevel: Boolean = false,
+    val customTabList: Boolean = false,
+    val customChat: Boolean = false,
+    val customHeldItem: Boolean = false,
+    val customActionBar: Boolean = false,
+    /** Keys of the tab list cards in the order of the user. Others follow in the order of the server. */
+    val tabOrder: List<String> = emptyList(),
+    val hiddenTabWidgets: Set<String> = emptySet(),
     /** Ids of the free frames, in creation order. */
     val frames: List<String> = emptyList(),
     val scoreOrder: List<String> = emptyList(),

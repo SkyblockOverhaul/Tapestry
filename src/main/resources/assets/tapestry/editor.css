@@ -232,6 +232,21 @@ body {
     color: var(--title);
 }
 .menu-title:hover { color: var(--text); }
+.menu-simple {
+    flex-shrink: 0;
+    margin-right: 2px;
+    padding: 2px 5px;
+    border: 0;
+    border-radius: 3px;
+    background-color: var(--panel);
+    color: var(--subtle);
+    font-size: 7px;
+}
+.menu-simple:hover { background-color: var(--control-hover); color: var(--text); }
+.menu-simple.on { background-color: var(--accent); color: var(--accent-text); }
+.menu-row .menu-copy { flex-grow: 0; flex-shrink: 0; margin-left: 2px; background-color: var(--panel); }
+.copy-hint { flex-shrink: 0; color: var(--muted); font-size: 7px; }
+.menu-check.copy-colors { padding-left: 0; justify-content: flex-start; }
 .menu-row { gap: 2px; }
 .menu-icon {
     display: flex;
@@ -409,7 +424,9 @@ body {
 .image-picker .menu-footer { border-top: 0; padding-top: 0; }
 .style-scroll { max-height: 190px; overflow-y: auto; padding-right: 3px; }
 .section-eye:hover { background-color: var(--control-hover); color: var(--text); }
-.editor-preferences { height: min(84vh, 212px); }
+/* Grows with its content. The body scrolls under the fixed header when the screen is too small for it. */
+.editor-preferences { width: min(92vw, 430px); max-width: 92vw; height: auto; max-height: none; overflow: hidden; }
+.editor-preferences .help-body { flex-grow: 0; max-height: calc(92vh - 48px); }
 .preference { align-items: center; }
 .preference-control { flex-shrink: 0; }
 .template-controls { display: flex; flex-direction: column; flex-shrink: 0; gap: 5px; padding: 5px; }
@@ -417,6 +434,53 @@ body {
 .template-select .weaveui-select-value { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .profile-actions { display: flex; flex-direction: row; align-items: center; gap: 4px; }
 .profile-name { flex-grow: 1; min-width: 0; width: auto; }
+.profile-actions .menu-chips { flex-grow: 0; }
+.profile-actions > .menu-chip, .profile-row > .menu-chip { flex-grow: 0; flex-shrink: 0; }
+.profile-form .help-close { margin-left: auto; }
+.profile-taken { flex-shrink: 0; color: #f0b232; font-size: 7px; }
+.profile-list { display: flex; flex-direction: column; flex-shrink: 0; gap: 2px; }
+.profile-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 22px;
+    gap: 4px;
+    padding: 0 4px 0 2px;
+    border-left: 2px solid transparent;
+    border-radius: 4px;
+    background-color: var(--card);
+}
+.profile-row.on { border-left-color: var(--title); background-color: var(--accent-soft); }
+.profile-pick {
+    flex-grow: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 5px;
+    border: 0;
+    background-color: transparent;
+    color: var(--text-soft);
+    font-size: 9px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.profile-pick:hover, .profile-row.on .profile-pick { color: var(--text); }
+.profile-state { flex-shrink: 0; color: var(--title); font-size: 8px; }
+.profile-new {
+    flex-shrink: 0;
+    margin: 3px 0 2px;
+    padding: 4px 8px;
+    border: 1px dashed var(--input-border);
+    border-radius: 4px;
+    background-color: transparent;
+    color: var(--subtle);
+    font-size: 8px;
+}
+.profile-new:hover { border-color: var(--accent); color: var(--text); }
+.profile-form { display: flex; flex-direction: column; flex-shrink: 0; gap: 5px; margin: 3px 0 2px; padding: 6px; border-radius: 5px; background-color: var(--card); }
 .widget-select .weaveui-select-value { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .widget-select { width: 90px; background-color: var(--panel-2); color: var(--text); }
 .preference-off {
@@ -427,7 +491,7 @@ body {
     background-color: var(--panel-2);
     color: var(--text-soft);
 }
-.preference-off:hover { background-color: #da373c; color: #ffffff; }
+.preference-off:hover, .preference-off.armed { background-color: #da373c; color: #ffffff; }
 .enable-prompt { width: min(92vw, 290px); height: auto; max-height: 84vh; padding: 10px; }
 .enable-body { display: flex; flex-direction: column; gap: 5px; padding: 9px 2px 10px; }
 .enable-actions { display: flex; flex-direction: row; justify-content: flex-end; gap: 5px; }

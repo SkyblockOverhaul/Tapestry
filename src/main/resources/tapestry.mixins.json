@@ -8,12 +8,18 @@
   "package": "net.sbo.tapestry.mixin",
   "client": [
     "ActionBarMixin",
+    "ChatComponentAccessor",
+    "ChatLookMixin",
     "ChatPreviewMixin",
     "ChatScreenMixin",
     "CrosshairMixin",
+    "EditBoxAccessor",
+    "EditBoxMixin",
     "GuiRenderStateMixin",
+    "HudTextAccessor",
     "InventoryPreviewMixin",
-    "SidebarMixin"
+    "SidebarMixin",
+    "TabOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 1,

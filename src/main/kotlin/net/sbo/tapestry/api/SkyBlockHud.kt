@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ChatScreen
@@ -18,6 +19,7 @@ import net.sbo.tapestry.skyblock.InventoryHud
 import net.sbo.tapestry.skyblock.Looks
 import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.tapestry.skyblock.TabWidgets
+import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.skyblock.scoreboard.BankTracker
 import net.sbo.tapestry.skyblock.scoreboard.Sidebar
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
@@ -26,6 +28,8 @@ import net.sbo.tapestry.skyblock.statbars.SessionPeaks
 import net.sbo.tapestry.skyblock.statbars.Stat
 import net.sbo.tapestry.skyblock.statbars.StatBars
 import net.sbo.tapestry.vanilla.VanillaHud
+import net.sbo.tapestry.vanilla.chat.ChatLook
+import net.sbo.tapestry.vanilla.chat.ChatSearch
 
 /**
  * The action bar mixin hands over messages. The HUD wrapper only reads prepared content.
@@ -71,19 +75,22 @@ object SkyBlockHud {
                 TabWidgets.dirty = true
             }
         }
+        ChatSearch.install()
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen !is ChatScreen) return@register
             ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
-                if (!Tapestry.enabled || click.buttonInfo().button != 0) return@register true
+                if (!Tapestry.enabled || click.button() != InputConstants.MOUSE_BUTTON_LEFT) return@register true
                 sidebar?.handleClick(click.x, click.y, click.hasShiftDown()) != true
             }
         }
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
             if (Tapestry.enabled) tick(mc)
+            ChatLook.follow(mc)
         }
     }
 
     internal fun configure(settings: EditorSettings) {
+        Tapestry.host?.onStyles(settings.styles)
         VanillaHud.configure(settings)
         CustomFrames.configure(settings)
         TabWidgets.configure(settings)
@@ -291,6 +298,7 @@ object SkyBlockHud {
     @JvmStatic
     fun invalidateTab() {
         TabSections.invalidate()
+        TabList.invalidate()
         TabWidgets.dirty = true
         sidebar?.invalidateTab()
     }
@@ -333,7 +341,7 @@ object SkyBlockHud {
                 val display = single.look.source[Looks.DISPLAY]
                 if (display != null && (
                     screen is ChatScreen && display[StyleProp.HIDE_CHAT.key] == "true" ||
-                        display[StyleProp.HIDE_TAB.key] == "true" && mc.options.keyPlayerList.isDown ||
+                        display[StyleProp.HIDE_TAB.key] == "true" && (mc.options.keyPlayerList.isDown || TabList.showing) ||
                         display[StyleProp.HIDE_DEBUG.key] == "true" && mc.debugOverlay.showDebugScreen()
                     )) return true
             }

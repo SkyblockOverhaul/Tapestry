@@ -116,7 +116,7 @@ object Tapestry {
                 if (generation == MasterToggle.generation) {
                     active = saved ?: run {
                         val (editor, elements) = host?.migrate() ?: EditorSettings(sbo = false, vanilla = true) to emptyMap()
-                        AccountLayout(editor, elements).also { LayoutStore.save(accountId, it) }
+                        AccountLayout(editor.copy(simple = true), elements).also { LayoutStore.save(accountId, it) }
                     }
                     MasterToggle.activate()
                     VanillaHud.activate()
@@ -148,7 +148,11 @@ object Tapestry {
         init(account, on)
     }
 
+    /** The layout as it stands, with everything the open editor moved so far. */
     internal fun snapshot(): SavedProfile {
+        VanillaHud.save()
+        SkyBlockHud.save()
+        host?.flush()
         val layout = checkNotNull(active)
         return SavedProfile(layout.editor, layout.elements)
     }
@@ -183,6 +187,7 @@ object Tapestry {
         if (!ProfileIndex.valid(name) || name == current.index.current || create == name in current.index.others) return false
         val screen = Minecraft.getInstance().gui.screen() as? HudEditorScreen
         if (screen?.draggingElement == true) return false
+        val preferences = screen?.preferencesOpen == true
         screen?.onClose()
         VanillaHud.save()
         SkyBlockHud.save()
@@ -198,13 +203,28 @@ object Tapestry {
         SkyBlockHud.configure(next.editor)
         host?.activate()
         LayoutStore.save(account, next)
-        if (screen != null) openEditor()
+        if (screen != null) openEditor(preferences)
         return true
     }
 
-    internal fun openEditor() {
+    internal fun renameProfile(name: String, to: String) = updateProfiles { it.rename(name, to) }
+
+    /** Deletes an inactive profile. The active one stays, so there is always a layout. */
+    internal fun deleteProfile(name: String) = updateProfiles { it.remove(name) }
+
+    private fun updateProfiles(change: (ProfileIndex) -> ProfileIndex) {
+        val current = active ?: return
+        val next = current.copy(profiles = change(current.index))
+        active = next
+        LayoutStore.save(account, next)
+    }
+
+    /** With [preferences] the settings window opens on top, so a profile switch from there keeps it open. */
+    internal fun openEditor(preferences: Boolean = false) {
         val settings = editor ?: return
-        Minecraft.getInstance().gui.setScreen(host?.createEditor() ?: HudEditorScreen(settings))
+        val mc = Minecraft.getInstance()
+        mc.gui.setScreen(host?.createEditor() ?: HudEditorScreen(settings))
+        if (preferences) (mc.gui.screen() as? HudEditorScreen)?.openPreferences()
     }
 
     /** Apply an integration change through the open editor when present so its next save keeps it. */

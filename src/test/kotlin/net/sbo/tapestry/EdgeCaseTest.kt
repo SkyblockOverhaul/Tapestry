@@ -119,4 +119,18 @@ class EdgeCaseTest {
         assertEquals(450f, stats.readings[Stat.OVERFLOW.ordinal]?.current)
         assertEquals(120f, stats.readings[Stat.VITALITY.ordinal]?.current)
     }
+
+    @Test
+    fun smallElementsReachTheScreenCenter() {
+        val h = SnapAxis()
+        val v = SnapAxis()
+        h.begin(427, 1, 0.5f)
+        v.begin(240, 1, 0.5f)
+        h.add(121f, 183f)
+        v.add(218f, 22f)
+        var x = 0f
+        for (raw in 180..205) x = h.resolve(raw.toFloat(), 12f, 100f, 12f, v, true, false, false)
+        assertEquals(207.5f, x)
+        assertTrue(h.centered)
+    }
 }

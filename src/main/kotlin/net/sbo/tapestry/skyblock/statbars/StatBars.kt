@@ -6,6 +6,7 @@ import net.sbo.tapestry.api.HudLayout
 import net.sbo.tapestry.api.ElementStyle
 import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.skyblock.ElementLook
+import net.sbo.tapestry.skyblock.IconStyle
 import net.sbo.tapestry.skyblock.Looks
 import net.sbo.tapestry.skyblock.SkyBlockElement
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -45,6 +46,7 @@ internal enum class StatMode {
  * A null [label] draws the value and bar without the stat name. Part styles come from [look] as cached inline CSS.
  * The Name part can show the stat icon instead of the name or both. The icon sits left of the value or the bar.
  * The icon is an SVG drawn at its exact pixel size, so it stays sharp. Its size is a property of the Name part.
+ * The outline is not a filter. It lives in its own SVG variant, see [Stat.outlined].
  * The icon takes no height in the layout. It grows around the line center and never moves the value or the bar.
  * A linked bar fills the frame. A bar with its own width keeps it and the frame grows when it needs more room.
  * The root is keyed on the style revision so a reset value never lingers in the DOM.
@@ -66,7 +68,7 @@ internal fun NodeBuilder.statView(stat: Stat, reading: Reading, mode: StatMode, 
         if (symbol != null) {
             div(className = "stat-line") {
                 val source = if (look.value(Looks.NAME, StyleProp.ICON_OUTLINE) == "true") stat.outlined else stat.icon
-                img(source, className = "stat-icon", alt = symbol, style = nameStyle + iconStyle(look, iconSize, shown == "value"))
+                img(source, className = "stat-icon", alt = symbol, style = nameStyle + IconStyle.css(look, Looks.NAME, iconSize, Looks.VALUE.takeIf { shown == "value" }, VALUE_SIZE))
                 if (shown == "value") div(className = "stat-value", style = look.css(Looks.VALUE)) { value(stat, reading, look) }
                 else if (hearts) hearts(reading, look) else track(stat, reading, tint, look)
             }
@@ -79,26 +81,6 @@ internal fun NodeBuilder.statView(stat: Stat, reading: Reading, mode: StatMode, 
         if (symbol != null && name != null) div(className = "stat-name", style = nameStyle) { +name }
     }
 }
-
-/**
- * Negative margins cancel the icon height so the line keeps the height of its value or bar.
- * Beside a [value] the icon centers on the digits instead of the line box. A Minecraft line is 9 units high.
- * The digits fill units 0.5 to 7.5, so their center sits one sixteenth of the font size above the box center.
- * Inter digits already sit at the center of its line box, so Inter needs no shift.
- * The shadow is a hard drop shadow. It copies the icon shape at build time and costs nothing per frame.
- * The outline is not a filter. It lives in its own SVG variant, see [Stat.outlined].
- */
-private fun iconStyle(look: ElementLook, size: Int, value: Boolean): String {
-    val minecraft = value && look.value(Looks.VALUE, StyleProp.FONT) == "minecraft"
-    val font = if (minecraft) look.length(Looks.VALUE, StyleProp.SIZE) ?: VALUE_SIZE else 0
-    val above = (size / 2f + font / 16f).roundToInt()
-    val out = StringBuilder("width: ").append(size).append("px; height: ").append(size).append("px; margin-top: -")
-        .append(above).append("px; margin-bottom: ").append(above - size).append("px;")
-    if (look.value(Looks.NAME, StyleProp.SHADOW) == "true") out.append(ICON_SHADOW)
-    return out.toString()
-}
-
-private const val ICON_SHADOW = " filter: drop-shadow(1px 1px 0px rgba(0, 0, 0, 0.75));"
 
 private fun ElementLook.length(part: String, prop: StyleProp) = value(part, prop)?.toIntOrNull()?.coerceIn(prop.min, prop.max)
 

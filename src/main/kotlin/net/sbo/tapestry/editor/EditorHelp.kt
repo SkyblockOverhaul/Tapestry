@@ -33,7 +33,10 @@ internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit) {
             section("Element controls") {
                 if (enabled) {
                     tip("Click", "Element settings", "Click a HUD element without dragging it, or right-click it or its list row. Drag the menu title to move it. Click outside or press Esc to close it.")
+                    tip("Copy style", "Reuse a look", "Open Copy style in a menu and click the element to copy on the HUD. Apply to does the reverse for as many elements as you click. Text and bar colors stay unless you copy them too. Simple at the top of a menu hides the fine tuning.")
                     tip("SkyBlock", "Stats and scoreboard", "Click the vanilla action bar or scoreboard to enable its replacement. Choose Use vanilla in the Frame tab of the custom scoreboard or any stat to switch back.")
+                    tip("Tab list", "Own cards", "Turn it on in the Tapestry settings, then find Tab list in the search. Its Widgets tab moves, hides and colors every card. It draws here only while selected.")
+                    tip("Chat", "Own look", "Click the chat and choose Use custom chat. Ctrl + F searches the open chat and a right click copies a whole message. Width, height and line spacing stay in the Minecraft chat settings, so every chat mod keeps working.")
                     tip("Bars", "Automatic maximum", "If no maximum is reported, the highest value seen in this SkyBlock session sets the scale. Switching islands keeps it.")
                     tip("Mana", "Combine Overflow Mana", "Select Bar or Both on Mana and enable Combine. Purple shows current Overflow Mana. Blue shows regular Mana. Text mode restores both elements.")
                     tip("Delete", "Hide or show", "Hide the selection. Click the crossed-out eye in the list to bring it back.", "eye")

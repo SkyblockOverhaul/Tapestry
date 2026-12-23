@@ -72,6 +72,7 @@ internal class EditorPanel {
 
     fun changed() {
         refresh?.invoke()
+        if (hovered != null) relabel()
     }
 
     private var grip: Element? = null
@@ -97,6 +98,7 @@ internal class EditorPanel {
 
     fun covers(x: Int, y: Int): Boolean {
         if (covered || menu.dragging || menu.contains(x, y) || grip != null) return true
+        if (menu.copying) return false
         val w = if (collapsed) 34 else panelWidth
         val h = if (collapsed) 20 else panelHeight
         return x >= left && x < left + w && y >= top && y < top + h
@@ -113,12 +115,17 @@ internal class EditorPanel {
         refreshHover?.invoke()
     }
 
+    /** Draws the hover label again when its text changed under a resting pointer. */
+    fun relabel() {
+        refreshHover?.invoke()
+    }
+
     private var refreshHover: (() -> Unit)? = null
     private val hoverName = component("TapestryHover") {
         val revision = useState(0)
         refreshHover = { revision.update { it + 1 } }
         hovered?.let { target ->
-            div(className = "hover-name", style = hoverStyle) { +target.label }
+            div(className = "hover-name", style = hoverStyle) { +if (menu.copying) menu.pickLabel(screen, target) else target.label }
         }
     }
 
@@ -363,10 +370,11 @@ internal class EditorPanel {
         if (enabled && prefs.context == HudContext.CHAT) {
             div(className = "chat-guide") { +"Chat input" }
         }
+        val away = dragging || menu.copying
         if (collapsed) {
-            button(className = "expand", id = "panel", style = position, onClick = { collapsed = false; changed() }) { +"HUD" }
+            button(className = "expand", id = "panel", style = if (away) "display: none;" else position, onClick = { collapsed = false; changed() }) { +"HUD" }
         } else {
-            div(className = "panel", id = "panel", style = if (dragging) "display: none;" else this@EditorPanel.style) {
+            div(className = "panel", id = "panel", style = if (away) "display: none;" else this@EditorPanel.style) {
                 div(className = "strip header") {
                     div(className = "brand", id = "grip", title = "Drag to move panel") {
                         +if (enabled) "Tapestry" else "SBO HUD"

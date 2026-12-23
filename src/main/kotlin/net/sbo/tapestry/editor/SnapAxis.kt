@@ -50,8 +50,11 @@ internal class SnapAxis {
     private var spacing = 0f
     private var closest = 0f
 
-    /** [unit] is the size of one screen pixel in GUI pixels. */
-    fun begin(screen: Int, candidates: Int, unit: Float) {
+    /** True while the element is held on the middle of the screen. */
+    val centered get() = held >= 0 && lines[held] == middle
+
+    /** [unit] is the size of one screen pixel in GUI pixels. [middle] is the exact center of the screen. */
+    fun begin(screen: Int, candidates: Int, unit: Float, middle: Float = screen / 2f) {
         val required = SCREEN + candidates * PER
         if (lines.size < required) {
             lines = FloatArray(required)
@@ -64,7 +67,7 @@ internal class SnapAxis {
         }
         reach = (SNAP_PIXELS * unit).coerceAtLeast(MIN_REACH)
         release = (RELEASE_PIXELS * unit).coerceAtLeast(MIN_REACH + 1f)
-        middle = screen / 2f
+        this.middle = middle
         origin = center(screen).toFloat()
         count = 0
         added = 0
@@ -81,13 +84,18 @@ internal class SnapAxis {
         count++
     }
 
+    /**
+     * One other element. Its center counts as the screen center when both are at most a pixel apart, like a hotbar whose
+     * selection frame sticks out on one side. Else two almost equal lines would compete and the wrong one could win.
+     */
     fun add(start: Float, size: Float) {
         val owner = added++
+        val own = start + size * 0.5f
         from[owner] = start
         to[owner] = start + size
         line(start - GAP, END or NEAR, owner)
         line(start, START or END, owner)
-        line(start + size * 0.5f, CENTER, owner)
+        line(if (abs(own - middle) <= 1f) middle else own, CENTER, owner)
         line(start + size, START or END, owner)
         line(start + size + GAP, START or NEAR, owner)
     }
@@ -104,7 +112,9 @@ internal class SnapAxis {
         val half = size * 0.5f
         val limit = if (gridOnly) SCREEN else count
         if (snap && !gridOnly && held == SPACED && space(start, size, cross, span, other, release)) return spacing
-        if (snap && held in 0 until limit && usable(held, cross, span, other) && abs(start + edge * half - lines[held]) < release) {
+        if (snap && held in 0 until limit && usable(held, cross, span, other) &&
+            abs(start + edge * half - lines[held]) < release && !centerCloser(start, half)
+        ) {
             return lines[held] - edge * half
         }
         held = -1
@@ -133,6 +143,16 @@ internal class SnapAxis {
             if (held >= 0) return lines[held] - edge * half
         }
         return if (grid) origin + ((start - origin) / GRID).roundToInt() * GRID else start
+    }
+
+    /**
+     * True when the screen center pulls more than the held line. A small element like the crosshair reaches the center line
+     * with its edge first and would never leave that hold again.
+     */
+    private fun centerCloser(start: Float, half: Float): Boolean {
+        if (held == MIDDLE && edge == 1) return false
+        val distance = abs(start + half - middle)
+        return distance < reach * CENTER_BONUS && distance < abs(start + edge * half - lines[held])
     }
 
     /**
@@ -198,8 +218,8 @@ internal class SnapAxis {
         const val GRID = 10
 
         /**
-         * The pixel column of the screen center. Minecraft draws the crosshair at (size - 15) / 2.
-         * Its middle pixel is (size - 1) / 2, so grid and center lines use that column at every size.
+         * The pixel column of the screen center for the grid. Minecraft draws the crosshair at (size - 15) / 2 and its middle
+         * pixel is (size - 1) / 2. The center lines themselves sit on the exact center instead.
          */
         fun center(size: Int) = (size - 1) / 2
 
@@ -210,6 +230,9 @@ internal class SnapAxis {
         /** Space in GUI pixels between two elements placed next to each other. */
         const val GAP = 2f
         private const val SCREEN = 3
+
+        /** Index of the screen center among the [SCREEN] lines. */
+        private const val MIDDLE = 1
         private const val PER = 5
         private const val START = 1
         private const val CENTER = 2

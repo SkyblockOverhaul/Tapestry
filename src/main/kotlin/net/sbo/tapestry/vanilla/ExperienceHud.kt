@@ -8,6 +8,7 @@ import net.sbo.tapestry.api.HudEditorScreen
 import net.sbo.tapestry.api.StylePart
 import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.skyblock.ElementLook
+import net.sbo.tapestry.skyblock.IconStyle
 import net.sbo.tapestry.skyblock.Looks
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.div
@@ -23,7 +24,6 @@ internal object ExperienceStyle {
     const val LEVEL_COLOR = "#80ff20ff"
     const val ICON = "tapestry:icons/stat/xp.svg"
     const val ICON_OUTLINED = "tapestry:icons/stat/xp-outline.svg"
-    const val ICON_SHADOW = " filter: drop-shadow(1px 1px 0px rgba(0, 0, 0, 0.75));"
     val STYLES = listOf("tapestry:skyblock.css")
 
     fun MutableMap<StyleProp, String>.withFrameImage() = apply {
@@ -39,16 +39,6 @@ internal object ExperienceStyle {
 
     fun length(look: ElementLook, part: String, prop: StyleProp) =
         look.value(part, prop)?.toIntOrNull()?.coerceIn(prop.min, prop.max)
-
-    fun iconCss(look: ElementLook, iconPart: String, textPart: String, size: Int, defaultFontSize: Int, besideText: Boolean): String {
-        val minecraft = besideText && look.value(textPart, StyleProp.FONT) == "minecraft"
-        val font = if (minecraft) length(look, textPart, StyleProp.SIZE) ?: defaultFontSize else 0
-        val above = (size / 2f + font / 16f).roundToInt()
-        val out = StringBuilder("width: ").append(size).append("px; height: ").append(size).append("px; margin-top: -")
-            .append(above).append("px; margin-bottom: ").append(above - size).append("px;")
-        if (look.value(iconPart, StyleProp.SHADOW) == "true") out.append(ICON_SHADOW)
-        return out.toString()
-    }
 }
 
 /**
@@ -87,7 +77,7 @@ internal object ExperienceBar : LayerReplacement {
         )),
         StylePart(Looks.NAME, "Label", linkedMapOf(
             StyleProp.XP_LABEL to "off", StyleProp.ICON_SIZE to Looks.ICON_SIZE.toString(),
-            StyleProp.ICON_OUTLINE to "false", StyleProp.FONT to Looks.FONT,
+            StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false", StyleProp.FONT to Looks.FONT,
             StyleProp.COLOR to ExperienceStyle.XP_COLOR, StyleProp.SIZE to DEFAULT_TEXT_SIZE.toString(),
             StyleProp.SHADOW to "false"
         ))
@@ -141,6 +131,7 @@ internal object ExperienceBar : LayerReplacement {
         val x = (ctx.guiWidth() / 2f - w / 2f).toInt().toFloat()
         val y = (ctx.guiHeight() - 29f + (5f - h) / 2f).toInt().toFloat()
         document.draw(ctx, x, y)
+        VanillaHud.cover(ctx, x, y, w, h)
     }
 
     private fun NodeBuilder.content(fill: Int) {
@@ -168,7 +159,7 @@ internal object ExperienceBar : LayerReplacement {
                 div(className = "stat-line", style = "gap: ${gap}px;") {
                     if (showIcon) {
                         img(iconSrc, className = "stat-icon", alt = "XP",
-                            style = labelCss + ExperienceStyle.iconCss(look, Looks.NAME, Looks.NAME, iconSize, DEFAULT_TEXT_SIZE, true))
+                            style = labelCss + IconStyle.css(look, Looks.NAME, iconSize, Looks.NAME, DEFAULT_TEXT_SIZE))
                     }
                     div(className = "stat-name", style = labelCss) { +("${(fill + 5) / 10}%") }
                 }
@@ -176,7 +167,7 @@ internal object ExperienceBar : LayerReplacement {
             } else if (showIcon) {
                 div(className = "stat-line", style = "gap: ${gap}px;") {
                     img(iconSrc, className = "stat-icon", alt = "XP",
-                        style = labelCss + ExperienceStyle.iconCss(look, Looks.NAME, Looks.NAME, iconSize, DEFAULT_TEXT_SIZE, false))
+                        style = labelCss + IconStyle.css(look, Looks.NAME, iconSize, null, DEFAULT_TEXT_SIZE))
                     track(fill)
                 }
             } else {
@@ -260,7 +251,7 @@ internal object ExperienceLevel : LayerReplacement {
         )),
         StylePart(Looks.NAME, "Icon", linkedMapOf(
             StyleProp.SHOW_ICON to "true", StyleProp.ICON_SIZE to Looks.ICON_SIZE.toString(),
-            StyleProp.ICON_OUTLINE to "false", StyleProp.COLOR to ExperienceStyle.LEVEL_COLOR,
+            StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false", StyleProp.COLOR to ExperienceStyle.LEVEL_COLOR,
             StyleProp.SHADOW to "false"
         ))
     )
@@ -311,6 +302,7 @@ internal object ExperienceLevel : LayerReplacement {
         val x = (ctx.guiWidth() / 2f - w / 2f).toInt().toFloat()
         val y = (ctx.guiHeight() - 35f + (9f - h) / 2f).toInt().toFloat()
         document.draw(ctx, x, y)
+        VanillaHud.cover(ctx, x, y, w, h)
     }
 
     private fun NodeBuilder.content(level: Int) {
@@ -335,7 +327,7 @@ internal object ExperienceLevel : LayerReplacement {
         div(style = frameCss, key = look.revision) {
             if (showIcon) {
                 img(iconSrc, className = "stat-icon", alt = "XP",
-                    style = iconColor + ExperienceStyle.iconCss(look, Looks.NAME, Looks.VALUE, iconSize, DEFAULT_SIZE, true))
+                    style = iconColor + IconStyle.css(look, Looks.NAME, iconSize, Looks.VALUE, DEFAULT_SIZE))
             }
             div(style = valueCss) { +text }
         }
