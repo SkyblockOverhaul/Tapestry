@@ -54,7 +54,9 @@ internal abstract class PlacedElement(
     final override val hidden get() = layout.hidden
     final override val locked get() = layout.locked
 
-    override val inactive get() = AreaRules.hides(id)
+    /** True outside SkyBlock for an element that only shows there. The editor then treats it like one of another area. */
+    var offstage = false
+    override val inactive get() = offstage || AreaRules.hides(id)
     final override val drawnWidth get() = exactWidth * scale
     final override val drawnHeight get() = exactHeight * scale
 

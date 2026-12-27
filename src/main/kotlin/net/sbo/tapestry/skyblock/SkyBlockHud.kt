@@ -14,6 +14,7 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.element.CustomTexts
 import net.sbo.tapestry.element.FreeLayers
+import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.element.draw
 import net.sbo.tapestry.element.save
 import net.sbo.tapestry.mods.ModHud
@@ -38,7 +39,8 @@ import net.sbo.tapestry.vanilla.chat.onChatClick
 /**
  * The entry point of every SkyBlock element. It creates them when the user turns them on, feeds them once per tick and draws them.
  * [configure] and [save] also pass on to the frames, mod elements, Twitch chat and Spotify.
- * Outside SkyBlock the editor shows the vanilla elements instead. Only the scoreboard can stay on everywhere.
+ * Outside SkyBlock nothing of it draws, only the scoreboard can stay on everywhere. The editor then lists these elements as inactive and shows
+ * them with sample content.
  */
 object SkyBlockHud {
     private var inSession = false
@@ -52,7 +54,13 @@ object SkyBlockHud {
     internal val board get() = sidebar?.element
     internal val stats get() = statHud.elements
     internal val mergedOverflow get() = statHud.mergedOverflow
-    internal val replacingSidebar get() = sidebar?.replacing == true
+
+    /** True while the editor shows elements outside SkyBlock, where they only have sample content. */
+    private var staged = false
+
+    /** Whether the custom scoreboard takes the place of the vanilla one. Outside SkyBlock it only does while the editor shows it in full. */
+    internal val replacingSidebar get() = sidebar?.let { it.replacing && (sidebarActive || editor?.showsInFull(it.element) == true) } == true
+    private val editor get() = Minecraft.getInstance().gui.screen() as? HudEditorScreen
     internal val sidebarActive get() = VanillaHud.inSkyBlock() || sidebar?.outsideSkyBlock == true
 
     internal fun statFor(target: EditorTarget) = statHud.statFor(target)
@@ -180,13 +188,30 @@ object SkyBlockHud {
             level = current
         }
         val editing = mc.gui.screen() is HudEditorScreen
-        if (boardLevel != null) sidebar?.refresh(boardLevel, editing) else sidebar?.clear()
+        board?.offstage = boardLevel == null
+        stage(stats, current == null)
+        stage(gear.elements, current == null)
+        stage(TabWidgets.elements, current == null)
+        if (boardLevel != null || editing) sidebar?.refresh(boardLevel, editing) else sidebar?.clear()
         if (current != null) {
             if (BankTracker.onTick(mc)) bankChanged()
+            statHud.watch(mc.gui.hud.guiTicks)
+        }
+        if (current != null || editing) {
+            staged = current == null
             statHud.refresh(mc.gui.hud.guiTicks, editing)
             gear.refresh(mc)
             TabWidgets.refresh(editing)
+        } else if (staged) {
+            staged = false
+            statHud.clear()
+            gear.clear()
+            TabWidgets.reset()
         }
+    }
+
+    private fun stage(elements: List<WeaveUIElement>, away: Boolean) {
+        for (i in elements.indices) elements[i].offstage = away
     }
 
     private fun bankChanged() {
@@ -262,15 +287,15 @@ object SkyBlockHud {
         val active = sidebar ?: return false
         if (!active.replacing) return false
         val mc = Minecraft.getInstance()
-        if (mc.level == null || !sidebarActive) return false
+        if (mc.level == null) return false
         active.draw(ctx, mc)
-        return true
+        return replacingSidebar
     }
 
     internal fun drawStats(ctx: GuiGraphicsExtractor) {
         if (!statHud.on && gear.empty && TabWidgets.elements.isEmpty()) return
         val mc = Minecraft.getInstance()
-        if (level == null || level !== mc.level || !VanillaHud.inSkyBlock()) return
+        if (!staged && (level == null || level !== mc.level || !VanillaHud.inSkyBlock())) return
         val context = HudContext.of(mc.gui.screen())
         val width = mc.window.guiScaledWidth
         val height = mc.window.guiScaledHeight

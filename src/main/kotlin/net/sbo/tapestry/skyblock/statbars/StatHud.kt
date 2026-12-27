@@ -72,11 +72,15 @@ internal class StatHud {
         refresh(tick, preview)
     }
 
-    /** Runs once per tick and after a message. */
-    fun refresh(tick: Int, preview: Boolean) {
+    /** Runs once per tick inside SkyBlock and tells the user when no stats arrive. */
+    fun watch(tick: Int) {
         val active = bars ?: return
         if (alarm.due(tick, active.foundAt)) Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.literal(StatAlarm.TEXT))
-        active.refresh(tick, preview, formats, nameless, styles)
+    }
+
+    /** Runs once per tick and after a message. */
+    fun refresh(tick: Int, preview: Boolean) {
+        bars?.refresh(tick, preview, formats, nameless, styles)
     }
 
     fun filter(original: Component?): Component? {

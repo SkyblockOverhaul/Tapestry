@@ -84,21 +84,19 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
     }
 
     private fun collectSkyBlock() {
-        if (SkyBlockHud.sidebarActive) SkyBlockHud.board?.let { board ->
+        SkyBlockHud.board?.let { board ->
             board.resolve(context, width, height)
             if (board.hidden || !board.present) listHidden(board) else preview(board)
         }
-        if (VanillaHud.inSkyBlock()) {
-            SkyBlockHud.inventory?.let(::place)
-            SkyBlockHud.armor?.let(::place)
-            SkyBlockHud.equipment?.let(::place)
-        }
+        SkyBlockHud.inventory?.let(::place)
+        SkyBlockHud.armor?.let(::place)
+        SkyBlockHud.equipment?.let(::place)
         val stats = SkyBlockHud.stats
         for (i in stats.indices) {
             if (stats[i] !== SkyBlockHud.mergedOverflow) place(stats[i])
         }
         val widgets = TabWidgets.elements
-        if (VanillaHud.inSkyBlock()) for (i in widgets.indices) place(widgets[i])
+        for (i in widgets.indices) place(widgets[i])
     }
 
     private fun collectFree() {
