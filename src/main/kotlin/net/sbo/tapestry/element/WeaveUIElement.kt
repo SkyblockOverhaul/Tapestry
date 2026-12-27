@@ -1,0 +1,103 @@
+package net.sbo.tapestry.element
+
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.skyblock.ServerIcons
+import net.sbo.tapestry.skyblock.ServerIcons.serverText
+import net.sbo.tapestry.style.ElementLook
+import net.sbo.tapestry.style.Looks
+import net.sbo.weaveui.core.dom.Element
+import net.sbo.weaveui.core.dsl.NodeBuilder
+import net.sbo.weaveui.core.dsl.div
+import net.sbo.weaveui.fabric.WeaveUIHud
+
+/** An element drawn by a WeaveUI document. The document is built only when the content changes. */
+internal class WeaveUIElement(
+    id: String,
+    label: String,
+    initial: HudLayout,
+    private val parts: List<StylePart> = emptyList()
+) : PlacedElement(id, label, initial) {
+    val look = ElementLook(parts)
+
+    /** A part the element does not use right now, like the bar while Health shows hearts. Its tab is left out. */
+    var hiddenPart: String? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            shownParts = if (value == null) parts else parts.filter { it.key != value }
+        }
+    private var shownParts = parts
+    override val styleParts get() = shownParts
+    private var hud: WeaveUIHud? = null
+
+    var present = false
+        private set
+
+    override val editorBox: Element?
+        get() {
+            val wrapper = hud?.root?.document?.body?.children?.firstOrNull() as? Element
+            return wrapper?.children?.singleOrNull() as? Element
+        }
+
+    fun clear() {
+        present = false
+        hud?.unmount()
+        hud = null
+        forgetSize()
+    }
+
+    /** Takes the element off the HUD for good. Its place is lost when nobody saved it before. */
+    fun remove() {
+        Tapestry.unregister(this)
+        clear()
+    }
+
+    /** Shows lines of server text, with the icons of the server where the font has none. */
+    fun lines(lines: List<String>, frame: String = look.css(Looks.FRAME)) {
+        val css = look.css(Looks.TEXT)
+        val color = look.value(Looks.TEXT, StyleProp.COLOR)
+        val smooth = ServerIcons.smooth(null, look.value(Looks.TEXT, StyleProp.FONT))
+        val shadow = look.value(Looks.TEXT, StyleProp.SHADOW) == "true"
+        update {
+            div(className = "extra tab-widget", style = frame, key = look.revision) {
+                for (line in lines) div(style = css) { serverText(line, smooth, shadow, color) }
+            }
+        }
+    }
+
+    /** Builds the document. This is the expensive step, so call it only after a change. [editorBox] needs a single outer box. */
+    fun update(content: NodeBuilder.() -> Unit) {
+        val document = hud ?: WeaveUIHud(Looks.STYLES).also { hud = it }
+        document.render(content)
+        present = true
+    }
+
+    /** Draws and measures the document. Runs once per frame after [resolve]. */
+    fun draw(ctx: GuiGraphicsExtractor) {
+        if (!present || hidden) return
+        val document = hud ?: return
+        if (inactive) {
+            val editor = Minecraft.getInstance().gui.screen() as? HudEditorScreen ?: return
+            if (!editor.showsInFull(this)) return measure(ctx, document)
+        }
+        document.draw(ctx, renderX, renderY, scale)
+        measured(document.width, document.height)
+    }
+
+    /** Lays the content out without showing it, so the outline of an inactive element has the right size. */
+    private fun measure(ctx: GuiGraphicsExtractor, document: WeaveUIHud) {
+        ctx.enableScissor(0, 0, 0, 0)
+        document.draw(ctx, renderX, renderY, scale)
+        ctx.disableScissor()
+        measured(document.width, document.height)
+    }
+
+    override fun bounds() = if (present) size else null
+    override fun render(ctx: GuiGraphicsExtractor, layout: HudLayout, mouseX: Double, mouseY: Double) = draw(ctx)
+}

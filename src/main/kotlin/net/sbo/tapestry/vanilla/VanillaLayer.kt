@@ -1,29 +1,33 @@
 package net.sbo.tapestry.vanilla
 
+import kotlin.math.roundToInt
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.navigation.ScreenRectangle
-import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
-import net.sbo.tapestry.api.Anchor
-import net.sbo.tapestry.api.EditorTarget
-import net.sbo.tapestry.api.HudBounds
-import net.sbo.tapestry.api.HudContext
-import net.sbo.tapestry.api.HudEditorScreen
-import net.sbo.tapestry.api.HudLayout
-import net.sbo.tapestry.api.HudSource
-import net.sbo.tapestry.api.StylePart
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.api.editor.EditorTarget
+import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.api.hud.HudBounds
+import net.sbo.tapestry.api.hud.HudContext
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.api.hud.HudSource
+import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
-import net.sbo.weaveui.core.dsl.div
-import net.sbo.weaveui.fabric.WeaveUIHud
-import kotlin.math.roundToInt
+import org.joml.Matrix3x2fc
 
-/** Native elements draw once in Fabric order. Only an edited transform needs a pose push. */
+/**
+ * One layer of the Minecraft HUD, like the hotbar or the chat, that the user can move, scale and hide.
+ * The game calls [extract] every frame. In the editor [preview] follows and turns what was drawn into the box of the element.
+ * @param id The Fabric id of the layer. The layout is stored under it.
+ * @param x Distance of the left edge to [anchor] in GUI pixels, as vanilla draws it.
+ * @param width Usual width, used until the layer was measured. A [width] and [height] of 0 cover the whole screen.
+ */
 internal class VanillaLayer(
     override val id: String,
     override val label: String,
@@ -34,53 +38,40 @@ internal class VanillaLayer(
     private val height: Int
 ) : HudSource, EditorTarget {
     override val editorId get() = id
-
-    /** The custom version of this layer, if Tapestry has one. */
-    var replacement: LayerReplacement? = null
-
-    /** Only a layer with a custom version has style parts, and only while that version is on. */
-    override val styleParts: List<StylePart>
-        get() = replacement?.takeIf { it.enabled }?.parts.orEmpty()
-    val fullScreen get() = width == 0 && height == 0
     override val displayName get() = label
     override val ownsPosition = false
+    val fullScreen get() = width == 0 && height == 0
+    var replacement: LayerReplacement? = null
+
+    override val styleParts: List<StylePart>
+        get() = replacement?.takeIf { it.enabled }?.parts.orEmpty()
+
     private val initial = HudLayout(anchor, x.toFloat(), y.toFloat())
+
     var base = initial
         private set
+
     var dirty = false
     private var context = HudContext.GAME
+
     var layout = initial
         private set
+    override val scale get() = layout.scale
+    override val hidden get() = layout.hidden
+    override val locked get() = layout.locked
     private var screenWidth = -1
     private var screenHeight = -1
     private var originX = 0f
     private var originY = 0f
     private var targetX = 0f
     private var targetY = 0f
+
     var transformed = false
         private set
 
-    fun push(ctx: GuiGraphicsExtractor) {
-        val pose = ctx.pose()
-        pose.pushMatrix()
-        pose.translate(targetX, targetY)
-        pose.scale(scale, scale)
-        pose.translate(-originX, -originY)
-    }
-
-    fun localX(x: Int) = if (hidden) Int.MIN_VALUE else ((x - targetX) / scale + originX).toInt()
-    fun localY(y: Int) = if (hidden) Int.MIN_VALUE else ((y - targetY) / scale + originY).toInt()
-    fun screenX(x: Float) = targetX + (x - originX) * scale
-    fun screenY(y: Float) = targetY + (y - originY) * scale
-
-    private var left = Int.MAX_VALUE
-    private var top = Int.MAX_VALUE
-    private var right = Int.MIN_VALUE
-    private var bottom = Int.MIN_VALUE
+    private val drawn = DrawnBox()
+    private val placeholder = LayerPlaceholder(label)
     private val size = HudBounds()
-    private var placeholder: WeaveUIHud? = null
-    private var placeholderWidth = 0
-    private var placeholderHeight = 0
     private var measuredContext: HudContext? = null
     private var measuredWidth = 0
     private var measuredHeight = 0
@@ -97,9 +88,7 @@ internal class VanillaLayer(
         private set
     override var drawnHeight = 0f
         private set
-    override val scale get() = layout.scale
-    override val hidden get() = layout.hidden
-    override val locked get() = layout.locked
+
     var visible = false
         private set
 
@@ -118,29 +107,35 @@ internal class VanillaLayer(
     }
 
     fun releasePreview() {
-        placeholder?.unmount()
-        placeholder = null
+        placeholder.release()
         visible = false
-        resetBounds()
+        drawn.reset()
     }
 
-    private fun resetBounds() {
-        left = Int.MAX_VALUE
-        top = Int.MAX_VALUE
-        right = Int.MIN_VALUE
-        bottom = Int.MIN_VALUE
+    fun push(ctx: GuiGraphicsExtractor) {
+        val pose = ctx.pose()
+        pose.pushMatrix()
+        pose.translate(targetX, targetY)
+        pose.scale(scale, scale)
+        pose.translate(-originX, -originY)
     }
 
-    /** The mixin passes existing GUI rectangles through unchanged. Four integer comparisons per submission in the editor. */
-    fun include(rect: ScreenRectangle) {
-        left = minOf(left, rect.left())
-        top = minOf(top, rect.top())
-        right = maxOf(right, rect.right())
-        bottom = maxOf(bottom, rect.bottom())
-    }
+    /** Turns a mouse position into the one vanilla expects for its unmoved layer. [Int.MIN_VALUE] while hidden, so nothing is hit. */
+    fun localX(x: Int) = if (hidden) Int.MIN_VALUE else ((x - targetX) / scale + originX).toInt()
+
+    fun localY(y: Int) = if (hidden) Int.MIN_VALUE else ((y - targetY) / scale + originY).toInt()
+
+    fun screenX(x: Float) = targetX + (x - originX) * scale
+
+    fun screenY(y: Float) = targetY + (y - originY) * scale
+
+    fun exact(rect: ScreenRectangle, pose: Matrix3x2fc) = drawn.exact(rect, pose)
+
+    fun include(rect: ScreenRectangle) = drawn.include(rect)
 
     /**
-     * Keeps a moved layer on the screen. A custom version has another size than vanilla, so it is only limited once it was measured.
+     * Runs every frame and returns at once when neither the context nor the screen size changed. Keeps a moved layer on the screen.
+     * A custom version has another size than vanilla, so it is only limited once it was measured.
      */
     fun resolve(next: HudContext, w: Int, h: Int) {
         if (screenWidth == w && screenHeight == h && context == next) return
@@ -164,42 +159,32 @@ internal class VanillaLayer(
         }
     }
 
+    /** Draws the layer at its place every frame. Outside SkyBlock and the editor it only passes on to vanilla. */
     fun extract(original: HudElement, ctx: GuiGraphicsExtractor, delta: DeltaTracker) {
         val mc = Minecraft.getInstance()
         val screen = mc.gui.screen()
         val editor = screen as? HudEditorScreen
         if (editor == null && !VanillaHud.inSkyBlock()) {
-            original.extractRenderState(ctx, delta)
+            original.extract(ctx, delta)
             return
         }
         if (editor != null && editor.selected === this) editor.updateDrag()
-        val next = when (screen) {
-            is HudEditorScreen -> screen.context
-            is ChatScreen -> HudContext.CHAT
-            is InventoryScreen -> HudContext.INVENTORY
-            else -> HudContext.GAME
-        }
+        val next = HudContext.of(screen)
         resolve(next, mc.window.guiScaledWidth, mc.window.guiScaledHeight)
-        if (hidden) return
+        if (hidden || AreaRules.hides(id) && editor?.showsInFull(this) != true) return
         val content = when {
             editor != null && this === VanillaHud.chat && (next == HudContext.CHAT || ChatLook.enabled && editor.selected === this) -> focusedChat
-            this === VanillaHud.hotbar && Hotbar.enabled -> Hotbar.element
-            this === VanillaHud.experienceBar && ExperienceBar.enabled -> ExperienceBar.element
-            this === VanillaHud.experienceLevel && ExperienceLevel.enabled -> ExperienceLevel.element
-            this === VanillaHud.playerList && TabList.enabled -> TabList.element
-            this === VanillaHud.heldItem && HeldItemName.enabled -> HeldItemName.element
-            this === VanillaHud.actionBar && ActionBarText.enabled -> ActionBarText.element
-            else -> original
+            else -> replacement?.takeIf { it.enabled }?.element ?: original
         }
         if (editor != null) VanillaHud.measuring = this
         try {
             if (!transformed) {
-                content.extractRenderState(ctx, delta)
+                content.extract(ctx, delta)
                 return
             }
             push(ctx)
             try {
-                content.extractRenderState(ctx, delta)
+                content.extract(ctx, delta)
             } finally {
                 ctx.pose().popMatrix()
             }
@@ -208,14 +193,16 @@ internal class VanillaLayer(
         }
     }
 
+    /** Takes over the box of what [extract] just drew, so the editor can frame it. A layer that drew nothing gets its usual size. */
     fun preview(next: HudContext, w: Int, h: Int) {
         resolve(next, w, h)
-        visible = right > left && bottom > top
-        renderX = if (visible) left.toFloat() else targetX
-        renderY = if (visible) top.toFloat() else targetY
-        drawnWidth = if (visible) (right - left).toFloat() else (if (width == 0) w else width) * scale
-        drawnHeight = if (visible) (bottom - top).toFloat() else (if (height == 0) h else height) * scale
+        visible = drawn.filled
+        renderX = if (visible) drawn.left else targetX
+        renderY = if (visible) drawn.top else targetY
+        drawnWidth = if (visible) drawn.right - drawn.left else (if (width == 0) w else width) * scale
+        drawnHeight = if (visible) drawn.bottom - drawn.top else (if (height == 0) h else height) * scale
         if (this === VanillaHud.crosshair) aim(w, h)
+        if (this === VanillaHud.hotbar && visible && !Hotbar.enabled) slots(w, h)
         measuredContext = if (visible) next else null
         if (visible) {
             measuredWidth = w
@@ -225,7 +212,7 @@ internal class VanillaLayer(
             extentX = drawnWidth / scale
             extentY = drawnHeight / scale
         }
-        resetBounds()
+        drawn.reset()
     }
 
     /** The box of the crosshair without rounding and without the attack indicator, so centering it in the editor is exact. */
@@ -237,13 +224,18 @@ internal class VanillaLayer(
         drawnHeight = (if (own) Crosshair.height else height.toFloat()) * scale
     }
 
-    /** The custom crosshair always has its own preview, so it never counts as inactive. */
-    override val inactive get() = !visible && !hidden && !(Crosshair.enabled && this === VanillaHud.crosshair)
-
     /**
-     * An inactive vanilla layer has nothing to draw. Only the selected one shows its labeled placeholder.
-     * The custom tab list is closed most of the time but can always draw its entries.
+     * The frame of the selected slot sticks out by a pixel on the left or on the right, so the measured box and its middle would change with
+     * the selected slot.
      */
+    private fun slots(w: Int, h: Int) {
+        renderX = screenX((w / 2 - width / 2).toFloat())
+        renderY = screenY((h - height).toFloat())
+        drawnWidth = width * scale
+        drawnHeight = height * scale
+    }
+
+    override val inactive get() = AreaRules.hides(id) || !visible && !hidden && !(Crosshair.enabled && this === VanillaHud.crosshair)
     override val livePreview get() = TabList.enabled && this === VanillaHud.playerList
 
     override fun bounds(): HudBounds? {
@@ -253,11 +245,7 @@ internal class VanillaLayer(
         return size
     }
 
-    /**
-     * Fabric already drew live content. A missing preview fills its whole box with a centered label.
-     * Vanilla draws no crosshair behind a screen, so the custom crosshair draws its own preview in the box instead.
-     * The WeaveUI document is cached and rebuilt only when the unscaled box size changes.
-     */
+    /** Fabric already drew live content. Vanilla draws no crosshair behind a screen, so the custom one draws its own preview here. */
     override fun render(ctx: GuiGraphicsExtractor, layout: HudLayout, mouseX: Double, mouseY: Double) {
         if (visible || hidden) return
         if (this === VanillaHud.crosshair) {
@@ -270,19 +258,10 @@ internal class VanillaLayer(
         }
         val w = maxOf(1, (drawnWidth / scale).roundToInt())
         val h = maxOf(1, (drawnHeight / scale).roundToInt())
-        val hud = placeholder?.takeIf { w == placeholderWidth && h == placeholderHeight } ?: WeaveUIHud(PLACEHOLDER_STYLES).also {
-            placeholder?.unmount()
-            placeholderWidth = w
-            placeholderHeight = h
-            it.render { div(className = "inactive-preview", style = "width: ${w}px; height: ${h}px;") { +label } }
-            placeholder = it
-        }
-        hud.draw(ctx, renderX, renderY, layout.scale)
+        placeholder.draw(ctx, renderX, renderY, w, h, layout.scale)
     }
 
     override fun snapshot() = base
-
-    private fun change(value: HudLayout) = restore(base.replace(context, value))
 
     override fun restore(saved: HudLayout) {
         base = saved
@@ -310,17 +289,23 @@ internal class VanillaLayer(
         drawnHeight *= factor
         change(layout.moved(x, y, value, screenWidth, screenHeight))
     }
+
     override fun reset() = change(initial)
     override fun visibility(hidden: Boolean) = change(layout.copy(hidden = hidden))
     override fun lock(locked: Boolean) = change(layout.copy(locked = locked))
 
+    private fun change(value: HudLayout) = restore(base.replace(context, value))
+
     private companion object {
-        val PLACEHOLDER_STYLES = listOf("tapestry:skyblock.css")
-        val focusedChat = HudElement { ctx, _ ->
+        val focusedChat = hudElement { ctx, _ ->
             val mc = Minecraft.getInstance()
             val hud = mc.gui.hud
             ctx.nextStratum()
+            //#if MC >= 26.4
+            //$$ ctx.extractWithoutMouse { hud.chat.extractRenderState(ctx, mc.font, hud.guiTicks, ChatComponent.DisplayMode.FOREGROUND, false) }
+            //#else
             hud.chat.extractRenderState(ctx, mc.font, hud.guiTicks, -1, -1, ChatComponent.DisplayMode.FOREGROUND, false)
+            //#endif
         }
     }
 }

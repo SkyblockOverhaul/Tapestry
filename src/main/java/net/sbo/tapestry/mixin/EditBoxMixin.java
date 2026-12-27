@@ -23,6 +23,22 @@ abstract class EditBoxMixin {
     }
 
     @WrapMethod(method = "extractWidgetRenderState", require = 0)
+    //#if MC >= 26.4
+    //$$ private void tapestry$draw(GuiGraphicsExtractor ctx, Operation<Void> original) {
+    //$$     if (!ChatInput.owns(tapestry$self())) {
+    //$$         original.call(ctx);
+    //$$         return;
+    //$$     }
+    //$$     ctx.pose().pushMatrix();
+    //$$     ctx.pose().translate(0f, ChatInput.AWAY);
+    //$$     try {
+    //$$         original.call(ctx);
+    //$$     } finally {
+    //$$         ctx.pose().popMatrix();
+    //$$     }
+    //$$     ChatInput.draw(tapestry$self(), ctx);
+    //$$ }
+    //#else
     private void tapestry$draw(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta, Operation<Void> original) {
         if (!ChatInput.owns(tapestry$self())) {
             original.call(ctx, mouseX, mouseY, delta);
@@ -37,6 +53,7 @@ abstract class EditBoxMixin {
         }
         ChatInput.draw(tapestry$self(), ctx);
     }
+    //#endif
 
     @WrapOperation(
         method = {"extractWidgetRenderState", "findClickedPositionInText", "scrollTo"},

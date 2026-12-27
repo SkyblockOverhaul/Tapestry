@@ -1,0 +1,15 @@
+plugins {
+    id 'java-gradle-plugin'
+}
+
+group = 'net.sbo.tapestry'
+version = '1.0'
+
+gradlePlugin {
+    plugins {
+        tapestryBuildLogic {
+            id = 'net.sbo.tapestry.build-logic'
+            implementationClass = 'buildlogic.TapestryBuildLogicPlugin'
+        }
+    }
+}

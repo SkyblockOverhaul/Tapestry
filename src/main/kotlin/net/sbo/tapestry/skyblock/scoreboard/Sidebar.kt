@@ -1,75 +1,61 @@
 package net.sbo.tapestry.skyblock.scoreboard
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.scores.DisplaySlot
-import net.minecraft.world.scores.PlayerScoreEntry
-import net.minecraft.world.scores.PlayerTeam
-import net.sbo.tapestry.api.Anchor
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
-import net.sbo.tapestry.api.StyleProp
-import net.sbo.tapestry.skyblock.Looks
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.api.hud.HudContext
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
-import net.sbo.tapestry.skyblock.SkyBlockElement
+import net.sbo.tapestry.skyblock.tablist.TabList
+import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dsl.div
 
-/** [color] mirrors skyblock.css and is the default shown in the Colors tab. */
-internal enum class Section(val title: String, val color: String, val tab: Boolean = false) {
-    TITLE("Title", "#ffda61ff"), DATE("Date and lobby", "#a7abb2ff"), TIME("Time", "#dbdee1ff"),
-    AREA("Location", "#78d6edff"), PURSE("Purse", "#ffc966ff"), BITS("Bits", "#78d6edff"), BANK("Bank", "#dbdee1ff"),
-    GEMS("Gems", "#78d6edff"), BITS_AVAILABLE("Bits available", "#78d6edff"),
-    OBJECTIVE("Objective", "#dbdee1ff"), SLAYER("Slayer", "#dbdee1ff"), EVENT("Events", "#dbdee1ff"),
-    PROFILE("Profile", "#78d6edff", true), PET("Pet", "#ffc966ff", true), POWER("Accessory Power", "#dbdee1ff", true),
-    POWDER("Powder", "#78d6edff", true), MAYOR("Mayor", "#ffda61ff", true), MINISTER("Minister", "#ffda61ff", true),
-    PARTY("Party", "#dbdee1ff", true), SLAYER_LEVEL("Slayer level", "#dbdee1ff", true),
-    OTHER("Other lines", "#dbdee1ff"), CUSTOM("Custom lines", "#dbdee1ff"), FOOTER("Footer", "#ffc966ff");
-
-    val part = "section." + name
-    val hasLabel get() = when (this) {
-        PURSE, BITS, BANK, GEMS, BITS_AVAILABLE, PROFILE, PET, PARTY, MAYOR, MINISTER, POWER, SLAYER_LEVEL -> true
-        else -> false
-    }
-
-    companion object {
-        fun ordered(keys: List<String>) = (keys.mapNotNull { key -> entries.find { it.name == key } } + entries).distinct()
-    }
-}
-
 /**
- * Collect packet changes once per tick and rebuild the document only when visible lines change.
- * A fixed frame width cuts long lines with an ellipsis, so the board never changes its size.
- * The All sections style applies to every line. A section style wins over it. The title stays centered unless it sets its own alignment.
+ * The custom SkyBlock scoreboard. [SidebarReader] reads the server lines, [SidebarRows] decides what shows and this class builds it.
+ * Packet changes are collected once per tick and the document is rebuilt only when visible lines change.
+ * The All sections style applies to every line and a section style wins over it.
  */
 internal class Sidebar {
-    val element = SkyBlockElement("tapestry:scoreboard", "SkyBlock Scoreboard", HudLayout(Anchor.RIGHT, -150f, -80f), Looks.board)
+    val element = WeaveUIElement("tapestry:scoreboard", "SkyBlock Scoreboard", HudLayout(Anchor.RIGHT, -150f, -80f), Looks.board)
+
     var replacing = false
         private set
+
     val outsideSkyBlock get() = element.look.value(Looks.DISPLAY, StyleProp.OUTSIDE_SKYBLOCK) == "true"
     var dirty = true
     private var preview = false
     private var keys = emptyList<String>()
     private var order = Section.entries.toList()
     private var hidden = emptySet<String>()
-    private var previous: List<Pair<Section, String>>? = null
-    private var gains = false
     private var enabledTab = emptySet<String>()
+    private var gains = false
+    private var live = false
+    private var previous: List<Pair<Section, String>>? = null
 
-    fun invalidateTab() {
-        if (enabledTab.isNotEmpty()) dirty = true
-    }
+    /** Inner width of the board without a coin gain. While one shows on a board that grows to the left the other lines keep it. */
+    private var calmWidth = 0f
+    private var gainShown = false
 
     fun configure(settings: EditorSettings) {
         if (element.look.update(settings.styles[element.id].orEmpty())) {
+            live = SidebarRows.isLive(element.look)
             rebuild()
         }
         if (gains != settings.showCoinGains) {
             gains = settings.showCoinGains
             rebuild()
         }
-        val balances = tabBalances.filter { element.look.value(it.part, StyleProp.TAB_BALANCE) != "false" }
+        val balances = Section.balances.filter { element.look.value(it.part, StyleProp.TAB_BALANCE) != "false" }
         val nextTab = if (balances.isEmpty()) settings.tabSections else settings.tabSections + balances.map { it.name }
         if (enabledTab != nextTab) {
             enabledTab = nextTab
@@ -83,6 +69,10 @@ internal class Sidebar {
         rebuild()
     }
 
+    fun invalidateTab() {
+        if (enabledTab.isNotEmpty()) dirty = true
+    }
+
     private fun rebuild() {
         previous = null
         dirty = true
@@ -94,50 +84,39 @@ internal class Sidebar {
         rebuild()
     }
 
+    /** Runs once per tick. While [editing], a board without lines shows a sample. Without a [level] there is only that sample. A hidden board reads nothing. */
     fun refresh(level: ClientLevel?, editing: Boolean) {
-        val everyTick = element.look.value(Looks.DISPLAY, StyleProp.EVERY_TICK) == "true"
+        if (element.look.advance()) rebuild()
+        if (!editing && (element.hidden || element.inactive)) {
+            replacing = level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR) != null
+            dirty = true
+            return
+        }
+        val everyTick = live || element.look.value(Looks.DISPLAY, StyleProp.EVERY_TICK) == "true"
         if (!dirty && !everyTick && preview == editing) return
         dirty = false
         preview = editing
         val board = level?.scoreboard
         val objective = board?.getDisplayObjective(DisplaySlot.SIDEBAR)
         replacing = objective != null || editing
-        val display = element.look.source[Looks.DISPLAY].orEmpty()
-        val separators = display[StyleProp.SEPARATORS.key]
-        val rows = mutableMapOf<Section, MutableList<String>>()
-        if (board != null && objective != null) {
-            rows[Section.TITLE] = mutableListOf(clean(objective.displayName.string))
-            var group = Section.OTHER
-            var blanks = 0
-            var last = Section.TITLE
-            for (entry in board.listPlayerScores(objective).asSequence().filter { !it.isHidden }.sortedWith(comparator).take(15)) {
-                val team = board.getPlayersTeam(entry.owner())
-                val line = clean(PlayerTeam.formatNameForTeam(team, entry.ownerName()).string)
-                if (line.isBlank()) {
-                    if (separators == "all" || separators == "one" && blanks == 0) blanks++
-                    group = Section.OTHER
-                    continue
-                }
-                val section = SectionRules.classify(line, group)
-                group = SectionRules.following(section)
-                val text = if (!gains && (section == Section.PURSE || section == Section.BITS)) gain.replace(line, "") else line
-                val lines = rows.getOrPut(section) { mutableListOf() }
-                repeat(blanks) { lines.add("") }
-                blanks = 0
-                lines.add(text)
-                last = section
-            }
-            if (blanks > 0) {
-                val tail = rows.getValue(last)
-                repeat(blanks) { tail.add("") }
-            }
-        } else if (editing) {
-            rows[Section.TITLE] = mutableListOf("SKYBLOCK")
-            rows[Section.AREA] = mutableListOf("Your Island")
-            rows[Section.PURSE] = mutableListOf("Purse: 12,345")
-            rows[Section.BITS] = mutableListOf("Bits: 500")
+        val separators = element.look.value(Looks.DISPLAY, StyleProp.SEPARATORS)
+        val rows = when {
+            board != null && objective != null -> SidebarReader.read(board, objective, separators, gains)
+            editing -> SidebarReader.sample()
+            else -> mutableMapOf()
         }
-        if (enabledTab.isNotEmpty() && level != null) {
+        if (level != null) addTabRows(rows)
+        val visible = SidebarRows.of(rows, element.look, order, hidden, editing)
+        if (visible == previous) return
+        if (previous != null && !gainShown) (element.editorBox?.children?.firstOrNull() as? Element)?.let { calmWidth = it.getBoundingClientRect().width }
+        previous = visible
+        gainShown = gains && visible.any { gaining(it) }
+        if (visible.isEmpty()) return element.clear()
+        build(visible)
+    }
+
+    private fun addTabRows(rows: MutableMap<Section, MutableList<String>>) {
+        if (enabledTab.isNotEmpty()) {
             for ((section, lines) in TabSections.read()) {
                 if (section == Section.BANK && lines.isNotEmpty()) {
                     BankTracker.fromTab(lines.first())
@@ -146,78 +125,26 @@ internal class Sidebar {
                 if (section.name in enabledTab && section !in rows) rows[section] = lines.toMutableList()
             }
         }
-        if (Section.BANK !in rows && level != null && element.look.value(Section.BANK.part, StyleProp.TAB_BALANCE) != "false") {
+        if (Section.BANK !in rows && element.look.value(Section.BANK.part, StyleProp.TAB_BALANCE) != "false") {
             BankTracker.line()?.let { rows[Section.BANK] = mutableListOf(it) }
         }
+    }
+
+    /** A fixed height centers its content with automatic margins. They are zero when more lines than fit are there, so the title stays and the end is cut. */
+    private fun build(visible: List<Pair<Section, String>>) {
         val look = element.look
-        for (section in customHeadTail) {
-            val text = look.value(section.part, StyleProp.CUSTOM_TEXT)?.take(80)?.trim()
-            if (!text.isNullOrEmpty()) {
-                val lines = rows.getOrPut(section) { mutableListOf() }
-                val start = lines.indexOfFirst { it.isNotEmpty() }
-                if (start < 0) lines.add(text) else lines[start] = text
-            }
-        }
-        val custom = look.value(Section.CUSTOM.part, StyleProp.CUSTOM_TEXT)?.take(240)?.trim()
-        if (!custom.isNullOrEmpty()) {
-            val parts = custom.split('|').map { it.trim() }.filter { it.isNotEmpty() }
-            if (parts.isNotEmpty()) rows[Section.CUSTOM] = parts.toMutableList()
-        }
-        if (look.value(Section.PURSE.part, StyleProp.HIDE_DUNGEON) == "true" &&
-            rows.values.any { lines -> lines.any(LineFormat::inDungeon) }
-        ) rows.remove(Section.PURSE)
-        if (look.value(Section.SLAYER.part, StyleProp.HIDE_OUTSIDE_SLAYER) == "true" &&
-            rows[Section.AREA]?.none(LineFormat::inSlayerArea) == true
-        ) rows.remove(Section.SLAYER)
-        if (look.value(Section.EVENT.part, StyleProp.SORT_EVENTS) != "false") {
-            rows[Section.EVENT]?.takeIf { it.size > 1 }?.sortBy(LineFormat::eventPriority)
-        }
-        val globalCompact = display[StyleProp.COMPACT.key] == "true"
-        val ordered = order.flatMap { section ->
-            val values = look.source[section.part]
-            if (section.name in hidden) emptyList() else rows[section].orEmpty().mapNotNull { line ->
-                if (values?.get(StyleProp.PERKS.key) == "false" && LineFormat.perk(line)) return@mapNotNull null
-                if (values?.get(StyleProp.SHOW_LEADER.key) == "false" && line.startsWith("Party Leader:", true)) return@mapNotNull null
-                val compact = when (values?.get(StyleProp.COMPACT.key)) {
-                    "true" -> true
-                    "false" -> false
-                    else -> globalCompact && section in compactable
-                }
-                val formatted = when {
-                    section == Section.TIME && values?.get(StyleProp.CLOCK_24.key) == "true" -> LineFormat.clock(line)
-                    section == Section.DATE && values != null -> LineFormat.date(line, values[StyleProp.DATE_ORDER.key])
-                    section == Section.PET && values?.get(StyleProp.SHOW_LEVEL.key) == "false" -> LineFormat.withoutLevel(line)
-                    section == Section.OTHER && values?.get(StyleProp.MARK_UNKNOWN.key) == "true" && line.isNotEmpty() -> "[?] $line"
-                    compact -> LineFormat.compact(line)
-                    else -> line
-                }
-                val label = values?.get(StyleProp.PREFIX.key)?.trim()?.take(40).orEmpty()
-                val rename = if (section == Section.PURSE && formatted.startsWith("Piggy:") &&
-                    values?.get(StyleProp.PIGGY_LABEL.key) == "purse" && label.isEmpty()
-                ) "Purse" else label
-                section to if (section.hasLabel) LineFormat.label(formatted, rename) else formatted
-            }
-        }
-        val visible = if (separators == "one" || separators == "all") {
-            val trim = display[StyleProp.TRIM_EDGES.key] != "false"
-            val result = ArrayList<Pair<Section, String>>()
-            for (row in ordered) {
-                if (row.second.isEmpty() && (trim && result.isEmpty() || separators == "one" && result.lastOrNull()?.second == "")) continue
-                result.add(row)
-            }
-            if (trim) while (result.lastOrNull()?.second == "") result.removeAt(result.lastIndex)
-            result
-        } else ordered
-        if (visible == previous) return
-        previous = visible
-        if (visible.isEmpty()) return element.clear()
+        val fixed = look.value(Looks.FRAME, StyleProp.FRAME_HEIGHT)?.toIntOrNull() != null
+        val display = look.source[Looks.DISPLAY].orEmpty()
+        val calm = if (gainShown && calmWidth > 0f && element.growsLeft) "align-self: flex-end; box-sizing: border-box; width: ${calmWidth}px; " else ""
         val shared = look.css(Looks.ROWS)
         val title = shared + "text-align: center;"
         element.update {
-            div(className = "sidebar", style = look.css(Looks.FRAME), key = look.revision) {
-                for ((section, text) in visible) {
+            div(className = "sidebar", style = look.css(Looks.FRAME) + if (fixed) "justify-content: flex-start;" else "", key = look.revision) {
+                for ((i, row) in visible.withIndex()) {
+                    val (section, text) = row
+                    val middle = if (!fixed) "" else (if (i == 0) "margin-top: auto; " else "") + if (i == visible.lastIndex) "margin-bottom: auto; " else ""
                     if (text.isEmpty()) {
-                        div(style = "height: 5px; flex-shrink: 0;") {}
+                        div(style = "height: 5px; flex-shrink: 0; $middle") {}
                         continue
                     }
                     val base = if (section == Section.TITLE) title else shared
@@ -226,67 +153,34 @@ internal class Sidebar {
                     } else ""
                     fun own(prop: StyleProp) = look.value(section.part, prop) ?: look.value(Looks.ROWS, prop)
                     val smooth = ServerIcons.smooth(display[StyleProp.SERVER_ICONS.key], own(StyleProp.FONT))
-                    div(className = section.name.lowercase(), style = base + look.css(section.part) + season) {
-                        serverText(text, smooth, own(StyleProp.SHADOW) == "true")
+                    div(className = section.name.lowercase(), style = middle + (if (gaining(row)) "" else calm) + base + look.css(section.part) + season) {
+                        serverText(text, smooth, own(StyleProp.SHADOW) == "true", own(StyleProp.COLOR))
                     }
                 }
             }
         }
     }
 
+    private fun gaining(row: Pair<Section, String>) = row.first in Section.gaining && LineFormat.hasGain(row.second)
+
+    fun draw(ctx: GuiGraphicsExtractor, mc: Minecraft) {
+        val screen = mc.gui.screen()
+        if (screen !is HudEditorScreen && concealed(mc, screen)) return
+        val window = mc.window
+        element.resolve(HudContext.of(screen), window.guiScaledWidth, window.guiScaledHeight)
+        element.draw(ctx)
+    }
+
+    private fun concealed(mc: Minecraft, screen: Screen?): Boolean {
+        val display = element.look.source[Looks.DISPLAY] ?: return false
+        return screen is ChatScreen && display[StyleProp.HIDE_CHAT.key] == "true" ||
+            display[StyleProp.HIDE_TAB.key] == "true" && (mc.options.keyPlayerList.isDown || TabList.showing) ||
+            display[StyleProp.HIDE_DEBUG.key] == "true" && mc.debugOverlay.showDebugScreen()
+    }
+
+    /** The mouse is in GUI pixels. Returns true when the board used the click. */
     fun handleClick(mouseX: Double, mouseY: Double, shift: Boolean): Boolean {
-        if (!replacing || element.hidden || !element.present) return false
-        val display = element.look.source[Looks.DISPLAY]
-        if (display?.get(StyleProp.CLICK_ACTIONS.key) == "false" || display?.get(StyleProp.HIDE_CHAT.key) == "true") return false
-        val rows = previous ?: return false
-        val rx = element.renderX
-        val ry = element.renderY
-        if (mouseX < rx || mouseX > rx + element.drawnWidth || mouseY < ry || mouseY > ry + element.drawnHeight) return false
-        val box = element.editorBox ?: return false
-        val children = box.children
-        val localY = ((mouseY - ry) / element.scale).toFloat()
-        var index = -1
-        for (i in children.indices) {
-            val child = children[i] as? Element ?: continue
-            val rect = child.getBoundingClientRect()
-            if (localY >= rect.y && localY <= rect.bottom) {
-                index = i
-                break
-            }
-        }
-        if (index !in rows.indices) return false
-        val (section, text) = rows[index]
-        if (text.isEmpty()) return false
-        val mc = Minecraft.getInstance()
-        if (shift) {
-            mc.keyboardHandler.clipboard = text
-            return true
-        }
-        val command = clickCommand(section) ?: return false
-        mc.player?.connection?.sendCommand(command)
-        return true
-    }
-
-    private fun clickCommand(section: Section) = when (section) {
-        Section.PET -> "pets"
-        Section.BANK -> "bank"
-        Section.SLAYER, Section.SLAYER_LEVEL -> "slayer"
-        Section.EVENT, Section.MAYOR, Section.MINISTER -> "calendar"
-        Section.PARTY -> "pl"
-        Section.PROFILE -> "profiles"
-        Section.PURSE -> "bz"
-        Section.BITS, Section.BITS_AVAILABLE -> "sbmenu"
-        Section.AREA -> "warp"
-        Section.OBJECTIVE -> "quests"
-        else -> null
-    }
-
-    private companion object {
-        val tabBalances = listOf(Section.BANK, Section.GEMS, Section.BITS_AVAILABLE)
-        val compactable = setOf(Section.PURSE, Section.BANK, Section.GEMS, Section.BITS, Section.BITS_AVAILABLE, Section.POWDER)
-        val customHeadTail = listOf(Section.TITLE, Section.FOOTER)
-        val comparator = compareByDescending<PlayerScoreEntry> { it.value() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.owner() }
-        val gain = Regex("""\h*\(\+[\d,.]+[kKmMbB]?\)""")
-        fun clean(value: String) = LineFormat.stripFormatting(value).trim()
+        if (!replacing || element.hidden || element.inactive || !element.present) return false
+        return SidebarClicks.handle(element, previous ?: return false, mouseX, mouseY, shift)
     }
 }

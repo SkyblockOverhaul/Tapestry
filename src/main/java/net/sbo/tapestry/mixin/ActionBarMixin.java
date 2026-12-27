@@ -3,7 +3,7 @@ package net.sbo.tapestry.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
-import net.sbo.tapestry.api.SkyBlockHud;
+import net.sbo.tapestry.skyblock.SkyBlockHud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

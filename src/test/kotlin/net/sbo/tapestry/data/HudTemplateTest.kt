@@ -1,13 +1,5 @@
 package net.sbo.tapestry.data
 
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -15,6 +7,15 @@ import java.util.Base64
 import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import net.sbo.tapestry.api.editor.AreaRule
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.hud.HudLayout
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class HudTemplateTest {
     private val sample = HudTemplate(
@@ -97,14 +98,14 @@ class HudTemplateTest {
         assertThrows(IllegalArgumentException::class.java) { HudTemplate.decode(badFrame) }
 
         val traversal = temp.resolve("bad.zip")
-        ZipOutputStream(Files.newOutputStream(traversal)).use { zip ->
+        Files.newOutputStream(traversal).use { out -> ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("layout.json"))
             zip.write("""{"version":1,"editor":{"context":"GAME"},"elements":{}}""".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry("textures/../evil.png"))
             zip.write(byteArrayOf(1, 2, 3))
             zip.closeEntry()
-        }
+        } }
         assertThrows(IllegalArgumentException::class.java) { HudTemplate.archive(traversal) }
     }
 
@@ -112,5 +113,42 @@ class HudTemplateTest {
         val buffer = ByteArrayOutputStream()
         GZIPOutputStream(buffer).use { it.write(json.toByteArray()) }
         return "TAP1:" + Base64.getEncoder().encodeToString(buffer.toByteArray())
+    }
+
+    @Test
+    fun textsAndAreasTravelWithTheirElements() {
+        val text = "tapestry:text-1"
+        val editor = EditorSettings(
+            texts = listOf(text, "tapestry:text-2"),
+            areas = mapOf(text to AreaRule(true, setOf("DUNGEONS")), "minecraft:hotbar" to AreaRule(false, setOf("HUB"))),
+            styles = mapOf(text to mapOf("text" to mapOf("customText" to "{purse} | äß 😀")))
+        )
+        val template = HudTemplate(HudTemplate.VERSION, editor, mapOf(text to HudLayout()))
+        val back = HudTemplate.decode(template.code())
+        assertEquals(template, back)
+        assertEquals(editor.areas, back.subset(back.ids(), styles = true, settings = true).editor?.areas)
+        val part = back.subset(setOf(text), styles = true, settings = false)
+        assertEquals(listOf(text), part.editor?.texts)
+        assertEquals(setOf(text), part.editor?.areas?.keys)
+        val base = SavedProfile(EditorSettings(texts = listOf("tapestry:text-3"), areas = mapOf("minecraft:chat" to AreaRule())), emptyMap())
+        val merged = part.merge(base, settings = false, styles = true, complete = false)
+        assertEquals(listOf("tapestry:text-3", text), merged.editor.texts)
+        assertEquals(setOf("minecraft:chat", text), merged.editor.areas.keys)
+    }
+
+    @Test
+    fun anImportedTextNeverReplacesAnOwnOne() {
+        val id = "tapestry:text-1"
+        fun profile(text: String) = EditorSettings(texts = listOf(id), styles = mapOf(id to mapOf("text" to mapOf("customText" to text))))
+        val part = HudTemplate(HudTemplate.VERSION, profile("theirs"), mapOf(id to HudLayout(offsetX = 9f)))
+        val base = SavedProfile(profile("mine"), mapOf(id to HudLayout()))
+        val merged = part.merge(base, settings = false, styles = true, complete = false)
+        assertEquals(listOf(id, "tapestry:text-2"), merged.editor.texts)
+        assertEquals("mine", merged.editor.styles.getValue(id).getValue("text")["customText"])
+        assertEquals("theirs", merged.editor.styles.getValue("tapestry:text-2").getValue("text")["customText"])
+        assertEquals(9f, merged.elements.getValue("tapestry:text-2").offsetX)
+
+        val same = HudTemplate(HudTemplate.VERSION, base.editor, base.elements).merge(base, settings = false, styles = true, complete = false)
+        assertEquals(listOf(id), same.editor.texts)
     }
 }

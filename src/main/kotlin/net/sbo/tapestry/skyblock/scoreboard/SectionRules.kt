@@ -5,7 +5,7 @@ internal object SectionRules {
     private val date = Regex("""\d+/\d+/\d+|Spring|Summer|Autumn|Winter""")
     private val time = Regex("""\d+:\d+(?:am|pm)""", RegexOption.IGNORE_CASE)
 
-    /** The section of [line] without formatting codes. [group] is the result of [following] for the line above. */
+    /** [group] is the section for a line without an own marker, see [following]. */
     fun classify(line: String, group: Section) = when {
         line.contains("hypixel.net", true) -> Section.FOOTER
         line.startsWith("Purse:") || line.startsWith("Piggy:") -> Section.PURSE
@@ -22,10 +22,17 @@ internal object SectionRules {
         else -> group
     }
 
-    /**
-     * The section of an unmarked line right below [section]. A blank line ends it.
-     * The location always sits below the time, so it is found with any icon Hypixel puts in front of it.
-     */
+    /** Gives every line with its section to [use]. A blank line has none, it also ends the group above it. */
+    inline fun each(lines: List<String>, use: (section: Section?, line: String) -> Unit) {
+        var group = Section.OTHER
+        for (line in lines) {
+            val section = if (line.isEmpty()) null else classify(line, group)
+            group = if (section == null) Section.OTHER else following(section)
+            use(section, line)
+        }
+    }
+
+    /** The section of an unmarked line below this one. The location always sits below the time, so any icon in front of it works. */
     fun following(section: Section) = when (section) {
         Section.OBJECTIVE, Section.SLAYER, Section.EVENT -> section
         Section.TIME -> Section.AREA

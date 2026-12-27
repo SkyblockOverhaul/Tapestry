@@ -1,27 +1,32 @@
 package net.sbo.tapestry.vanilla
 
+import kotlin.math.ceil
+import kotlin.math.floor
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements as Layers
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.resources.Identifier
-import net.sbo.tapestry.api.Anchor
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudEditorScreen
-import net.sbo.tapestry.api.SkyBlockHud
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
-import kotlin.math.ceil
-import kotlin.math.floor
+import net.sbo.tapestry.vanilla.experience.ExperienceBar
+import net.sbo.tapestry.vanilla.experience.ExperienceLevel
+import net.sbo.tapestry.vanilla.text.ActionBarText
+import net.sbo.tapestry.vanilla.text.HeldItemName
 
-/** One permanent Fabric wrapper per layer. Disabled wrappers delegate before reading screen or layout state. */
 internal object VanillaHud {
     private lateinit var skyBlock: () -> Boolean
     val layers = ArrayList<VanillaLayer>()
+
     @JvmField
     var measuring: VanillaLayer? = null
+
     lateinit var actionBar: VanillaLayer
         private set
     lateinit var scoreboard: VanillaLayer
@@ -43,8 +48,15 @@ internal object VanillaHud {
 
     fun inSkyBlock() = skyBlock()
 
+    /** Whether the own versions of the layers show: inside SkyBlock and in the editor. */
+    fun inUse() = skyBlock() || Minecraft.getInstance().gui.screen() is HudEditorScreen
+
+    /** Runs once before Fabric closes the HUD registry. [inSkyBlock] is asked several times per frame, so it has to be cheap. */
     fun install(inSkyBlock: () -> Boolean) {
         skyBlock = inSkyBlock
+        HudElementRegistry.attachElementBefore(Layers.MISC_OVERLAYS, Identifier.parse("tapestry:backdrop"), hudElement { ctx, _ ->
+            if (Tapestry.enabled) (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.drawBackdrop(ctx)
+        })
         add(Layers.MISC_OVERLAYS, "Screen effects", Anchor.TOP_LEFT, 0, 0, 0, 0)
         crosshair = add(Layers.CROSSHAIR, "Crosshair", Anchor.CENTER, -7, -7, 15, 15).also { it.replacement = Crosshair }
         add(Layers.SPECTATOR_MENU, "Spectator menu", Anchor.BOTTOM, -91, -22, 182, 22)
@@ -73,6 +85,7 @@ internal object VanillaHud {
         add(Layers.SUBTITLES, "Subtitles", Anchor.BOTTOM_RIGHT, -120, -65, 118, 55)
     }
 
+    /** The numbers are the vanilla place and size in GUI pixels, see [VanillaLayer]. */
     private fun add(id: Identifier, name: String, anchor: Anchor, x: Int, y: Int, width: Int, height: Int): VanillaLayer {
         val layer = VanillaLayer(id.toString(), name, anchor, x, y, width, height)
         layers.add(layer)
@@ -80,6 +93,7 @@ internal object VanillaHud {
         return layer
     }
 
+    /** The own scoreboard takes the place of the sidebar. The own stats draw right after the action bar. */
     private fun wrap(id: Identifier, layer: VanillaLayer) {
         val sidebar = id == Layers.SCOREBOARD
         val actionBar = id == Layers.OVERLAY_MESSAGE
@@ -87,10 +101,10 @@ internal object VanillaHud {
         //$$ val infoForeground = id == Layers.INFO_BAR_FOREGROUND
         //#endif
         HudElementRegistry.replaceElement(id) { original ->
-            net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement { ctx, delta ->
-                if (!Tapestry.enabled) original.extractRenderState(ctx, delta)
+            hudElement { ctx, delta ->
+                if (!Tapestry.enabled) original.extract(ctx, delta)
                 //#if MC > 26.2
-                //$$ else if (infoForeground && ExperienceBar.enabled && (inSkyBlock() || Minecraft.getInstance().gui.screen() is HudEditorScreen)) Unit
+                //$$ else if (infoForeground && ExperienceBar.enabled && inUse()) Unit
                 //#endif
                 else if (!sidebar || !SkyBlockHud.drawSidebar(ctx)) {
                     layer.extract(original, ctx, delta)
@@ -100,14 +114,13 @@ internal object VanillaHud {
         }
     }
 
-    /** Hands the settings to every custom layer. */
     fun configure(settings: EditorSettings) {
         for (layer in layers) layer.replacement?.configure(settings)
     }
 
     /**
-     * Reports the box of a custom layer in the editor. WeaveUI submits its quads past the vanilla path the mixin watches,
-     * so without this only items, heads and fallback icons would count.
+     * Reports the box of a custom layer in the editor, in GUI pixels under the current pose. WeaveUI submits its quads past the vanilla path
+     * the mixin watches, so without this only items, heads and fallback icons would count.
      */
     fun cover(ctx: GuiGraphicsExtractor, x: Float, y: Float, width: Float, height: Float) {
         val layer = measuring ?: return
@@ -117,7 +130,7 @@ internal object VanillaHud {
         layer.include(ScreenRectangle(left, top, ceil(x + width).toInt() - left, ceil(y + height).toInt() - top).transformMaxBounds(ctx.pose()))
     }
 
-    /** Runs [action] without counting what it draws for the editor box of the current layer. */
+    /** Draws something without counting it for the editor box of the current layer. */
     inline fun unmeasured(action: () -> Unit) {
         val layer = measuring
         measuring = null

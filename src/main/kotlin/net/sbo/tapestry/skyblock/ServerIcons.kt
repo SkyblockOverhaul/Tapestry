@@ -1,12 +1,14 @@
 package net.sbo.tapestry.skyblock
 
+import net.sbo.tapestry.style.IconStyle
+import net.sbo.tapestry.style.Rainbow
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.img
+import net.sbo.weaveui.core.dsl.span
 
 /**
  * Hypixel puts its icons on private use characters that only its resource pack can draw, as 7 pixel glyphs.
  * Beside a smooth font the known ones become own SVG icons in the color of the text. Any other character stays with the pack.
- * Texts are split while a document is built, drawing costs the same as text.
  */
 internal object ServerIcons {
     const val AUTO = "auto"
@@ -71,17 +73,16 @@ internal object ServerIcons {
         icon("glyph/wisdom", 0x262F)
     }
 
-    /** All icon files, for the test that every one of them exists. */
     val files get() = icons.values.toSet()
 
-    /** [choice] is the Icons row. Auto follows the [font], because pixel icons fit the Minecraft font. */
+    /** True when own SVG icons replace the glyphs of the pack. With [AUTO] the Minecraft font keeps its pixel icons because they fit it. */
     fun smooth(choice: String?, font: String?) = when (choice) {
         "vector" -> true
         "pixel" -> false
         else -> font != "minecraft"
     }
 
-    /** Texts and the icon files between them, in order. */
+    /** Cuts a text at every known icon. A piece with true is the path of an icon file, one with false is plain text. */
     fun split(text: String): List<Pair<String, Boolean>> {
         val result = ArrayList<Pair<String, Boolean>>()
         var from = 0
@@ -95,14 +96,16 @@ internal object ServerIcons {
         return result
     }
 
-    /** Adds [text] to the current element, with own icons when [smooth] is set. */
-    fun NodeBuilder.serverText(text: String, smooth: Boolean, shadow: Boolean) {
-        if (!smooth || text.none { it in icons }) {
-            +text
-            return
-        }
+    /** Adds a text with own icons where they are wanted. [color] only matters for a rainbow, any other color comes from the CSS around it. */
+    fun NodeBuilder.serverText(text: String, smooth: Boolean, shadow: Boolean, color: String? = null) {
+        if (!smooth || text.none { it in icons }) return tinted(text, color)
         for ((part, icon) in split(text)) {
-            if (icon) img(part, className = "server-icon", style = if (shadow) IconStyle.SHADOW else null) else +part
+            if (icon) img(part, className = "server-icon", style = if (shadow) IconStyle.SHADOW else null) else tinted(part, color)
         }
+    }
+
+    fun NodeBuilder.tinted(text: String, color: String?) {
+        if (color == null || !Rainbow.isRainbow(color)) +text
+        else for ((piece, tint) in Rainbow.pieces(text, color)) span(style = "color: $tint;") { +piece }
     }
 }

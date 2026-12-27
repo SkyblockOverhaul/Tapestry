@@ -1,10 +1,11 @@
 package net.sbo.tapestry
 
+import java.nio.file.Files
+import java.nio.file.Path
 import net.minecraft.network.chat.Component
-import net.sbo.tapestry.api.StyleProp
-import net.sbo.tapestry.editor.SnapAxis
-import net.sbo.tapestry.skyblock.ElementLook
-import net.sbo.tapestry.skyblock.Looks
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.move.SnapAxis
+import net.sbo.tapestry.library.LibraryFiles
 import net.sbo.tapestry.skyblock.scoreboard.BankTracker
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.Section
@@ -12,15 +13,14 @@ import net.sbo.tapestry.skyblock.scoreboard.TabSections
 import net.sbo.tapestry.skyblock.statbars.ActionStats
 import net.sbo.tapestry.skyblock.statbars.SessionPeaks
 import net.sbo.tapestry.skyblock.statbars.Stat
-import net.sbo.tapestry.textures.TextureLibrary
+import net.sbo.tapestry.style.ElementLook
+import net.sbo.tapestry.style.Looks
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
-import java.nio.file.Path
 
 class EdgeCaseTest {
     @Test
@@ -55,16 +55,16 @@ class EdgeCaseTest {
         Files.write(second, byteArrayOf(1, 2, 3, 4))
         Files.write(third, byteArrayOf(9, 8, 7, 6))
 
-        val stored1 = TextureLibrary.copyInto(destDir, first, "noext")
+        val stored1 = LibraryFiles.copyInto(destDir, first, "noext")
         assertEquals("noext.png", stored1)
 
-        val stored2 = TextureLibrary.copyInto(destDir, second, "bad@name#1.PNG")
+        val stored2 = LibraryFiles.copyInto(destDir, second, "bad@name#1.PNG")
         assertEquals("bad_name_1.png", stored2)
 
-        val dedup = TextureLibrary.copyInto(destDir, second, "bad@name#1.PNG")
+        val dedup = LibraryFiles.copyInto(destDir, second, "bad@name#1.PNG")
         assertEquals(stored2, dedup)
 
-        val renamed = TextureLibrary.copyInto(destDir, third, "bad@name#1.PNG")
+        val renamed = LibraryFiles.copyInto(destDir, third, "bad@name#1.PNG")
         assertEquals("bad_name_1-2.png", renamed)
     }
 

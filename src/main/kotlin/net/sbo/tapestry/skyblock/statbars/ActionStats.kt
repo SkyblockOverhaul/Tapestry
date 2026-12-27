@@ -5,57 +5,8 @@ import net.minecraft.network.chat.Style
 import net.minecraft.util.StringDecomposer
 
 /**
- * [symbol] is the SkyBlock glyph Hypixel uses for the stat. It is the alt text of the icon.
- * [icon] is a vector icon in the stat color. It can replace the name and stays sharp at every size.
- */
-internal enum class Stat(val title: String, val color: String, val symbol: String) {
-    HEALTH("Health", "#ff6868", "❤"),
-    DEFENSE("Defense", "#68db75", "❈"),
-    MANA("Mana", "#55dfff", "✎"),
-    OVERFLOW("Overflow Mana", "#38aaa9", "ʬ"),
-    VITALITY("Vitality", "#ff9595", "♨");
-
-    val icon = "tapestry:icons/stat/" + name.lowercase() + ".svg"
-
-    /** The icon with a dark outline baked into the SVG. It is rasterized at screen resolution, so the edge stays smooth. */
-    val outlined = "tapestry:icons/stat/" + name.lowercase() + "-outline.svg"
-}
-
-internal data class Reading(
-    val text: String,
-    val current: Float,
-    val maximum: Float?,
-    val overflow: Float = 0f,
-    val estimated: Boolean = false
-)
-
-/** Only real messages contribute. World changes and editor previews do not start a new SkyBlock session. */
-internal class SessionPeaks {
-    private val peaks = mutableMapOf<String, Float>()
-
-    /** Defense from the last message that showed it. Survives island changes until the session ends. */
-    var defense: Reading? = null
-
-    fun reading(key: String, text: String, current: Float, maximum: Float?): Reading {
-        val peak = peaks[key] ?: 0f
-        if (current > peak) peaks[key] = current
-        if (maximum != null && maximum > 0f) return Reading(text, current, maximum)
-        return Reading(text, current, maxOf(peak, current), estimated = true)
-    }
-
-    fun peak(key: String) = peaks[key] ?: 0f
-
-    fun reset() {
-        peaks.clear()
-        defense = null
-    }
-}
-
-/**
- * Parse the styled message at delivery. Retain the original styles of everything outside recognized spans.
- * Only the five stats and the known [Extra] parts leave the action bar. Everything else stays vanilla.
- * Once Health, Defense, Mana, Overflow Mana or Vitality appear in this SkyBlock session they stay visible
- * across temporary notices such as Bits gains or NOT ENOUGH MANA until the session ends.
+ * Takes the five stats and the known [Extra] parts out of an action bar message. Everything else keeps its style and stays vanilla.
+ * A stat that appeared once stays visible until the session ends, because notices like NOT ENOUGH MANA hide it for a moment.
  */
 internal class ActionStats(private val peaks: SessionPeaks, private val extras: ExtraFields = ExtraFields(null)) {
     val readings = arrayOfNulls<Reading>(Stat.entries.size)
@@ -69,6 +20,7 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
         readings.fill(null)
     }
 
+    /** Returns what is left for the vanilla action bar, or null for nothing. While [extras] only observes that is the whole [message]. */
     fun parse(message: Component): Component? {
         plain.setLength(0)
         StringDecomposer.iterateFormatted(message, Style.EMPTY) { _, _, code ->
@@ -120,6 +72,7 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
         return if (extras.observing) message else remainder(message)
     }
 
+    /** Looks for one kind of part outside the spans that are already recognized. */
     private fun extra(kind: Extra): Boolean {
         if (plain.indexOf(kind.marker) < 0) return false
         val match = kind.pattern.matcher(plain)
@@ -134,6 +87,7 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
         return false
     }
 
+    /** The characters nobody recognized, with their styles. Null when only spaces are left. */
     private fun remainder(message: Component): Component? {
         val first = plain.indices.firstOrNull { !removed[it] && !plain[it].isWhitespace() } ?: return null
         val last = plain.indices.last { !removed[it] && !plain[it].isWhitespace() }
@@ -160,11 +114,14 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
 
     private companion object {
         const val NUMBER = """(\d{1,12}(?:,\d{3}){0,3}(?:\.\d{1,6})?)"""
+
+        /** Group 1 is the value, group 2 the optional maximum and group 3 the glyph of the stat. */
         val token = Regex(
             """(?<![\d,./+-])$NUMBER(?:/$NUMBER)?\h*([\uE010\u2764\u2665\uE008\u2748\uE003\u270E\uE017\u02AC\uE028\u2668])""" +
                 """(?:\h*(?:Overflow Mana|Mana|Defense|Health|Vitality)\b)?"""
         ).toPattern()
 
+        /** Reads a number with separators and decimals without making a text of it. */
         fun number(source: CharSequence, start: Int, end: Int): Float {
             var whole = 0.0
             var fraction = 0.0

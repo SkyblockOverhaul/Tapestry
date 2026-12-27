@@ -1,0 +1,13 @@
+{
+  "key.category.tapestry.tapestry": "Tapestry",
+  "key.tapestry.spotify.toggle": "Spotify: Play or pause",
+  "key.tapestry.spotify.next": "Spotify: Next song",
+  "key.tapestry.spotify.previous": "Spotify: Previous song",
+  "key.tapestry.spotify.forward": "Spotify: Forward 10 seconds",
+  "key.tapestry.spotify.back": "Spotify: Back 10 seconds",
+  "key.tapestry.spotify.shuffle": "Spotify: Shuffle",
+  "key.tapestry.spotify.repeat": "Spotify: Repeat",
+  "key.tapestry.spotify.louder": "Spotify: Volume up",
+  "key.tapestry.spotify.quieter": "Spotify: Volume down",
+  "key.tapestry.spotify.mute": "Spotify: Mute"
+}

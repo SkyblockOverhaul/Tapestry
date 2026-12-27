@@ -1,0 +1,666 @@
+{
+  "version": 1,
+  "editor": {
+    "statBars": true,
+    "inventoryHud": true,
+    "armorHud": true,
+    "equipmentHud": true,
+    "combineMana": true,
+    "statFormats": {
+      "HEALTH": "BOTH",
+      "MANA": "BOTH",
+      "VITALITY": "BOTH"
+    },
+    "customScoreboard": true,
+    "customCrosshair": true,
+    "customHotbar": true,
+    "customExperienceBar": true,
+    "customExperienceLevel": true,
+    "customTabList": true,
+    "customChat": true,
+    "customHeldItem": true,
+    "hiddenTabWidgets": [
+      "pet-training",
+      "event-trackers"
+    ],
+    "hiddenSections": [
+      "TITLE",
+      "DATE",
+      "TIME",
+      "BITS",
+      "BITS_AVAILABLE",
+      "OBJECTIVE",
+      "SLAYER",
+      "EVENT",
+      "OTHER",
+      "CUSTOM",
+      "FOOTER",
+      "AREA",
+      "GEMS"
+    ],
+    "groups": {
+      "GAME": [
+        [
+          "tapestry:health",
+          "tapestry:mana"
+        ]
+      ]
+    },
+    "tabOrder": [
+      "players",
+      "area",
+      "pet",
+      "profile",
+      "pet-training",
+      "stats",
+      "active-effects",
+      "event-trackers"
+    ],
+    "styles": {
+      "tapestry:health": {
+        "frame": {
+          "background": "#0e0e1000"
+        },
+        "bar": {
+          "ringWidth": "1",
+          "ringColor": "#000000ff",
+          "drop": "2",
+          "dropColor": "#0000007e",
+          "background": "#0000009d"
+        },
+        "value": {
+          "shadow": "true",
+          "size": "8"
+        },
+        "name": {
+          "label": "icon",
+          "iconOutline": "true"
+        }
+      },
+      "tapestry:mana": {
+        "frame": {
+          "background": "#0e0e1000"
+        },
+        "value": {
+          "shadow": "true"
+        },
+        "name": {
+          "label": "icon",
+          "iconOutline": "true"
+        },
+        "bar": {
+          "ringWidth": "1",
+          "drop": "2",
+          "dropColor": "#0000007e",
+          "ringColor": "#000000ff",
+          "background": "#0000009d"
+        }
+      },
+      "tapestry:defense": {
+        "frame": {
+          "background": "#0e0e1000",
+          "width": "49"
+        },
+        "value": {
+          "shadow": "true"
+        },
+        "name": {
+          "label": "icon",
+          "iconOutline": "true",
+          "shadow": "false"
+        }
+      },
+      "tapestry:vitality": {
+        "frame": {
+          "background": "#0e0e1000"
+        },
+        "value": {
+          "shadow": "true"
+        },
+        "name": {
+          "label": "icon",
+          "iconOutline": "true"
+        },
+        "bar": {
+          "background": "#0000009d",
+          "ringWidth": "1",
+          "drop": "2",
+          "ringColor": "#000000ff",
+          "dropColor": "#0000007e"
+        }
+      },
+      "tapestry:inventory": {
+        "slots": {
+          "slotSize": "16",
+          "borderWidth": "1",
+          "radius": "3",
+          "borderColor": "#000000c3",
+          "background": "#0000006b"
+        },
+        "frame": {
+          "radius": "4",
+          "borderWidth": "0",
+          "background": "#0e0e10ff"
+        }
+      },
+      "tapestry:scoreboard": {
+        "section.BANK": {
+          "color": "#ffc966ff",
+          "compact": "true"
+        },
+        "frame": {
+          "borderSides": "false",
+          "borderColor": "#000000ff",
+          "background": "#0e0e105c",
+          "borderWidth": "1",
+          "width": "84"
+        },
+        "section.PURSE": {
+          "compact": "true",
+          "piggyLabel": "server"
+        },
+        "section.AREA": {
+          "shadow": "false"
+        }
+      },
+      "tapestry:skill_xp": {
+        "frame": {
+          "background": "#0e0e1000"
+        },
+        "text": {
+          "shadow": "true"
+        }
+      },
+      "minecraft:hotbar": {
+        "frame": {
+          "background": "#000000c7"
+        }
+      },
+      "tapestry:armor": {
+        "frame": {
+          "background": "#0e0e10fe"
+        }
+      },
+      "tapestry:equipment": {
+        "frame": {
+          "background": "#0e0e10ff"
+        }
+      },
+      "minecraft:crosshair": {
+        "crosshair": {
+          "shape": "circle",
+          "dot": "true",
+          "thickness": "2",
+          "crossOutline": "0"
+        }
+      },
+      "sbo:diana_chains": {
+        "text": {
+          "shadow": "true"
+        }
+      },
+      "minecraft:player_list": {
+        "frame": {
+          "borderWidth": "2",
+          "borderColor": "#000000ff",
+          "radius": "16"
+        },
+        "cards": {
+          "radius": "8",
+          "gap": "1",
+          "minWidth": "50",
+          "borderWidth": "1",
+          "borderColor": "#ffffff36"
+        },
+        "players": {
+          "tabHeads": "true",
+          "iconSize": "10",
+          "tabLevel": "true",
+          "tabSort": "level",
+          "tabLimit": "20",
+          "direction": "vertical"
+        },
+        "display": {
+          "serverIcons": "auto",
+          "tabKeep": "false"
+        }
+      },
+      "minecraft:chat": {
+        "frame": {
+          "chatBox": "panel",
+          "chatFit": "false",
+          "radius": "5",
+          "borderWidth": "1",
+          "borderColor": "#000000ff"
+        },
+        "text": {
+          "size": "8"
+        },
+        "extras": {
+          "chatAnimation": "fade",
+          "chatHistory": "5000"
+        },
+        "input": {
+          "borderWidth": "1",
+          "borderColor": "#000000ff"
+        }
+      },
+      "minecraft:info_bar": {
+        "name": {
+          "xpLabel": "icon",
+          "iconOutline": "false"
+        },
+        "bar": {
+          "ringWidth": "0"
+        },
+        "frame": {
+          "background": "#0e0e1000"
+        }
+      },
+      "minecraft:held_item_tooltip": {
+        "text": {
+          "shadow": "true",
+          "serverIcons": "auto"
+        }
+      }
+    }
+  },
+  "elements": {
+    "sbo:pickuplog": {
+      "anchor": "TOP",
+      "offsetX": -62.0,
+      "offsetY": 104.07,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:diana_stats": {
+      "anchor": "TOP_RIGHT",
+      "offsetX": -191.0,
+      "offsetY": 139.09,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:diana_mobs": {
+      "anchor": "TOP_LEFT",
+      "offsetX": 211.7,
+      "offsetY": 53.3,
+      "scale": 1.4,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:mythosmobhp": {
+      "anchor": "CENTER",
+      "offsetX": -204.8,
+      "offsetY": -120.75,
+      "scale": 1.6,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:noshuriken": {
+      "anchor": "CENTER",
+      "offsetX": -92.0,
+      "offsetY": -70.39,
+      "scale": 3.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:diana_loot": {
+      "anchor": "TOP_LEFT",
+      "offsetX": 10.54,
+      "offsetY": 53.3,
+      "scale": 1.4,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:diana_chains": {
+      "anchor": "LEFT",
+      "offsetX": 211.7,
+      "offsetY": -166.95,
+      "scale": 1.4,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:lootshareparty": {
+      "anchor": "CENTER",
+      "offsetX": -65.0,
+      "offsetY": 27.51,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "sbo:diana_crown_of_avarice": {
+      "anchor": "LEFT",
+      "offsetX": 10.5,
+      "offsetY": -86.99,
+      "scale": 1.4,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:hotbar": {
+      "anchor": "BOTTOM",
+      "offsetX": -118.45,
+      "offsetY": -36.98,
+      "scale": 1.3,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:armor_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": -91.0,
+      "offsetY": -49.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:health_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": -91.0,
+      "offsetY": -39.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:food_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": 10.0,
+      "offsetY": -39.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:info_bar": {
+      "anchor": "CENTER",
+      "offsetX": 35.54,
+      "offsetY": 102.52,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:experience_level": {
+      "anchor": "CENTER",
+      "offsetX": 123.53,
+      "offsetY": 68.34,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:held_item_tooltip": {
+      "anchor": "BOTTOM",
+      "offsetX": -60.5,
+      "offsetY": -140.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:health": {
+      "anchor": "BOTTOM",
+      "offsetX": -92.0,
+      "offsetY": -62.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:defense": {
+      "anchor": "BOTTOM",
+      "offsetX": -145.5,
+      "offsetY": -58.5,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:mana": {
+      "anchor": "BOTTOM",
+      "offsetX": 0.0,
+      "offsetY": -62.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:vitality": {
+      "anchor": "BOTTOM",
+      "offsetX": 47.0,
+      "offsetY": -62.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:inventory": {
+      "anchor": "BOTTOM",
+      "offsetX": -86.76,
+      "offsetY": -126.84,
+      "scale": 1.1,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:equipment": {
+      "anchor": "BOTTOM",
+      "offsetX": 125.5,
+      "offsetY": -97.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:boss_bar": {
+      "anchor": "TOP",
+      "offsetX": -91.0,
+      "offsetY": 2.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:armor": {
+      "anchor": "BOTTOM",
+      "offsetX": -152.5,
+      "offsetY": -97.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:scoreboard": {
+      "anchor": "BOTTOM",
+      "offsetX": 154.5,
+      "offsetY": -46.5,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 84.0,
+      "height": 38.0
+    },
+    "minecraft:overlay_message": {
+      "anchor": "BOTTOM",
+      "offsetX": -80.0,
+      "offsetY": -153.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:skill_xp": {
+      "anchor": "BOTTOM",
+      "offsetX": -46.0,
+      "offsetY": -68.0,
+      "scale": 0.7,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:crosshair": {
+      "anchor": "CENTER",
+      "offsetX": -7.0,
+      "offsetY": -7.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:air_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": 239.0,
+      "offsetY": -153.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:mount_health": {
+      "anchor": "BOTTOM",
+      "offsetX": 239.0,
+      "offsetY": -163.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:spectator_tooltip": {
+      "anchor": "BOTTOM",
+      "offsetX": 289.0,
+      "offsetY": -55.5,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:player_list": {
+      "anchor": "TOP",
+      "offsetX": -123.0,
+      "offsetY": 7.79,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:chat": {
+      "anchor": "BOTTOM_LEFT",
+      "offsetX": 0.0,
+      "offsetY": -130.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    }
+  }
+}

@@ -6,11 +6,15 @@ SkyBlock stats and scoreboard, and elements of mods that integrate with it. All 
 
 Open the editor with `/tapestry`.
 
-## Standalone or bundled
+## A mod of its own
 
-Tapestry runs as its own mod. Other mods can also bundle it (jar-in-jar). When both are installed, Fabric Loader
-keeps the newest version. A host mod calls `Tapestry.attach(host)` during client initialization and then owns the
-master switch, the migration of its old positions and its own overlays.
+Tapestry is a standalone mod on Modrinth, not a library. Mods that work with it name it as a dependency, like Fabric Language
+Kotlin, and never bundle it.
+
+## For other mods
+
+Show your HUD elements in the Tapestry editor with one class and one entry point, in Java or Kotlin and without WeaveUI.
+See [docs/MODS.md](docs/MODS.md).
 
 ## Building
 
@@ -18,10 +22,15 @@ master switch, the migration of its old positions and its own overlays.
 ./gradlew build
 ```
 
-Targets: Minecraft 26.2 and 26.3 (Fabric), one source tree with the replaymod preprocessor (`//#if MC >= 26.3`).
-Jars land in `build/versions/`. A WeaveUI checkout at `../SBO-WeaveUI` (or `-Pweaveui.dir=...`) is built from
-source, otherwise WeaveUI comes from the SkyblockOverhaul Maven repository. Static analysis is opt-in:
-`./gradlew detekt -PenableDetekt=true`.
+The build is set up like SBO. Targets: Minecraft 26.2, 26.3 and 26.4.1 (Fabric, the last one also runs on 26.4), one source tree with the replaymod preprocessor
+(`//#if MC >= 26.3`). Jars land in `build/versions/`. A WeaveUI checkout at `../SBO-WeaveUI` (or `-Pweaveui.dir=...`) is built from
+source, otherwise WeaveUI comes from the SkyblockOverhaul Maven repository.
+
+```
+./gradlew :26.2-fabric:test                               run the tests
+./gradlew detektMain detektTest -PenableDetekt=true       static analysis with the rules of SBO
+./gradlew build -PenableErrorprone=true                   Error Prone for the mixins
+```
 
 ## License
 

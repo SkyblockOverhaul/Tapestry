@@ -3,9 +3,10 @@ package net.sbo.tapestry.skyblock.scoreboard
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 
-/** Reads tab display names once after player info changes. No work in the render path. */
+/** Finds the lines of the tab list that can stand on the scoreboard or in an own element. Reads them once after a change. */
 internal object TabSections {
     private val order = compareByDescending<PlayerInfo> { it.tabListOrder }.thenBy { it.profile.name }
+
     private val fields = mapOf(
         "bank" to Section.BANK, "gems" to Section.GEMS, "bits available" to Section.BITS_AVAILABLE,
         "profile" to Section.PROFILE, "pet" to Section.PET, "active pet" to Section.PET,
@@ -25,6 +26,7 @@ internal object TabSections {
         it.tabListDisplayName?.string.orEmpty()
     }.toList()).also { cached = it }
 
+    /** Gives lines like `Pet: Griffin`. A value below its label joins it to one line and perks follow their mayor. */
     fun parse(lines: List<String>): Map<Section, List<String>> {
         val rows = linkedMapOf<Section, MutableList<String>>()
         var pending: Section? = null

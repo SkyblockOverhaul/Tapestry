@@ -1,32 +1,29 @@
 package net.sbo.tapestry.vanilla
 
-import net.minecraft.client.Minecraft
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudEditorScreen
-import net.sbo.tapestry.api.StylePart
-import net.sbo.tapestry.api.StyleProp
 import net.sbo.tapestry.api.Tapestry
-import net.sbo.tapestry.textures.TextureLibrary
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.img
-import net.sbo.weaveui.fabric.WeaveUIHud
 
 /**
- * The custom crosshair. A mixin hands over only the crosshair sprite of vanilla, so the vanilla rules stay: first person only,
- * the spectator check, the debug crosshair and the attack indicator below it.
- * The pieces are one cached WeaveUI document. It is built again only when the style changes. Drawing replays its commands.
- * The shape sits on the exact middle of the screen, see [ScreenCenter]. The vanilla sprite is half a GUI pixel off at most sizes.
- * Like the other vanilla changes it applies inside SkyBlock and in the editor.
+ * The custom crosshair. A mixin hands over only the crosshair sprite, so the vanilla rules stay: first person, spectator check, debug
+ * crosshair and attack indicator.
+ * It sits on the exact middle of the screen, see [ScreenCenter]. The vanilla sprite is half a GUI pixel off at most sizes.
  */
-internal object Crosshair : LayerReplacement {
+internal object Crosshair : DocumentLayer(emptyList()) {
     const val PART = "crosshair"
-
     private const val DEFAULT_COLOR = "#ffffffff"
     private const val DEFAULT_OUTLINE = "#000000ff"
     private const val DEFAULT_ARM = 5
     private const val DEFAULT_THICKNESS = 1
+
+    /** Far outside of the screen. An image draws there once, because its size is only known after a draw. */
     private const val OFF_SCREEN = -10_000f
 
     override val parts = listOf(StylePart(PART, "Crosshair", linkedMapOf(
@@ -36,45 +33,29 @@ internal object Crosshair : LayerReplacement {
         StyleProp.CROSS_IMAGE to "", StyleProp.SMOOTH to "false"
     )))
 
-    override var enabled = false
-        private set
-    private var values: Map<String, String>? = null
-    private var hud: WeaveUIHud? = null
-    private var built = false
+    override val layer get() = VanillaHud.crosshair
+    override val element: HudElement? get() = null
     private var textureRevision = -1
-
-    /** Edge of the built shape in GUI px. Zero for an image, its size comes from the last draw. */
     private var edge = 0
+    val width get() = if (edge > 0) edge.toFloat() else hud?.width ?: 0f
+    val height get() = if (edge > 0) edge.toFloat() else hud?.height ?: 0f
+    val left get() = ScreenCenter.x - width / 2f
+    val top get() = ScreenCenter.y - height / 2f
 
     override fun toggle(settings: EditorSettings, on: Boolean) = settings.copy(customCrosshair = on)
 
-    override fun configure(settings: EditorSettings) {
-        enabled = settings.customCrosshair
-        val next = settings.styles[VanillaHud.crosshair.id]?.get(PART)
-        if (next != values) {
-            values = next
-            built = false
-        }
-        if (!enabled) release()
-    }
+    override fun switched(settings: EditorSettings) = settings.customCrosshair
 
-    override fun release() {
-        hud?.unmount()
-        hud = null
-        built = false
-    }
-
-    /** Draws the custom crosshair around the exact middle of the screen, on whole pixels. Returns false when vanilla draws. */
+    /** Draws on whole pixels around the middle of the screen. Returns false when vanilla has to draw. */
     @JvmStatic
     fun draw(ctx: GuiGraphicsExtractor): Boolean {
         if (!enabled || !Tapestry.enabled) return false
-        if (Minecraft.getInstance().gui.screen() !is HudEditorScreen && !VanillaHud.inSkyBlock()) return false
-        val document = hud ?: WeaveUIHud().also { hud = it }
-        if (values?.get(StyleProp.SHAPE.key) == "image" && textureRevision != TextureLibrary.revision) built = false
-        if (!built) {
-            built = true
+        if (!VanillaHud.inUse()) return false
+        val changed = look.value(PART, StyleProp.SHAPE) == "image" && textureRevision != TextureLibrary.revision
+        val fresh = build(changed) { shape() }
+        val document = document()
+        if (fresh) {
             textureRevision = TextureLibrary.revision
-            document.render { shape(values.orEmpty()) }
             if (edge == 0) VanillaHud.unmeasured { document.draw(ctx, OFF_SCREEN, OFF_SCREEN) }
         }
         val pose = ctx.pose()
@@ -87,45 +68,30 @@ internal object Crosshair : LayerReplacement {
         return true
     }
 
-    /** Size of the shape in GUI px, or 0 before an image was drawn once. */
-    val width get() = if (edge > 0) edge.toFloat() else hud?.width ?: 0f
-    val height get() = if (edge > 0) edge.toFloat() else hud?.height ?: 0f
+    private fun number(prop: StyleProp, fallback: Int) = look.length(PART, prop) ?: fallback
 
-    /** Top left of the shape before the layer moves it. */
-    val left get() = ScreenCenter.x - width / 2f
-    val top get() = ScreenCenter.y - height / 2f
+    private fun color(prop: StyleProp, fallback: String) = StyleProp.rgba(look.color(PART, prop) ?: fallback)
 
-    private fun number(values: Map<String, String>, prop: StyleProp, fallback: Int) =
-        values[prop.key]?.toIntOrNull()?.coerceIn(prop.min, prop.max) ?: fallback
-
-    private fun color(values: Map<String, String>, prop: StyleProp, fallback: String) =
-        values[prop.key]?.let(StyleProp::rgba) ?: StyleProp.rgba(fallback)
-
-    /** One absolute piece of the shape. */
     private fun NodeBuilder.piece(x: Int, y: Int, w: Int, h: Int, color: String?, extra: String = "") {
         div(style = "position: absolute; left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; background-color: $color;$extra")
     }
 
-    /**
-     * Builds the pieces. Arms reach [StyleProp.ARM] px past the [StyleProp.CROSS_GAP] around the center block.
-     * The center block is [StyleProp.THICKNESS] px wide. An outline draws every piece grown by its width first, then the pieces.
-     */
-    private fun NodeBuilder.shape(values: Map<String, String>) {
-        val kind = values[StyleProp.SHAPE.key] ?: "cross"
+    /** Arms reach [StyleProp.ARM] px past the [StyleProp.CROSS_GAP] around the center block. */
+    private fun NodeBuilder.shape() {
+        val kind = look.value(PART, StyleProp.SHAPE) ?: "cross"
         if (kind == "image") {
             edge = 0
-            val name = StyleProp.image(values, StyleProp.CROSS_IMAGE) ?: return
-            val rendering = if (values[StyleProp.SMOOTH.key] == "true") "image-rendering: smooth;" else ""
-            div(style = "display: flex;") { img(TextureLibrary.src(name), style = rendering) }
+            val name = StyleProp.image(look.source[PART], StyleProp.CROSS_IMAGE) ?: return
+            div(style = "display: flex;") { img(TextureLibrary.src(name), style = look.css(PART)) }
             return
         }
-        val fill = color(values, StyleProp.CROSS_COLOR, DEFAULT_COLOR)
-        val outline = number(values, StyleProp.CROSS_OUTLINE, 0)
-        val outlineColor = color(values, StyleProp.CROSS_OUTLINE_COLOR, DEFAULT_OUTLINE)
-        val t = number(values, StyleProp.THICKNESS, DEFAULT_THICKNESS)
-        val arm = if (kind == "dot") 0 else number(values, StyleProp.ARM, DEFAULT_ARM)
-        val gap = if (kind == "cross" || kind == "t") number(values, StyleProp.CROSS_GAP, 0) else 0
-        val dot = values[StyleProp.DOT.key] == "true" || kind == "dot"
+        val fill = color(StyleProp.CROSS_COLOR, DEFAULT_COLOR)
+        val outline = number(StyleProp.CROSS_OUTLINE, 0)
+        val outlineColor = color(StyleProp.CROSS_OUTLINE_COLOR, DEFAULT_OUTLINE)
+        val t = number(StyleProp.THICKNESS, DEFAULT_THICKNESS)
+        val arm = if (kind == "dot") 0 else number(StyleProp.ARM, DEFAULT_ARM)
+        val gap = if (kind == "cross" || kind == "t") number(StyleProp.CROSS_GAP, 0) else 0
+        val dot = look.value(PART, StyleProp.DOT) == "true" || kind == "dot"
         val reach = gap + arm
         val size = 2 * (reach + outline) + t
         edge = size

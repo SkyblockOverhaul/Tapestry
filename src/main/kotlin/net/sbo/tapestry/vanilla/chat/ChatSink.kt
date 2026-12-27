@@ -1,30 +1,23 @@
 package net.sbo.tapestry.vanilla.chat
 
+import java.util.function.Consumer
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.ChatComponent.ChatGraphicsAccess
 import net.minecraft.client.multiplayer.chat.GuiMessageTag
 import net.minecraft.util.FormattedCharSequence
 import org.joml.Matrix3x2f
-import java.util.function.Consumer
-
-/** One visible line as Minecraft placed it. */
-internal class ChatRow {
-    var top = 0
-    var bottom = 0
-    var textY = 0
-    var alpha = 0f
-    var line: ChatLine? = null
-}
 
 /**
- * Stands between the chat and its own sink for one drawing pass. Line backgrounds and texts are only remembered,
- * [ChatLook] draws them afterwards. Minecraft still gets every text call with invisible text, so its hover state and
- * whatever other mods attach there stay alive. Everything else, like the scroll bar, goes through behind the new look.
- * One instance serves every frame. Its lists keep their entries, so a pass allocates nothing once they are grown.
+ * Stands between the chat and its own sink for one drawing pass. Line backgrounds and texts are only remembered, [ChatLook] draws them
+ * afterwards.
+ * Minecraft still gets every text call with invisible text, so its hover state and whatever other mods attach there stay alive. Everything
+ * else, like the scroll bar, goes through behind the new look.
+ * One instance serves every frame, so a pass allocates nothing once its lists are grown.
  */
 internal class ChatSink(private val find: (FormattedCharSequence) -> ChatLine) : ChatGraphicsAccess {
     private enum class Kind { FILL, TAG, ICON }
 
+    /** A call of Minecraft that has to wait until the new line backgrounds are drawn. [a] to [d] are its places in order. */
     private class Call {
         var kind = Kind.FILL
         var a = 0
@@ -41,11 +34,13 @@ internal class ChatSink(private val find: (FormattedCharSequence) -> ChatLine) :
     private var access: ChatGraphicsAccess? = null
     private var ctx: GuiGraphicsExtractor? = null
     val rows = ArrayList<ChatRow>()
+
+    /** Line backgrounds in this pass. Minecraft draws all of them before the first text. */
     private var boxes = 0
 
-    /** Lines with a text in this pass. */
     var count = 0
         private set
+
     var right = 0
         private set
 
@@ -78,6 +73,7 @@ internal class ChatSink(private val find: (FormattedCharSequence) -> ChatLine) :
         ctx?.let { pose.set(it.pose()) }
     }
 
+    /** Line backgrounds become rows. Everything drawn after the texts waits for [replay]. */
     override fun fill(x0: Int, y0: Int, x1: Int, y1: Int, color: Int) {
         if (x0 == LINE_LEFT && count == 0) {
             if (rows.size == boxes) rows += ChatRow()
@@ -99,6 +95,7 @@ internal class ChatSink(private val find: (FormattedCharSequence) -> ChatLine) :
         call.color = color
     }
 
+    /** Remembers the text and gives Minecraft an invisible one in its place, see [ChatLine.hit]. */
     override fun handleMessage(textY: Int, opacity: Float, text: FormattedCharSequence): Boolean {
         val target = access ?: return false
         if (count >= boxes) return target.handleMessage(textY, opacity, text)
@@ -134,7 +131,6 @@ internal class ChatSink(private val find: (FormattedCharSequence) -> ChatLine) :
         return later[calls++].also { it.kind = kind }
     }
 
-    /** Draws what had to wait for the backgrounds. */
     fun replay() {
         val target = access ?: return
         for (i in 0 until calls) {

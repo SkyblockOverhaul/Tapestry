@@ -1,8 +1,8 @@
 package net.sbo.tapestry.data
 
 import com.google.gson.Gson
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.hud.HudLayout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

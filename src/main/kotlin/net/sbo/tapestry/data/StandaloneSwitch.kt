@@ -2,25 +2,23 @@ package net.sbo.tapestry.data
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import net.fabricmc.loader.api.FabricLoader
 import java.nio.file.Files
+import net.sbo.tapestry.io.TapestryFiles
+import net.sbo.tapestry.io.logger
 
-/**
- * The master switch stored in config/tapestry/settings.json. Tapestry starts on by default.
- * The file is read once on first use. A change writes it on the IO worker.
- */
+/** The master switch stored in config/tapestry/settings.json. Tapestry starts on by default. */
 internal object StandaloneSwitch {
-    private val file = FabricLoader.getInstance().configDir.resolve("tapestry/settings.json")
-    private val logger = System.getLogger("Tapestry")
+    private val file = TapestryFiles.config("settings.json")
 
     var enabled = read()
         private set
 
+    /** A missing file counts as on. A broken one keeps Tapestry off. */
     private fun read(): Boolean = try {
         if (!Files.exists(file)) true
         else JsonParser.parseString(Files.readString(file)).asJsonObject.get("enabled")?.asBoolean != false
     } catch (error: Exception) {
-        logger.log(System.Logger.Level.ERROR, "Cannot read Tapestry settings. Tapestry stays off.", error)
+        logger.error("Cannot read Tapestry settings. Tapestry stays off.", error)
         false
     }
 

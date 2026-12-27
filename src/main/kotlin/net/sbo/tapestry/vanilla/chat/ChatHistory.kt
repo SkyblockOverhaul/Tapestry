@@ -5,39 +5,33 @@ import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.FormattedText
-import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.mixin.ChatComponentAccessor
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
-import java.util.Optional
+import net.sbo.tapestry.vanilla.text.forEachStyled
 
 /**
- * Decides how a message goes on display: repeated ones join into one with a counter and a search leaves out the others.
- * Both only shape the wrapped lines Minecraft derives from its history. The history keeps every message as it arrived,
- * so listeners, logs and other mods never see a difference and a new wrap brings everything back.
+ * Joins repeated messages into one with a counter and leaves out what a search does not match or [ChatHider] hides.
+ * Both only shape the wrapped lines Minecraft derives from its history. The history keeps every message as it arrived, so listeners, logs and
+ * other mods never see a difference.
  */
 internal object ChatHistory {
-    private val logger = System.getLogger("Tapestry")
 
-    /** A message on display. [shown] is what Minecraft wrapped, [original] what the server sent last. */
     private class Entry(val original: GuiMessage, val shown: GuiMessage, val count: Int)
 
-    /** By text, the message that came last at the end. It never holds more than what is on display. */
     private val entries = LinkedHashMap<String, Entry>()
 
-    /** The search text in lower case, empty while nothing is searched. */
     var query = ""
         private set
 
-    /** Messages the last search found. */
     var matches = 0
         private set
 
-    /** True while a removed line took the view to the bottom, see [remove]. */
     private var overshot = false
 
-    /** Shows only messages with [text]. Minecraft wraps its whole history again for it. */
+    /** Shows only messages that contain [text] in any case. Minecraft wraps its whole history again for it. */
     fun search(chat: ChatComponent, text: String) {
         val next = text.trim().lowercase()
         if (next == query) return
@@ -47,19 +41,22 @@ internal object ChatHistory {
     }
 
     /**
-     * The message to wrap in place of [message], or null to leave it out. This runs while Minecraft handles a chat packet,
-     * where an error would close the connection. So on any error the message just shows as it came.
+     * Returns what Minecraft wraps for a message, or null to leave it out. A new wrap of the history runs through here too.
+     * This runs while Minecraft handles a chat packet, where an error would close the connection. So on any error the message shows as it
+     * came.
      */
     @JvmStatic
     fun display(chat: ChatComponent, message: GuiMessage): GuiMessage? = try {
         shape(chat, message)
     } catch (error: RuntimeException) {
         entries.clear()
-        logger.log(System.Logger.Level.ERROR, "A chat message could not be joined or searched, it shows unchanged", error)
+        logger.error("A chat message could not be joined or searched, it shows unchanged", error)
         message
     }
 
+    /** Searches first and joins repeats after it, so [matches] counts every message that was found. */
     private fun shape(chat: ChatComponent, message: GuiMessage): GuiMessage? {
+        if (ChatHider.active && ChatHider.hides(message)) return null
         val stacking = ChatLook.stacking()
         val text = if (stacking || query.isNotEmpty()) plain(message) else return message
         if (query.isNotEmpty()) {
@@ -70,7 +67,7 @@ internal object ChatHistory {
         return if (stacking) stack(chat, message, text.trim()) else message
     }
 
-    /** Runs after Minecraft added the lines of a message. */
+    /** Ends the view correction of a joined message. Runs after Minecraft added the lines of a message. */
     @JvmStatic
     fun settle(chat: ChatComponent) {
         if (!overshot) return
@@ -79,8 +76,8 @@ internal object ChatHistory {
     }
 
     /**
-     * Joins [message] with the same one on display, however long ago that was. Blank lines and separators always stay.
-     * The same text with another click target is another message, like two auctions, so both stay reachable.
+     * Joins [message] with the same one on display, however long ago that was. Blank lines and separators always stay. The same text with
+     * another click target is another message, like two auctions, so both stay reachable.
      */
     private fun stack(chat: ChatComponent, message: GuiMessage, key: String): GuiMessage {
         val lines = (chat as ChatComponentAccessor).`tapestry$lines`()
@@ -98,16 +95,15 @@ internal object ChatHistory {
 
     private fun clicks(text: Component): List<ClickEvent> {
         val found = ArrayList<ClickEvent>()
-        text.visit(FormattedText.StyledContentConsumer<Unit> { style, _ ->
-            style.clickEvent?.let { if (found.lastOrNull() != it) found += it }
-            Optional.empty()
-        }, Style.EMPTY)
+        text.forEachStyled { style, _ -> style.clickEvent?.let { if (found.lastOrNull() != it) found += it } }
         return found
     }
 
     /**
-     * Takes the lines of [shown] off the display. The view stays in place when they lay below it. At the very bottom Minecraft
-     * would follow new messages again, so the view stops one line above it until the new lines are in, see [settle].
+     * Takes the lines of [shown] off the display and keeps the view in place. At the very bottom Minecraft would follow new messages again, so
+     * the view stops one line above it until the new lines are in, see [settle].
+     * @param lines The display lines of Minecraft, newest first.
+     * @return False when [shown] is no longer on display.
      */
     private fun remove(chat: ChatComponent, lines: MutableList<GuiMessage.Line>, shown: GuiMessage): Boolean {
         val first = lines.indexOfFirst { it.parent() === shown }
@@ -126,18 +122,33 @@ internal object ChatHistory {
         return true
     }
 
-    private fun counted(message: GuiMessage, count: Int) = GuiMessage(
-        message.addedTime(), Component.empty().append(message.content()).append(Component.literal(" (${count}x)").withStyle(ChatFormatting.GRAY)),
-        message.signature(), message.source(), message.tag()
-    )
+    /**
+     * Lets go of a message that leaves the chat, so it no longer counts as a repeat.
+     * @return True when its line stands for several messages. Then nothing is forgotten and only a new wrap helps.
+     */
+    fun forget(message: GuiMessage): Boolean {
+        val key = plain(message).trim()
+        val entry = entries[key] ?: return false
+        if (entry.count > 1) return true
+        entries.remove(key)
+        return false
+    }
 
-    /** The message a wrapped line belongs to, without a counter. */
+    /** Adds a gray counter. The host hears about it, so its animated names go on. */
+    private fun counted(message: GuiMessage, count: Int): GuiMessage {
+        val counter = Component.literal(" (${count}x)").withStyle(ChatFormatting.GRAY)
+        val shown = Component.empty().append(message.content()).append(counter)
+        Tapestry.host?.repeated(message.content(), shown, counter)
+        return GuiMessage(message.addedTime(), shown, message.signature(), message.source(), message.tag())
+    }
+
+    /** The original message of a wrapped line, without a counter. [line] is compared by reference. */
     fun messageOf(chat: ChatComponent, line: FormattedCharSequence): GuiMessage? {
         val shown = (chat as ChatComponentAccessor).`tapestry$lines`().firstOrNull { it.content() === line }?.parent() ?: return null
         return entries.values.firstOrNull { it.shown === shown }?.original ?: shown
     }
 
-    /** All wrapped lines of the message [line] belongs to. */
+    /** All wrapped lines of the message [line] belongs to, newest first. */
     fun linesOf(chat: ChatComponent, line: FormattedCharSequence): List<FormattedCharSequence> {
         val lines = (chat as ChatComponentAccessor).`tapestry$lines`()
         val shown = lines.firstOrNull { it.content() === line }?.parent() ?: return emptyList()

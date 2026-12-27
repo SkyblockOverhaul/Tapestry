@@ -13,43 +13,46 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import net.sbo.tapestry.api.StyleProp
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.screens.ChatHideScreen
+import net.sbo.tapestry.element.KeyedDocument
+import net.sbo.tapestry.time.GameClock
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.img
 import net.sbo.weaveui.core.dsl.span
-import net.sbo.weaveui.fabric.WeaveUIHud
 
 /**
- * The extras of the open chat: the search field, copying a message with a right click and the width of the input.
- * Everything hangs on the screen events of Fabric. Clicks another mod already used are left alone, and the search field is
- * no widget of the screen, so the chat input keeps its text, its focus and everything mods do with it.
+ * The extras of the open chat: the search field, copying a message with a right click, hiding it with Shift and the width of the input.
+ * Clicks another mod already used are left alone. The search field is no widget of the screen, so the chat input keeps its text, its focus and
+ * everything mods do with it.
  */
 internal object ChatSearch {
     private const val OPEN_WIDTH = 130
     private const val BUTTON = 12
     private const val GAP = 2
+
+    /** The search starts this long after the last key, because each one wraps the whole history. */
     private const val DELAY_MS = 120L
+
     private const val COPIED_MS = 1000L
     private const val COPIED_WIDTH = 40
     private const val MAX_QUERY = 64
-    private val STYLES = listOf("tapestry:skyblock.css")
 
-    /** The search field while it is open. */
     var box: EditBox? = null
         private set
     private var screen: ChatScreen? = null
     private var typedAt = 0L
     private var copiedAt = 0L
-    private var hud: WeaveUIHud? = null
-    private var hudKey: Any? = null
+    private val look = KeyedDocument()
 
     fun install() {
-        ScreenEvents.AFTER_INIT.register { _, opened, width, height ->
-            if (opened is ChatScreen && ChatLook.active()) open(opened, width, height)
+        ScreenEvents.AFTER_INIT.register { _, opened, width, _ ->
+            if (opened is ChatScreen && ChatLook.active()) open(opened, width)
         }
     }
 
-    private fun open(opened: ChatScreen, width: Int, height: Int) {
+    /** Also runs again for the same screen when the window size changes, then the search stays open. */
+    private fun open(opened: ChatScreen, width: Int) {
         if (screen !== opened) {
             screen = opened
             box = null
@@ -69,8 +72,12 @@ internal object ChatSearch {
             false
         }
         ScreenMouseEvents.allowMouseClick(opened).register { _, event -> !click(event) }
-        ScreenMouseEvents.afterMouseClick(opened).register { _, event, consumed -> consumed || copy(event) }
+        ScreenMouseEvents.afterMouseClick(opened).register { _, event, consumed -> consumed || hide(event) || copy(event) }
+        //#if MC >= 26.4
+        //$$ ScreenEvents.afterExtract(opened).register { _, ctx -> draw(ctx) }
+        //#else
         ScreenEvents.afterExtract(opened).register { _, ctx, _, _, _ -> draw(ctx) }
+        //#endif
         ScreenEvents.remove(opened).register { close(it) }
     }
 
@@ -79,19 +86,17 @@ internal object ChatSearch {
         leave()
         screen = null
         ChatInput.release()
-        hud?.unmount()
-        hud = null
-        hudKey = null
+        look.release()
     }
 
     private fun chat() = Minecraft.getInstance().gui.hud.chat
 
-    private fun enabled() = ChatLook.active() && ChatLook.value(ChatLook.EXTRAS, StyleProp.CHAT_SEARCH) != "false"
+    private fun enabled() = ChatLook.active() && ChatStyle.value(ChatStyle.EXTRAS, StyleProp.CHAT_SEARCH) != "false"
 
     /** Right edge of the input bar. The search button keeps its place beside it. */
     fun inputRight(width: Int): Int {
         val room = width - 2 - if (enabled()) BUTTON + GAP else 0
-        return if (ChatLook.value(ChatLook.INPUT, StyleProp.CHAT_INPUT_WIDTH) == "full") room else minOf(ChatInput.panelRight(), room)
+        return if (ChatStyle.value(ChatStyle.INPUT, StyleProp.CHAT_INPUT_WIDTH) == "full") room else minOf(ChatInput.panelRight(), room)
     }
 
     private fun fieldLeft(width: Int) = minOf(inputRight(width) + GAP, width - 2 - OPEN_WIDTH)
@@ -104,7 +109,7 @@ internal object ChatSearch {
             setBordered(false)
             setMaxLength(MAX_QUERY)
             isFocused = true
-            setResponder { typedAt = System.currentTimeMillis() }
+            setResponder { typedAt = GameClock.now() }
         }.also(::place)
         typedAt = 0L
     }
@@ -127,7 +132,7 @@ internal object ChatSearch {
         return box
     }
 
-    /** Returns true when the key belongs to the search. Without an open field only Ctrl + F does. */
+    /** Returns true when the key belongs to the search. An open field takes all of them, only the arrow and page keys go on to scroll the chat. */
     private fun key(event: KeyEvent): Boolean {
         if (event.key == InputConstants.KEY_F && event.hasControlDown() && enabled()) {
             if (box == null) enter() else leave()
@@ -161,45 +166,49 @@ internal object ChatSearch {
         return true
     }
 
-    /** Copies the whole message below the mouse, however many lines it has. */
+    private fun hide(event: MouseButtonEvent): Boolean {
+        if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !event.hasShiftDown() || !ChatLook.active()) return false
+        val line = ChatLook.lineAt(event.x, event.y) ?: return false
+        val text = ChatHider.suggest(ChatHistory.messageOf(chat(), line) ?: return false)
+        if (text.isEmpty()) return false
+        Minecraft.getInstance().gui.setScreen(ChatHideScreen(text, screen))
+        return true
+    }
+
     private fun copy(event: MouseButtonEvent): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !ChatLook.active() ||
-            ChatLook.value(ChatLook.EXTRAS, StyleProp.CHAT_RIGHT_CLICK) == "off"
+            ChatStyle.value(ChatStyle.EXTRAS, StyleProp.CHAT_RIGHT_CLICK) == "off"
         ) return false
         val line = ChatLook.lineAt(event.x, event.y) ?: return false
         val message = ChatHistory.messageOf(chat(), line) ?: return false
         val text = ChatHistory.plain(message).trim()
         if (text.isEmpty()) return false
         Minecraft.getInstance().keyboardHandler.clipboard = text
-        copiedAt = System.currentTimeMillis()
+        copiedAt = GameClock.now()
         ChatLook.flash(ChatHistory.linesOf(chat(), line))
         return true
     }
 
     private fun draw(ctx: GuiGraphicsExtractor) {
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         if (typedAt != 0L && now - typedAt >= DELAY_MS) {
             typedAt = 0L
             box?.let { ChatHistory.search(chat(), it.value) }
         }
-        val copied = now - copiedAt < COPIED_MS
+        val copied = copiedAt != 0L && now - copiedAt < COPIED_MS
         val field = box
         if (!copied && !enabled()) return
         val screenWidth = Minecraft.getInstance().window.guiScaledWidth
         val left = if (field == null) minOf(inputRight(screenWidth) + GAP, screenWidth - 2 - if (copied) COPIED_WIDTH else BUTTON) else fieldLeft(screenWidth)
         val width = if (field != null) OPEN_WIDTH else if (copied) COPIED_WIDTH else BUTTON
         val count = if (field == null || ChatHistory.query.isEmpty()) "" else ChatHistory.matches.toString()
-        val key = listOf(ChatLook.revision, width, copied, count, ChatLook.opens)
-        val document = hud ?: WeaveUIHud(STYLES).also { hud = it }
-        if (hudKey != key) {
-            hudKey = key
-            document.render {
-                div(className = "chat-input chat-search " + ChatLook.openClass(), key = "${ChatLook.revision}/${ChatLook.opens}",
-                    style = ChatLook.css(ChatLook.INPUT) + "width: ${width}px; height: ${ChatInput.HEIGHT}px;") {
-                    if (field == null && copied) span(className = "chat-copied") { +"Copied" }
-                    else img("tapestry:icons/glyph/tracking.svg", className = "chat-search-icon")
-                    if (count.isNotEmpty()) span(className = "chat-search-count") { +count }
-                }
+        val key = listOf(ChatStyle.revision, ChatStyle.phase, width, copied, count, ChatLook.opens)
+        val document = look.get(key) {
+            div(className = "chat-input chat-search " + ChatStyle.openClass(), key = "${ChatStyle.revision}/${ChatLook.opens}",
+                style = ChatStyle.css(ChatStyle.INPUT) + "width: ${width}px; height: ${ChatInput.HEIGHT}px;") {
+                if (field == null && copied) span(className = "chat-copied") { +"Copied" }
+                else img("tapestry:icons/glyph/tracking.svg", className = "chat-search-icon")
+                if (count.isNotEmpty()) span(className = "chat-search-count") { +count }
             }
         }
         ctx.nextStratum()

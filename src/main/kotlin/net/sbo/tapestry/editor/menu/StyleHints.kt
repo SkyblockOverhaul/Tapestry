@@ -1,0 +1,254 @@
+package net.sbo.tapestry.editor.menu
+
+import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.api.style.StyleProp.*
+import net.sbo.tapestry.skyblock.tablist.TabListStyle
+import net.sbo.tapestry.spotify.SpotifyLooks
+import net.sbo.tapestry.style.Looks
+import net.sbo.tapestry.vanilla.chat.ChatStyle
+
+/** What the tooltips of the element menu say. A new [StyleProp] does not compile without a text here. */
+internal object StyleHints {
+    /** Longer names are cut off in the row, so the tooltip has to tell them too. */
+    private const val CUT = 12
+
+    fun row(part: StylePart, prop: StyleProp): String {
+        val title = part.title(prop)
+        val hint = special(part.key, prop) ?: hint(prop)
+        return if (title.length > CUT) "$title: $hint" else hint
+    }
+
+    fun tab(key: String): String? = when (key) {
+        Looks.FRAME -> "Size, background and outline of the whole element"
+        Looks.VALUE -> "Font and color of the number"
+        Looks.NAME -> "The name or icon next to the value"
+        Looks.BAR -> "Size and colors of the bar"
+        Looks.TEXT -> "Font, size and color of the text"
+        Looks.HEARTS -> "Number, size and effects of the hearts"
+        Looks.SECTIONS -> "Order, visibility and look of every single part"
+        Looks.DISPLAY -> "When and how the element shows"
+        TabListStyle.CARDS -> "The boxes around players and widgets"
+        TabListStyle.people.key -> "Order and look of the player names"
+        ChatStyle.INPUT -> "The line you type in"
+        ChatStyle.EXTRAS -> "Repeats, history, animation, search and copy"
+        SpotifyLooks.COVER -> "Place, size and look of the album cover"
+        SpotifyLooks.LABEL -> "The small text above the song"
+        SpotifyLooks.SONG -> "Font and color of the song title"
+        SpotifyLooks.ARTIST -> "Font and color of the artist"
+        SpotifyLooks.TIME -> "How far the song is, in minutes"
+        SpotifyLooks.BUTTONS -> "Previous, pause and next"
+        SpotifyLooks.VOLUME -> "A knob or a bar for how loud Spotify is"
+        else -> null
+    }
+
+    fun choice(prop: StyleProp, key: String): String? = when (prop) {
+        MUSIC_STAY -> if (key == "0") "Stays on screen the whole time" else "Shows for $key seconds, then hides until the next song"
+        MUSIC_PAUSED -> when (key) { "show" -> "No change while the music is paused"; "dim" -> "Half transparent while paused"; else -> "Gone while paused" }
+        MUSIC_TIME -> when (key) { "both" -> "Like 1:23 and 4:00"; "played" -> "Like 1:23"; "left" -> "Like -2:37"; else -> null }
+        MUSIC_BUTTONS -> when (key) { "chat" -> "Only while the chat is open"; "always" -> "Always visible. You can click them while the chat is open"; else -> null }
+        MUSIC_VOLUME -> when (key) {
+            "chat" -> "While the chat is open, and for a moment when you use a volume key"
+            "always" -> "Always visible. You can change it while the chat is open"
+            else -> "The volume keys still work"
+        }
+        VOLUME_LOOK -> if (key == "knob") "Drag it up or down. A click mutes" else "Drag along the bar. A click on the speaker mutes"
+        MUSIC_LONG -> if (key == "cut") "Ends with ..." else "Moves through the line"
+        IMAGE_MODE -> when (key) {
+            "stretch" -> "Pulls the image to the size of the frame"
+            "fit" -> "Shows the whole image, edges can stay empty"
+            "fill" -> "Fills the frame, edges can be cut off"
+            "center" -> "Keeps the size of the image"
+            "tile" -> "Repeats the image"
+            else -> "Keeps the corners and stretches only the middle, good for borders"
+        }
+        SERVER_ICONS -> when (key) { "auto" -> "Fits the icons to the font"; "vector" -> "Smooth icons"; else -> "The pixel icons of Hypixel" }
+        SEPARATORS -> when (key) { "off" -> "No blank lines"; "one" -> "Never more than one in a row"; else -> "All that the server sends" }
+        DATE_ORDER -> when (key) { "server" -> "As the server writes it"; "day" -> "Day, month, year"; else -> "Year, month, day" }
+        PIGGY_LABEL -> if (key == "server") "Piggy when you have a piggy bank" else "Always says Purse"
+        TAB_SORT -> when (key) { "server" -> "As the server sorts them"; "level" -> "Highest SkyBlock level first"; else -> "From A to Z" }
+        CHAT_BOX -> if (key == "panel") "One background behind the whole chat" else "Every line has its own background"
+        CHAT_REPEATS -> if (key == "off") "Every message gets its own line" else "The same message again only counts up"
+        CHAT_INPUT_WIDTH -> if (key == "chat") "As wide as the chat" else "Across the whole screen"
+        CHAT_RIGHT_CLICK -> if (key == "copy") "Copies the message" else null
+        TWITCH_NAMES -> if (key == "twitch") "Everyone has their own color from Twitch" else "All names in the color you choose"
+        LABEL -> when (key) { "text" -> "Only the name"; "icon" -> "Only the icon"; else -> "Icon and name" }
+        else -> null
+    }
+
+    private fun special(part: String, prop: StyleProp): String? = when (prop) {
+        MUSIC_LINE -> when (part) {
+            SpotifyLooks.LABEL -> "Shows the small text above the song"
+            SpotifyLooks.ARTIST -> "Shows the line with the artist"
+            else -> "Shows how far the song is as a bar"
+        }
+        PREFIX -> if (part == SpotifyLooks.LABEL) "Your own words instead of NOW PLAYING" else null
+        COLOR -> when (part) {
+            Looks.ROWS -> allSections(prop)
+            Looks.NAME -> "The color of the name or icon"
+            Looks.TEXT -> "The color of text that has no color of its own"
+            SpotifyLooks.BUTTONS -> "The color of the buttons"
+            SpotifyLooks.VOLUME -> "The color of the speaker"
+            TabListStyle.people.key -> "The color of the names"
+            else -> null
+        }
+        FONT, SIZE -> if (part == Looks.ROWS) allSections(prop) else null
+        ICON_SIZE -> when (part) {
+            TabListStyle.people.key -> "How big the faces are"
+            SpotifyLooks.BUTTONS -> "How big the buttons are"
+            else -> null
+        }
+        GAP -> if (part == TabListStyle.CARDS) "The space between two lines" else null
+        BACKGROUND -> when (part) {
+            Looks.BAR -> "The color of the empty part of the bar"
+            SpotifyLooks.VOLUME -> "The color of the part above the volume"
+            else -> null
+        }
+        FILL -> if (part == SpotifyLooks.VOLUME) "The color up to the volume" else null
+        else -> null
+    }
+
+    private fun allSections(prop: StyleProp) = hint(prop) + ". Counts for all sections that have no own value"
+
+    private fun hint(prop: StyleProp): String = when (prop) {
+        WIDTH, BOX_WIDTH -> "How wide it is"
+        HEIGHT, BOX_HEIGHT -> "How high it is"
+        FRAME_HEIGHT -> "A fixed height. The content sits in the middle and is cut off when it does not fit"
+        PADDING -> "The space between the edge and the content"
+        GAP -> "The space between the parts inside"
+        RADIUS -> "How round the corners are"
+        BACKGROUND -> "The color behind it. Lower the opacity to see through it"
+        BORDER_WIDTH, RING_WIDTH, CROSS_OUTLINE -> "How thick the line around it is. 0 is no line"
+        BORDER_COLOR, RING_COLOR, CROSS_OUTLINE_COLOR -> "The color of the line around it"
+        BORDER_SIDES -> "Gives every side of the outline its own color"
+        BORDER_TOP -> "The outline color at the top"
+        BORDER_RIGHT -> "The outline color on the right"
+        BORDER_BOTTOM -> "The outline color at the bottom"
+        BORDER_LEFT -> "The outline color on the left"
+        DROP -> "A shadow below and to the right of the bar. 0 is no shadow"
+        DROP_COLOR -> "The color of the shadow"
+        COLOR -> "The color of the text"
+        VALUE_COLOR -> "The color of the values, like the number after Level:"
+        DETAIL_COLOR -> "The color of less important text"
+        FILL_MODE -> "One color, or a gradient from one color to another"
+        FILL -> "The color of the filled part"
+        FILL_END -> "The color at the right end of the gradient"
+        OVERFLOW_FILL -> "The color of Overflow Mana in the bar"
+        ABSORB_FILL -> "The color of health above your maximum"
+        SIZE -> "How big the text is"
+        ICON_SIZE -> "How big the icon is"
+        TEXT_ALIGN -> "Where the text stands next to the icon"
+        SHADOW -> "A dark shadow behind the text, easier to read on bright ground"
+        ICON_OUTLINE -> "A dark line around the icon, easier to see on bright ground"
+        FONT -> "Inter, the Minecraft font or your own font file. Drop a TTF or OTF on the editor to add one"
+        ALIGN -> "On which side the content starts"
+        LABEL -> "Shows the name as a word, as an icon or both"
+        XP_LABEL -> "What stands next to the bar"
+        SHOW_ICON -> "Shows the icon next to the value"
+        IMAGE -> "Your own picture as background. Drop an image on the editor to add one"
+        IMAGE_MODE -> "How the picture fills the frame"
+        IMAGE_X -> "Moves the picture left or right. 50 is the middle"
+        IMAGE_Y -> "Moves the picture up or down. 50 is the middle"
+        SLICE -> "How many pixels of the picture belong to the border"
+        EDGE -> "How thick that border is drawn"
+        SLICE_FILL -> "Also draws the middle of the picture, not only its border"
+        FILL_IMAGE -> "A picture on the filled part of the bar"
+        TRACK_IMAGE -> "A picture on the empty part of the bar"
+        SMOOTH -> "Smooths the picture. Off keeps pixel art sharp"
+        SHAPE -> "The form of the crosshair"
+        CROSS_COLOR -> "The color of the crosshair"
+        ARM -> "How long the lines of the crosshair are"
+        THICKNESS -> "How thick the lines of the crosshair are"
+        CROSS_GAP -> "The free space in the middle"
+        DOT -> "A dot exactly in the middle"
+        CROSS_IMAGE -> "Your own picture as crosshair"
+        SLOT_SIZE -> "How big one slot is"
+        SELECTED -> "The color that marks the slot in your hand"
+        DIRECTION -> "Side by side or below each other"
+        OFFHAND -> "Shows the offhand slot when something is in it"
+        HEART_STYLE -> "Smooth hearts or the pixel hearts of Minecraft"
+        HEART_COUNT -> "How many hearts your full health has"
+        HEART_ROW -> "How many hearts stand in one row"
+        HEART_SIZE -> "How big one heart is"
+        HEART_GAP -> "The space between two hearts"
+        GOLDEN -> "Shows health above your maximum as extra golden hearts"
+        PULSE -> "The hearts blink slowly while your health is low"
+        FLASH -> "The hearts light up when you lose health"
+        PREFIX -> "Your own word in front of the value. Empty keeps the default"
+        COLORED_MONTH -> "Colors the date to fit the SkyBlock season"
+        HIDE_DUNGEON -> "Leaves the purse out during a dungeon run"
+        HIDE_OUTSIDE_SLAYER -> "Shows the slayer quest only where you can do slayers"
+        SORT_EVENTS -> "Puts the most important events first. Off keeps the order of the server"
+        MARK_UNKNOWN -> "Puts [?] in front of lines Tapestry does not know"
+        OUTSIDE_SKYBLOCK -> "Also shows this scoreboard in lobbies and other games"
+        EVERY_TICK -> "Reads the scoreboard 20 times per second. Only needed when a line hangs behind"
+        CLICK_ACTIONS -> "With the chat open, a click on a line runs a command, like /bank. Shift + click copies the line"
+        PIGGY_LABEL -> "What the purse line is called"
+        TAB_BALANCE -> "Takes the balance from the player list when the scoreboard does not have it"
+        PERKS -> "Shows the perks below the mayor"
+        SHOW_LEVEL -> "Shows the level of your pet"
+        SHOW_LEADER -> "Shows who leads the party"
+        HIDE_TAB -> "Hides the scoreboard while the player list is open"
+        HIDE_CHAT -> "Hides the scoreboard while the chat is open"
+        HIDE_DEBUG -> "Hides the scoreboard while the F3 screen is open"
+        SEPARATORS -> "What happens to the blank lines between the sections"
+        TRIM_EDGES -> "Removes blank lines at the very top and bottom"
+        MIN_WIDTH -> "It never gets narrower than this. It still grows with its content"
+        MIN_HEIGHT -> "It never gets lower than this. It still grows with its content"
+        CUSTOM_TEXT -> "Your own text. | starts a new line and + Value adds things like your purse"
+        COMPACT -> "Short numbers, like 1.2M in place of 1,234,567"
+        CLOCK_24 -> "19:30 in place of 7:30pm"
+        DATE_ORDER -> "How the date is written"
+        TAB_ROWS -> "How many lines one column has before the next one starts"
+        TAB_HEADS -> "Shows the face of every player"
+        TAB_LEVEL -> "Shows the SkyBlock level in front of the names"
+        TAB_SORT -> "The order of the players"
+        SELF_COLOR -> "Marks lines with your name in this color. Lower the opacity to 0 to turn it off"
+        TITLE_COLOR -> "The color of the headline"
+        SPLIT_VALUES -> "Moves the values to the right edge"
+        TAB_HEADER -> "Shows the text of the server above the list"
+        TAB_FOOTER -> "Shows the text of the server below the list"
+        TAB_KEEP -> "One press opens the list, the next one closes it. You do not have to hold the key"
+        TAB_PER_ROW -> "How many stand side by side"
+        TAB_LIMIT -> "How many players show. The rest only counts, like ... 12 more"
+        SELF_TOP -> "Puts your own name first"
+        SERVER_ICONS -> "Which icons stand in front of the lines"
+        CHAT_BOX -> "How the background of the chat looks"
+        CHAT_FIT -> "The background is only as wide as the text"
+        CHAT_INPUT -> "Styles the line you type in. Off keeps the one of Minecraft"
+        CHAT_INPUT_WIDTH -> "How wide the line you type in is"
+        CHAT_REPEATS -> "What happens when the same message comes again"
+        CHAT_HISTORY -> "How far you can scroll up. Minecraft keeps 100 lines"
+        CHAT_ANIMATION -> "How new messages come in"
+        CHAT_SEARCH -> "Adds a search to the open chat. Ctrl + F opens it too"
+        CHAT_RIGHT_CLICK -> "What a right click on a message does. Shift + right click hides messages like it"
+        TWITCH_NAMES -> "The color of the names in the chat"
+        NAME_COLOR -> "The color of all names"
+        TWITCH_BADGES -> "Shows the icons for moderators, VIPs and subscribers"
+        TWITCH_EMOTES -> "Shows emotes as pictures. Off shows their names"
+        TWITCH_SHARED -> "How messages from the other channel stand out in a shared chat"
+        GUEST_COLOR -> "The color of messages from the other channel"
+        TWITCH_IN -> "How a new message comes in"
+        TWITCH_FADE -> "How long a message stays. The open chat still shows all of them"
+        TWITCH_OUT -> "How an old message goes away"
+        TWITCH_OUT_TIME -> "How many seconds a message takes to go away"
+        COVER_PLACE -> "On which side the album cover is"
+        COVER_SIZE -> "How big the album cover is"
+        COVER_GRAY -> "Shows the album cover in black and white"
+        COVER_GROUND -> "Fills the background with a blurred version of the album cover"
+        MUSIC_LINE -> "Shows this line"
+        MUSIC_BARS -> "Three small bars that move while music plays"
+        MUSIC_ALBUM -> "Adds the name of the album behind the artist"
+        MUSIC_LONG -> "What happens when the text does not fit"
+        MUSIC_TIME -> "Which times stand next to the bar"
+        MUSIC_BUTTONS -> "When you see the buttons for previous, pause and next"
+        MUSIC_VOLUME -> "When you see the volume. With the chat open you can also turn it with the mouse wheel"
+        VOLUME_LOOK -> "What the volume looks like"
+        VOLUME_SIZE -> "How big the knob is. The bar is twice as long"
+        MUSIC_STAY -> "How long the element shows after a new song starts or you press a Spotify key"
+        MUSIC_PAUSED -> "What happens while the music is paused"
+        MUSIC_SWAP -> "The animation when the next song starts"
+        MUSIC_IN -> "The animation when the element shows up"
+        MUSIC_OUT -> "The animation when the element goes away"
+    }
+}

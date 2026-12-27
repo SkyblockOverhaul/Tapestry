@@ -3,10 +3,6 @@ package net.sbo.tapestry.data
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
-import net.sbo.tapestry.api.StyleKind
-import net.sbo.tapestry.api.StyleProp
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -19,24 +15,66 @@ import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.api.style.StyleKind
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.library.LibraryFiles
 
-/** A portable layout without the account identifier, profile collection or island assignments. */
+/**
+ * A portable layout without the account identifier, profile collection or island assignments. It travels as a text code or as a ZIP with the
+ * images. Everything that comes in is checked for size and content first, and a bad file throws. Reading and writing is slow, so run it
+ * outside the client thread.
+ * @property editor Never null after [decode] or [archive].
+ */
 internal data class HudTemplate(val version: Int, val editor: EditorSettings?, val elements: Map<String, HudLayout>) {
-    fun ids() = elements.keys + editor?.styles.orEmpty().keys + editor?.frames.orEmpty()
+    fun ids() = elements.keys + editor?.styles.orEmpty().keys + editor?.frames.orEmpty() + editor?.texts.orEmpty() +
+        editor?.areas.orEmpty().keys
 
     fun subset(ids: Set<String>, styles: Boolean, settings: Boolean): HudTemplate {
         val prefs = editor
         val selected = prefs?.styles.orEmpty().filterKeys { styles && it in ids }
         val frames = prefs?.frames.orEmpty().filter { it in ids }
+        val texts = prefs?.texts.orEmpty().filter { it in ids }
+        val areas = prefs?.areas.orEmpty().filterKeys { it in ids }
         val groups = prefs?.groups.orEmpty().mapValues { (_, groups) ->
             groups.map { members -> members.filter { it in ids } }.filter { it.size > 1 }
         }
         val base = if (settings) prefs else null
-        return HudTemplate(VERSION, (base ?: EditorSettings()).copy(styles = selected, frames = frames, groups = groups),
+        return HudTemplate(VERSION, (base ?: EditorSettings()).copy(styles = selected, frames = frames, texts = texts, areas = areas, groups = groups),
             elements.filterKeys { it in ids })
     }
 
-    fun merge(base: SavedProfile, settings: Boolean, styles: Boolean, complete: Boolean): SavedProfile {
+    /**
+     * Applies the template to a copy of a profile.
+     * @param settings True takes the settings of the template, false keeps those of [base].
+     * @param styles True takes the styles of the template, false keeps those of [base].
+     * @param complete True replaces all places, frames and styles. False only changes the elements of the template and adds its frames.
+     */
+    fun merge(base: SavedProfile, settings: Boolean, styles: Boolean, complete: Boolean): SavedProfile =
+        if (complete) apply(base, settings, styles, true) else besides(base).apply(base, settings, styles, false)
+
+    /** Every layout starts to count its frames and texts at 1. Those that [base] already has get the next free number here, so both stay. */
+    private fun besides(base: SavedProfile): HudTemplate {
+        val prefs = requireNotNull(editor)
+        val own = base.editor.frames + base.editor.texts
+        val names = HashMap<String, String>()
+        val used = HashSet(own + prefs.frames + prefs.texts)
+        for (id in prefs.frames + prefs.texts) {
+            if (id !in own || elements[id] == base.elements[id] && prefs.styles[id] == base.editor.styles[id]) continue
+            val prefix = id.dropLastWhile { it.isDigit() }
+            names[id] = generateSequence(1) { it + 1 }.map { prefix + it }.first(used::add)
+        }
+        if (names.isEmpty()) return this
+        fun name(id: String) = names[id] ?: id
+        return copy(elements = elements.mapKeys { name(it.key) }, editor = prefs.copy(
+            frames = prefs.frames.map(::name), texts = prefs.texts.map(::name),
+            styles = prefs.styles.mapKeys { name(it.key) }, areas = prefs.areas.mapKeys { name(it.key) },
+            groups = prefs.groups.mapValues { (_, groups) -> groups.map { it.map(::name) } }
+        ))
+    }
+
+    private fun apply(base: SavedProfile, settings: Boolean, styles: Boolean, complete: Boolean): SavedProfile {
         val prefs = requireNotNull(editor)
         val current = base.editor
         val next = if (settings) prefs else current
@@ -48,6 +86,8 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         }
         return SavedProfile(next.copy(
             frames = if (complete) prefs.frames else (current.frames + prefs.frames).distinct(),
+            texts = if (complete) prefs.texts else (current.texts + prefs.texts).distinct(),
+            areas = if (complete) prefs.areas else current.areas - ids() + prefs.areas,
             styles = merged
         ), layouts)
     }
@@ -58,6 +98,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         }
     }
 
+    /** Replaces image names in the styles by [names], from old to new. An import needs it when a file of that name already exists. */
     fun renameImages(names: Map<String, String>): HudTemplate {
         val prefs = editor ?: return this
         if (names.isEmpty()) return this
@@ -71,17 +112,22 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
 
     private fun bytes(): ByteArray = gson.toJson(this).toByteArray().also { require(it.size <= MAX_LAYOUT) }
 
+    /** The template as text for the clipboard, see [decode]. Images are not part of it. Throws when the layout is too large. */
     fun code(): String {
         val buffer = ByteArrayOutputStream()
         GZIPOutputStream(buffer).use { it.write(bytes()) }
         return PREFIX + Base64.getEncoder().encodeToString(buffer.toByteArray())
     }
 
+    /**
+     * Writes the template and its images as a new ZIP into [directory], see [archive]. Images missing in [textures] are skipped. A failure
+     * deletes the half written file and throws.
+     */
     fun export(directory: Path, textures: Path): Path {
         Files.createDirectories(directory)
         val file = Files.createTempFile(directory, "Tapestry-", ".zip")
         try {
-            ZipOutputStream(Files.newOutputStream(file)).use { zip ->
+            Files.newOutputStream(file).use { out -> ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry(LAYOUT))
                 zip.write(bytes())
                 zip.closeEntry()
@@ -95,7 +141,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
                     zip.write(data)
                     zip.closeEntry()
                 }
-            }
+            } }
             return file
         } catch (error: Exception) {
             Files.deleteIfExists(file)
@@ -111,32 +157,38 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         private const val MAX_IMAGE = 32 * MAX_LAYOUT
         private const val MAX_IMAGES = 64 * MAX_LAYOUT
         private val gson = Gson()
+        private val frameId = Regex("""tapestry:frame-[1-9]\d{0,8}""")
+        private val textId = Regex("""tapestry:text-[1-9]\d{0,8}""")
         private val imageKeys = StyleProp.entries.filter { it.kind == StyleKind.IMAGE }.map { it.key }.toSet()
         private val extensions = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "tga", "bmp", "apng")
 
-        private fun validImage(name: String) = name.length in 1..96 && !name.startsWith('.') &&
-            name.substringAfterLast('.', "").lowercase() in extensions &&
-            name.all { it.isLetterOrDigit() || it in " .-_" }
+        private fun validImage(name: String) = LibraryFiles.safe(name) && LibraryFiles.extension(name) in extensions
 
+        /** Reads everything but throws above [max] bytes, so a small packed file cannot fill the memory. */
         private fun InputStream.bounded(max: Int) = readNBytes(max + 1).also { require(it.size <= max) }
 
+        /** Reads a text from [code]. Throws when it is anything else. */
         fun decode(text: String): HudTemplate {
             require(text.startsWith(PREFIX) && text.length <= MAX_LAYOUT * 2)
             val bytes = Base64.getDecoder().decode(text.substring(PREFIX.length))
-            return GZIPInputStream(ByteArrayInputStream(bytes)).use { parse(it.bounded(MAX_LAYOUT)) }
+            return GZIPInputStream(ByteArrayInputStream(bytes)).use { read(it.bounded(MAX_LAYOUT)) }
         }
 
+        /**
+         * Reads a ZIP from [export] and returns the template with the content of each image by its file name. Throws on any unknown entry, on
+         * too much data and on images no style uses.
+         */
         fun archive(file: Path): Pair<HudTemplate, Map<String, ByteArray>> {
             require(Files.size(file) <= MAX_IMAGES + 2 * MAX_LAYOUT)
             val images = linkedMapOf<String, ByteArray>()
             var template: HudTemplate? = null
             var remaining = MAX_IMAGES
-            ZipInputStream(Files.newInputStream(file).buffered()).use { zip ->
+            Files.newInputStream(file).buffered().use { source -> ZipInputStream(source).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (entry.name == LAYOUT) {
                         require(template == null)
-                        template = parse(zip.bounded(MAX_LAYOUT))
+                        template = read(zip.bounded(MAX_LAYOUT))
                     } else {
                         val name = entry.name.removePrefix("textures/")
                         require(entry.name == "textures/$name" && validImage(name) && name !in images && images.size < 256)
@@ -146,12 +198,13 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
                     }
                     zip.closeEntry()
                 }
-            }
+            } }
             val result = requireNotNull(template)
             require(result.images().containsAll(images.keys))
             return result to images
         }
 
+        /** Limits depth, key length and text length and refuses null before Gson builds any object. */
         private fun checkTree(node: JsonElement, depth: Int) {
             require(depth <= 16 && !node.isJsonNull)
             when {
@@ -164,14 +217,8 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
             }
         }
 
-        private fun validate(layout: HudLayout) {
-            requireNotNull(layout.anchor)
-            require(layout.offsetX.isFinite() && layout.offsetY.isFinite())
-            require(layout.scale in 0.5f..5f && layout.opacity in 0f..1f)
-            layout.overrides.values.forEach(::validate)
-        }
-
-        private fun parse(bytes: ByteArray): HudTemplate {
+        /** Reads the JSON of a layout and checks it before the game uses it. Throws on the first bad value. */
+        fun read(bytes: ByteArray): HudTemplate {
             val root = JsonParser.parseString(bytes.decodeToString(throwOnInvalidSequence = true))
             checkTree(root, 0)
             val template = gson.fromJson(root, HudTemplate::class.java)
@@ -180,9 +227,12 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
             requireNotNull(editor.context)
             require(editor.panelX.isFinite() && editor.panelY.isFinite())
             require(editor.frames.size <= 128 && editor.frames.distinct().size == editor.frames.size)
-            require(editor.frames.all { it.matches(Regex("""tapestry:frame-[1-9]\d{0,8}""")) })
+            require(editor.frames.all { frameId.matches(it) })
+            require(editor.texts.size <= 128 && editor.texts.distinct().size == editor.texts.size)
+            require(editor.texts.all { textId.matches(it) })
+            require(editor.areas.size <= 4096)
             require(template.elements.size <= 4096 && editor.styles.size <= 4096)
-            template.elements.values.forEach(::validate)
+            template.elements.values.forEach(HudLayout::check)
             return template
         }
     }

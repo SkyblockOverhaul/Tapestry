@@ -1,6 +1,6 @@
 package net.sbo.tapestry.skyblock.scoreboard
 
-import net.sbo.tapestry.api.StyleProp
+import net.sbo.tapestry.api.style.StyleProp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

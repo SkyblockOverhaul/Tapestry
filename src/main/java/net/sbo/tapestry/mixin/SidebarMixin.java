@@ -1,7 +1,7 @@
 package net.sbo.tapestry.mixin;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.sbo.tapestry.api.SkyBlockHud;
+import net.sbo.tapestry.skyblock.SkyBlockHud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

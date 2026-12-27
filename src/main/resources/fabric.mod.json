@@ -25,7 +25,7 @@
     "minecraft": "${mc_version_constraint}",
     "java": ">=${java_version_major}",
     "fabric-api": ">=${fabric_api_constraint}",
-    "fabric-language-kotlin": ">=${fabric_language_kotlin_version}",
+    "fabric-language-kotlin": ">=${fabric_language_kotlin_constraint}",
     "weaveui": ">=${weaveui_version}"
   }
 }

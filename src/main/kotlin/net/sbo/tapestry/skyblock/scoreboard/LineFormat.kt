@@ -3,19 +3,24 @@ package net.sbo.tapestry.skyblock.scoreboard
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** Transforms only the matching tokens of changed sidebar lines. Surrounding icons and labels stay intact. */
+/**
+ * Reads and changes single scoreboard lines. A change replaces only the matching part, so icons and labels around it stay intact.
+ * Runs only for lines that changed. Lines have no formatting codes unless a function says otherwise.
+ */
 internal object LineFormat {
     private val clock = Regex("""\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])m\b""", RegexOption.IGNORE_CASE)
     private val date = Regex("""\b(0?[1-9]|1[0-2])/(0?[1-9]|[12]\d|3[01])/(\d{4}|\d{2})\b""")
     private val number = Regex("""(?<![\w.,])(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d+)?(?![\w.,])""")
+    private val gain = Regex("""\h*\(\+[\d,.]+[kKmMbB]?\)""")
     private val units = listOf("", "k", "M", "B", "T")
-
     private val level = Regex("""\[(?:Lvl|Level)\s+\d+]\s*""", RegexOption.IGNORE_CASE)
     private val dungeon = Regex("""The Catacombs\s*\([FM]\d+\)|Dungeon Cleared:|Cleared:\s*\d+%""", RegexOption.IGNORE_CASE)
+
     private val slayerArea = Regex(
         """Hub|Graveyard|Coal Mine|Wilderness|Ruins|Crypt|Spider|Arachne|Howling|Park|The End|Dragon|Void Sepulture|Crimson|Burning|Stronghold|Smoldering|Rift|Stillgore|Chateau""",
         RegexOption.IGNORE_CASE
     )
+
     private val eventLine = Regex(
         """^(?:Event|Next Event|Jacob'?s Contest|Spooky Festival|Traveling Zoo|New Year|Jerry'?s Workshop|Season of Jerry|Dark Auction|Hoppity|Carnival|Mining Fiesta|Fishing Festival|Mythological|Cult of the Fallen Star|Election|Mayor|Broodmother|Magma Boss|Kuudra|Dragon)""",
         RegexOption.IGNORE_CASE
@@ -23,7 +28,7 @@ internal object LineFormat {
 
     fun inDungeon(line: String) = dungeon.containsMatchIn(line)
 
-    /** Removes Minecraft section formatting codes without allocating when none are present. */
+    /** Returns [raw] itself when it has no codes, so the common case does not allocate. */
     fun stripFormatting(raw: String): String {
         val first = raw.indexOf('\u00a7')
         if (first < 0) return raw
@@ -41,6 +46,7 @@ internal object LineFormat {
 
     fun isEvent(line: String) = eventLine.containsMatchIn(line)
 
+    /** For sorting events. Lower ones come first, so the next event is last. */
     fun eventPriority(line: String): Int {
         val lower = line.lowercase()
         return when {
@@ -56,8 +62,13 @@ internal object LineFormat {
 
     fun withoutLevel(line: String) = level.replaceFirst(line, "")
 
+    fun withoutGain(line: String) = gain.replace(line, "")
+
+    fun hasGain(line: String) = gain.containsMatchIn(line)
+
     fun perk(line: String) = line.startsWith("- ") || line.startsWith("\u2022 ") || line.startsWith("\u2726 ")
 
+    /** Replaces the label in front of the colon. A line without a colon, the party leader and a [perk] stay as they are. */
     fun label(line: String, prefix: String): String {
         if (prefix.isEmpty() || ':' !in line || line.startsWith("Party Leader:", true) || perk(line)) return line
         return prefix.removeSuffix(":") + ":" + line.substringAfter(':')
@@ -76,6 +87,7 @@ internal object LineFormat {
         hour.toString().padStart(2, '0') + ":" + it.groupValues[2]
     }
 
+    /** Rewrites American dates. [order] is `day` for day/month/year and `year` for year-month-day, anything else keeps the line. */
     fun date(line: String, order: String?): String {
         if (order != "day" && order != "year") return line
         return date.replace(line) {
@@ -86,6 +98,7 @@ internal object LineFormat {
         }
     }
 
+    /** Shortens numbers from 1,000 on to one decimal, like `1.3M` for `1,250,000`. */
     fun compact(line: String) = number.replace(line) {
         val value = it.value.replace(",", "").toBigDecimalOrNull() ?: return@replace it.value
         var unit = ((value.precision() - value.scale() - 1) / 3).coerceIn(0, units.lastIndex)

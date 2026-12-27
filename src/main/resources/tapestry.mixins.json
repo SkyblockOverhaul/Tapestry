@@ -18,6 +18,8 @@
     "GuiRenderStateMixin",
     "HudTextAccessor",
     "InventoryPreviewMixin",
+    "ScreenRectangleMixin",
+    "ServerStatsMixin",
     "SidebarMixin",
     "TabOverlayAccessor"
   ],

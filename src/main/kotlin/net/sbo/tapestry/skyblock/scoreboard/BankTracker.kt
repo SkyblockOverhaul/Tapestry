@@ -1,30 +1,38 @@
 package net.sbo.tapestry.skyblock.scoreboard
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
-import net.minecraft.world.inventory.AbstractContainerMenu
+import net.sbo.tapestry.skyblock.MenuWatch
 
 /**
- * Caches the SkyBlock bank balance from the Bank or Personal Bank menu, deposit/withdraw chat and Tab list.
- * Scans container slots only when a Bank menu opens or its stateId changes, with zero work during normal rendering.
+ * Caches the bank balance from the bank menus, from the chat after a deposit or withdrawal and from the tab list.
+ * Every function that takes a new balance returns true when [line] changed, so the caller rebuilds only then.
  */
 internal object BankTracker {
+    /** The kinds of bank accounts. A profile alone has one account. A co-op has a shared one and a personal one. */
     private enum class Account { PERSONAL, COOP, SOLO }
 
     private val balanceLine = Regex("""(?:Current\s+)?Balance:\s*([\d,.]+[kKmMbBtT]?)""", RegexOption.IGNORE_CASE)
+
     private val chatBalance = Regex(
         """(?:There's now|You now have)\s+([\d,.]+[kKmMbBtT]?)\s+coins in (?:the|your) account""",
         RegexOption.IGNORE_CASE
     )
 
+    private val profileName = Regex("""(?:You are playing on profile|Your profile was changed to):\s*(\S+)""")
+
+    /** It stays through [reset]. */
+    private var profile: String? = null
     private var personal: String? = null
     private var coop: String? = null
     private var solo: String? = null
+
+    /** The whole line of the tab list. It only counts while no menu and no chat message told the balance. */
     private var tab: String? = null
+
+    /** The account of the last open bank menu. A chat message does not say which account it means. */
     private var lastAccount: Account? = null
-    private var lastMenu: AbstractContainerMenu? = null
-    private var lastState = -1
+    private val watch = MenuWatch()
     private var lastLine: String? = null
 
     fun line(): String? = when {
@@ -42,7 +50,19 @@ internal object BankTracker {
         return changed()
     }
 
+    /** Another SkyBlock profile has another bank. The server says the profile after every join and every switch. */
+    private fun followProfile(raw: String): Boolean {
+        val name = profileName.find(LineFormat.stripFormatting(raw))?.groupValues?.get(1) ?: return false
+        val switched = profile != null && profile != name
+        profile = name
+        if (!switched) return false
+        reset()
+        return true
+    }
+
+    /** Messages without a balance or a profile end after a few cheap searches. */
     fun onChat(raw: String): Boolean {
+        if ("profile" in raw && followProfile(raw)) return true
         if ("in the account" !in raw && "in your account" !in raw) return false
         val clean = LineFormat.stripFormatting(raw)
         val amount = chatBalance.find(clean)?.groupValues?.get(1) ?: return false
@@ -69,24 +89,15 @@ internal object BankTracker {
         return changed()
     }
 
+    /**
+     * Runs once per tick and reads the open bank menu only when it is new or its content changed. The menus for a deposit or a withdrawal do
+     * not say the account, it is the one that was opened before.
+     */
     fun onTick(mc: Minecraft): Boolean {
-        val screen = mc.gui.screen() as? AbstractContainerScreen<*>
-        if (screen == null) {
-            lastMenu = null
-            lastState = -1
-            return false
-        }
+        val screen = watch.next(mc) ?: return false
+        if (!screen.title.string.contains("Bank", true)) return false
         val menu = screen.menu
-        if (menu === lastMenu && menu.stateId == lastState) return false
-        val rawTitle = screen.title.string
-        if (!rawTitle.contains("Bank", true)) {
-            lastMenu = menu
-            lastState = menu.stateId
-            return false
-        }
-        val title = LineFormat.stripFormatting(rawTitle)
-        lastMenu = menu
-        lastState = menu.stateId
+        val title = LineFormat.stripFormatting(screen.title.string)
         if (title.contains("Personal", true)) lastAccount = Account.PERSONAL
         else if (title.contains("Co-op", true)) lastAccount = Account.COOP
         val limit = (menu.slots.size - 36).coerceAtLeast(0)
@@ -98,12 +109,13 @@ internal object BankTracker {
             for (j in lore.indices) {
                 val clean = LineFormat.stripFormatting(lore[j].string)
                 val amount = balanceLine.find(clean)?.groupValues?.get(1) ?: continue
+                val known = name + title
                 when {
-                    name.contains("Personal", true) || title.contains("Personal", true) -> {
+                    known.contains("Personal", true) || !known.contains("Co-op", true) && lastAccount == Account.PERSONAL -> {
                         personal = amount
                         solo = null
                     }
-                    name.contains("Co-op", true) || title.contains("Co-op", true) -> {
+                    known.contains("Co-op", true) || lastAccount == Account.COOP -> {
                         coop = amount
                         solo = null
                     }
@@ -125,8 +137,7 @@ internal object BankTracker {
         solo = null
         tab = null
         lastAccount = null
-        lastMenu = null
-        lastState = -1
+        watch.forget()
         lastLine = null
     }
 

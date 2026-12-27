@@ -1,6 +1,8 @@
 package net.sbo.tapestry.mixin;
 
-//#if MC > 26.2
+//#if MC >= 26.4
+//$$ import net.minecraft.client.gui.GuiPipeline;
+//#elseif MC > 26.2
 //$$ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //#else
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -22,7 +24,11 @@ abstract class CrosshairMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite", ordinal = 0)
     )
     private void tapestry$crosshair(
+        //#if MC >= 26.4
+        //$$ GuiGraphicsExtractor ctx, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original
+        //#else
         GuiGraphicsExtractor ctx, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original
+        //#endif
     ) {
         if (!Crosshair.draw(ctx)) original.call(ctx, pipeline, sprite, x, y, width, height);
     }

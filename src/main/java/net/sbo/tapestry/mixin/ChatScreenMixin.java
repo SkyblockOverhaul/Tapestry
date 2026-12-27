@@ -6,26 +6,37 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.sbo.tapestry.api.ChatTransform;
+import net.sbo.tapestry.api.hud.ChatTransform;
 import net.sbo.tapestry.vanilla.chat.ChatLook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** The chat screen draws focused messages itself. Only message clicks use the inverse transform. */
 @Mixin(ChatScreen.class)
 abstract class ChatScreenMixin {
-    @Redirect(
+    @WrapOperation(
         method = "extractRenderState",
+    //#if MC >= 26.4
+    //$$     at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V")
+    //$$ )
+    //$$ private void tapestry$focusedChat(ChatComponent chat, GuiGraphicsExtractor ctx, Font font, int ticks,
+    //$$                                   ChatComponent.DisplayMode mode, boolean insertions, Operation<Void> original) {
+    //#else
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V")
     )
     private void tapestry$focusedChat(ChatComponent chat, GuiGraphicsExtractor ctx, Font font, int ticks,
-                                      int mouseX, int mouseY, ChatComponent.DisplayMode mode, boolean insertions) {
+                                      int mouseX, int mouseY, ChatComponent.DisplayMode mode, boolean insertions,
+                                      Operation<Void> original) {
+    //#endif
         final int state = ChatTransform.begin(ctx);
         if (state == ChatTransform.HIDDEN) return;
         try {
-            chat.extractRenderState(ctx, font, ticks, mouseX, mouseY, mode, insertions);
+            //#if MC >= 26.4
+            //$$ original.call(chat, ctx, font, ticks, mode, insertions);
+            //#else
+            original.call(chat, ctx, font, ticks, mouseX, mouseY, mode, insertions);
+            //#endif
         } finally {
             if (state == ChatTransform.PUSHED) ctx.pose().popMatrix();
         }

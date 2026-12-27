@@ -5,80 +5,113 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.network.chat.Component
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.api.hud.HudSource
 import net.sbo.tapestry.command.TapestryCommand
-import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.data.AccountLayout
 import net.sbo.tapestry.data.LayoutStore
 import net.sbo.tapestry.data.MasterToggle
 import net.sbo.tapestry.data.ProfileIndex
 import net.sbo.tapestry.data.SavedProfile
 import net.sbo.tapestry.data.StandaloneSwitch
-import net.sbo.tapestry.editor.BrokenScreen
-import net.sbo.tapestry.editor.EnableScreen
-import net.sbo.tapestry.textures.FontLibrary
-import net.sbo.tapestry.textures.TextureLibrary
+import net.sbo.tapestry.data.fitted
+import net.sbo.tapestry.editor.screens.BrokenScreen
+import net.sbo.tapestry.editor.screens.EnableScreen
+import net.sbo.tapestry.library.FontLibrary
+import net.sbo.tapestry.library.TextureLibrary
+import net.sbo.tapestry.mods.ModHud
+import net.sbo.tapestry.skyblock.HypixelLocation
+import net.sbo.tapestry.skyblock.SkyBlockCheck
+import net.sbo.tapestry.skyblock.SkyBlockHud
+import net.sbo.tapestry.skyblock.area.AreaRules
+import net.sbo.tapestry.sound.SoundHandler
+import net.sbo.tapestry.spotify.SpotifyHud
+import net.sbo.tapestry.twitch.TwitchChat
+import net.sbo.tapestry.vanilla.VanillaHud
+import org.joml.Matrix3x2fc
 
 /**
- * The host supplies migration data only on first use. Gameplay reads one cached flag per HUD pass.
- * Tapestry runs standalone or bundled. Without a host it owns its master switch and starts on join once the user turned it on.
- * A host mod calls [attach] during client initialization. Then the host owns the master switch and calls [init].
+ * The entry point of Tapestry for the mod itself and for a host mod. It holds the active layout of the account and turns everything on and
+ * off.
+ *
+ * Without a host Tapestry owns its master switch and starts on join once the user turned it on. A host mod calls [attach] during client
+ * initialization. Then the host owns the master switch and calls [init].
+ *
+ * ```kotlin
+ * Tapestry.attach(MyHost)
+ * Tapestry.init(uuid)
+ * ```
+ *
+ * Everything here belongs to the client thread. Mods that only want to show elements use a [net.sbo.tapestry.api.plugin.TapestryPlugin].
  */
 object Tapestry {
     private var installed = false
 
-    /**
-     * Install once during client initialization before Fabric closes the HUD registry. Later calls do nothing.
-     * SkyBlock is detected automatically, see [SkyBlockCheck].
-     */
+    internal var host: TapestryHost? = null
+        private set
+    internal val sourceLabel get() = host?.sourceLabel
+    private var opened = false
+    private var account = ""
+    private var active: AccountLayout? = null
+    private val sources = linkedMapOf<String, HudSource>()
+    private var openWhenReady = false
+    private var previousIsland: String? = null
+
+    /** Call it once during client initialization, before Fabric closes the HUD registry. Later calls do nothing. */
     fun install() {
         if (installed) return
         installed = true
         SkyBlockCheck.install()
         VanillaHud.install(SkyBlockCheck::current)
         SkyBlockHud.install()
+        TwitchChat.install()
+        SpotifyHud.install()
         ClientTickEvents.END_CLIENT_TICK.register(::checkIsland)
         TapestryCommand.register()
         TextureLibrary.install()
-        TextureLibrary.onChange { (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.refreshMenu() }
         FontLibrary.install()
-        FontLibrary.onChange { (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.refreshMenu() }
+        SoundHandler.init()
+        val refresh = { (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.refreshMenu() ?: Unit }
+        TextureLibrary.onChange(refresh)
+        FontLibrary.onChange(refresh)
         ClientPlayConnectionEvents.JOIN.register { _, _, mc ->
-            if (host == null) init(mc.user.profileId.toString().replace("-", ""), StandaloneSwitch.enabled)
+            if (host == null) init(LayoutStore.accountOf(mc), StandaloneSwitch.enabled)
         }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> openWhenReady = false }
         ClientLifecycleEvents.CLIENT_STOPPING.register { if (host == null) close() }
     }
 
-    /** Hand the master switch, migration and overlays to a host mod. Call it during client initialization. */
+    /**
+     * Hands the master switch, migration and overlays to a host mod. Call it during client initialization, it also installs Tapestry.
+     * There is only one host, a second call replaces the first.
+     */
     fun attach(integration: TapestryHost) {
         install()
         host = integration
     }
 
-    internal var host: TapestryHost? = null
-        private set
-    internal val sourceLabel get() = host?.sourceLabel
-
+    /** The mixins report every rectangle Minecraft draws, so a vanilla layer knows its box. Outside of a measured layer it checks one field. */
     @JvmStatic
     fun recordBounds(bounds: ScreenRectangle) {
         VanillaHud.measuring?.include(bounds)
     }
 
-    private var opened = false
-    private var account = ""
-    private var active: AccountLayout? = null
-    private val sources = linkedMapOf<String, HudSource>()
+    /** Like [recordBounds] before Minecraft rounds to whole GUI pixels. [rect] is in the coordinates of [pose]. */
+    @JvmStatic
+    fun recordExact(rect: ScreenRectangle, pose: Matrix3x2fc) {
+        VanillaHud.measuring?.exact(rect, pose)
+    }
+
     val enabled: Boolean get() = MasterToggle.enabled
-
-    /** True when the user turned Tapestry on. The layout may still be loading. */
     val wanted: Boolean get() = host?.enabled ?: StandaloneSwitch.enabled
-    private var openWhenReady = false
 
-    /** True when the layout file could not be read. Tapestry stays inactive until the next start. */
     internal var broken = false
         private set
 
-    /** Puts the layout backup back and loads it. The editor opens once it is ready. [done] gets false when nothing was restored. */
+    /** Puts the layout backup back and loads it, then the editor opens. [done] gets false when nothing was restored. */
     internal fun restoreBackup(done: (Boolean) -> Unit) {
         LayoutStore.restore { restored ->
             if (restored) {
@@ -89,11 +122,20 @@ object Tapestry {
         }
     }
 
-    /** Why the host cannot turn Tapestry on right now, or null. */
     internal val blocked: String? get() = host?.blockedReason
+
+    /** The settings of the active profile, or null until the layout is loaded. An open editor can be ahead of them. */
     val editor: EditorSettings? get() = active?.editor
+
     val registered: Collection<HudSource> get() = sources.values
 
+    /**
+     * Loads the layout of an account on another thread and turns Tapestry on when it is ready. What was active before is saved first.
+     * A host calls it when the account is known and after its master switch changed.
+     *
+     * @param accountId The UUID of the player without dashes.
+     * @param enabled False only turns everything off.
+     */
     fun init(accountId: String, enabled: Boolean = wanted) {
         if (this.enabled) {
             VanillaHud.save()
@@ -110,7 +152,14 @@ object Tapestry {
         if (!enabled) return
         opened = true
         val generation = MasterToggle.generation
-        LayoutStore.load(accountId, { if (generation == MasterToggle.generation) broken = true }) { saved ->
+        LayoutStore.load(accountId, {
+            if (generation == MasterToggle.generation) {
+                broken = true
+                openWhenReady = false
+                val gui = Minecraft.getInstance().gui
+                if (gui.screen() is EnableScreen) gui.setScreen(BrokenScreen())
+            }
+        }) { saved ->
             if (generation != MasterToggle.generation) return@load
             val activate = {
                 if (generation == MasterToggle.generation) {
@@ -122,6 +171,7 @@ object Tapestry {
                     VanillaHud.activate()
                     val prefs = checkNotNull(editor)
                     SkyBlockHud.configure(prefs)
+                    ModHud.activate(restore = false)
                     host?.activate()
                     if (openWhenReady) {
                         openWhenReady = false
@@ -136,8 +186,9 @@ object Tapestry {
     }
 
     /**
-     * Turn Tapestry on or off. When no host overrides [TapestryHost.switchTo], Tapestry stores the choice itself.
-     * With [open] the editor opens as soon as the layout is ready.
+     * Turns Tapestry on or off. When no host overrides [TapestryHost.switchTo], Tapestry stores the choice itself.
+     *
+     * @param open Opens the editor as soon as the layout is ready. It only counts together with [on].
      */
     fun switch(on: Boolean, open: Boolean = false) {
         openWhenReady = on && open
@@ -148,7 +199,6 @@ object Tapestry {
         init(account, on)
     }
 
-    /** The layout as it stands, with everything the open editor moved so far. */
     internal fun snapshot(): SavedProfile {
         VanillaHud.save()
         SkyBlockHud.save()
@@ -157,9 +207,9 @@ object Tapestry {
         return SavedProfile(layout.editor, layout.elements)
     }
 
-    private var previousIsland: String? = null
     internal val profiles get() = active?.index ?: ProfileIndex()
 
+    /** Loads the profile bound to the island the player is on. Runs every tick and stops at once when no island has a profile. */
     private fun checkIsland(mc: Minecraft) {
         val current = active ?: return
         val state = current.profiles ?: return
@@ -171,6 +221,7 @@ object Tapestry {
         if (name != state.current) switchProfile(name, automatic = true)
     }
 
+    /** [mode] is the name of the island in the Hypixel location packet. A null [name] removes the binding. */
     internal fun bindIsland(mode: String, name: String?) {
         val current = active ?: return
         val state = current.index
@@ -181,7 +232,14 @@ object Tapestry {
         LayoutStore.save(account, next)
     }
 
-    /** Flush the open editor before changing its sources. Never switch profiles during a drag or a pending load. */
+    /**
+     * Loads another profile. An open editor closes first and opens again with the new layout.
+     *
+     * @param create True makes a new profile from the current layout or from [imported].
+     * @param automatic True when an island asked for it. The profile the user chose last then stays the one for all other islands.
+     * @return False when nothing changed, because the name does not fit, the profile is active already, an element is being dragged or no
+     *   layout is loaded.
+     */
     internal fun switchProfile(name: String, create: Boolean = false, automatic: Boolean = false, imported: SavedProfile? = null): Boolean {
         val current = active ?: return false
         if (!ProfileIndex.valid(name) || name == current.index.current || create == name in current.index.others) return false
@@ -201,6 +259,7 @@ object Tapestry {
         previousIsland = HypixelLocation.island
         VanillaHud.activate()
         SkyBlockHud.configure(next.editor)
+        ModHud.activate(restore = true)
         host?.activate()
         LayoutStore.save(account, next)
         if (screen != null) openEditor(preferences)
@@ -209,7 +268,7 @@ object Tapestry {
 
     internal fun renameProfile(name: String, to: String) = updateProfiles { it.rename(name, to) }
 
-    /** Deletes an inactive profile. The active one stays, so there is always a layout. */
+    /** [name] must not be the active profile, so there is always a layout. */
     internal fun deleteProfile(name: String) = updateProfiles { it.remove(name) }
 
     private fun updateProfiles(change: (ProfileIndex) -> ProfileIndex) {
@@ -219,7 +278,16 @@ object Tapestry {
         LayoutStore.save(account, next)
     }
 
-    /** With [preferences] the settings window opens on top, so a profile switch from there keeps it open. */
+    internal fun show() {
+        val mc = Minecraft.getInstance()
+        when {
+            enabled && editor != null -> openEditor()
+            wanted && broken -> mc.gui.setScreen(BrokenScreen())
+            wanted -> mc.gui.hud.chat.addClientSystemMessage(Component.literal("Tapestry is still loading."))
+            else -> mc.gui.setScreen(EnableScreen())
+        }
+    }
+
     internal fun openEditor(preferences: Boolean = false) {
         val settings = editor ?: return
         val mc = Minecraft.getInstance()
@@ -227,18 +295,19 @@ object Tapestry {
         if (preferences) (mc.gui.screen() as? HudEditorScreen)?.openPreferences()
     }
 
-    /** Apply an integration change through the open editor when present so its next save keeps it. */
+    /** Changes the settings through the open editor when there is one, so its next save keeps them. Does nothing while no layout is loaded. */
     fun updateSettings(update: (EditorSettings) -> EditorSettings) {
         val prefs = editor ?: return
         val screen = Minecraft.getInstance().gui.screen() as? HudEditorScreen
         if (screen != null) screen.configure(update(screen.settings)) else save(settings = update(prefs))
     }
 
-    /** Drain queued writes only at client shutdown. */
+    /** Saves everything, turns Tapestry off and waits for the last write. Call it only at client shutdown. */
     fun close() {
         TextureLibrary.close()
         FontLibrary.close()
-        if (this.enabled) {
+        if (enabled) {
+            (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.flush()
             VanillaHud.save()
             SkyBlockHud.save()
         }
@@ -249,21 +318,35 @@ object Tapestry {
         if (opened) LayoutStore.close()
     }
 
+    /**
+     * Adds an element, so its layout belongs to the active profile. The elements are gone when Tapestry turns off and when the profile changes.
+     * A host registers its own again in [TapestryHost.activate].
+     *
+     * @throws IllegalStateException While Tapestry is off or when the id is taken.
+     */
     fun register(source: HudSource) {
         check(enabled && sources.putIfAbsent(source.id, source) == null)
     }
 
+    /** The stored layout stays, so the element returns to its place when it is registered again. */
     internal fun unregister(source: HudSource) {
         sources.remove(source.id, source)
     }
 
     fun layout(id: String): HudLayout? = active?.elements?.get(id)
 
-    /** Snapshot only after a completed edit. The worker never sees mutable host data. */
+    fun shows(id: String): Boolean = !enabled || !AreaRules.hides(id)
+
+    /**
+     * Stores the layout after a completed edit. The file is written on another thread. Without a loaded layout nothing happens.
+     *
+     * @param changes The new placements by element id. All others stay.
+     * @param settings The new settings. When they differ from the active ones the HUD takes them over at once.
+     */
     fun save(changes: Map<String, HudLayout> = emptyMap(), settings: EditorSettings = checkNotNull(editor)) {
         val current = active ?: return
-        val elements = current.elements + changes
-        val removed = if (current.editor.frames == settings.frames) emptyList() else current.editor.frames - settings.frames.toSet()
+        val elements = current.elements + changes.mapValues { it.value.fitted() }
+        val removed = current.editor.frames - settings.frames.toSet() + (current.editor.texts - settings.texts.toSet())
         val next = current.copy(editor = settings, elements = if (removed.isEmpty()) elements else elements - removed.toSet())
         active = next
         LayoutStore.save(account, next)

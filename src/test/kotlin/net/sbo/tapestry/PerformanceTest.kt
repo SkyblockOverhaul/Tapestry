@@ -1,10 +1,10 @@
 package net.sbo.tapestry
 
 import net.minecraft.network.chat.Component
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.data.HudTemplate
-import net.sbo.tapestry.editor.SnapAxis
+import net.sbo.tapestry.editor.move.SnapAxis
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
 import net.sbo.tapestry.skyblock.statbars.ActionStats
@@ -28,8 +28,8 @@ class PerformanceTest {
         h.begin(960, 30, 0.5f)
         v.begin(540, 30, 0.5f)
         for (i in 0 until 30) {
-            h.add((i % 6) * 140f + 10f, 100f)
-            v.add((i / 6) * 90f + 10f, 30f)
+            h.add(i % 6 * 140f + 10f, 100f)
+            v.add(i / 6 * 90f + 10f, 30f)
         }
         repeat(2_000) { h.resolve(275f, 100f, 100f, 30f, v, snap = true, grid = true, gridOnly = false) }
         val snapNanos = measure(10_000) { h.resolve(275f, 100f, 100f, 30f, v, snap = true, grid = true, gridOnly = false) }

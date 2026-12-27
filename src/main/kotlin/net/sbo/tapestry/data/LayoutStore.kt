@@ -1,92 +1,23 @@
 package net.sbo.tapestry.data
 
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.client.Minecraft
-import net.sbo.tapestry.api.EditorSettings
-import net.sbo.tapestry.api.HudLayout
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
+import java.time.Instant
 import java.util.concurrent.Executors
-
-internal data class SavedProfile(val editor: EditorSettings, val elements: Map<String, HudLayout>) {
-    companion object {
-        /** A profile with the default HUD. It keeps only how the editor itself is set up in [editor]. */
-        fun blank(editor: EditorSettings) = SavedProfile(
-            EditorSettings(
-                grid = editor.grid, snap = editor.snap, link = editor.link, blur = editor.blur, sbo = editor.sbo, vanilla = editor.vanilla,
-                showInactive = editor.showInactive, drawInactive = editor.drawInactive, simple = editor.simple, context = editor.context,
-                panelX = editor.panelX, panelY = editor.panelY, panelWidth = editor.panelWidth, panelHeight = editor.panelHeight
-            ),
-            emptyMap()
-        )
-    }
-}
-
-/** The current profile stays in the original fields so existing accounts need no conversion. */
-internal data class AccountLayout(
-    val editor: EditorSettings,
-    val elements: Map<String, HudLayout>,
-    val profiles: ProfileIndex? = null
-) {
-    val index get() = profiles ?: ProfileIndex()
-
-    fun switch(name: String, create: Boolean = false, automatic: Boolean = false): AccountLayout {
-        val state = index
-        if (name == state.current) return this
-        require(ProfileIndex.valid(name))
-        val current = SavedProfile(editor, elements)
-        val target = if (create) {
-            require(name !in state.others)
-            current
-        } else state.others.getValue(name)
-        val next = state.copy(
-            current = name,
-            fallback = if (automatic) state.fallback else name,
-            others = state.others - name + (state.current to current)
-        )
-        return AccountLayout(target.editor, target.elements, next)
-    }
-}
-
-internal data class ProfileIndex(
-    val current: String = "Default",
-    val fallback: String = "Default",
-    val others: Map<String, SavedProfile> = emptyMap(),
-    val islands: Map<String, String> = emptyMap()
-) {
-    /** Every profile name, sorted for lists. */
-    val names get() = (others.keys + current).sortedBy { it.lowercase() }
-
-    /** The first unused name of the form `Profile 2`. */
-    fun freeName() = generateSequence(others.size + 2) { it + 1 }.map { "Profile $it" }.first { it != current && it !in others }
-
-    /** Renames [name] everywhere, also in the island bindings. */
-    fun rename(name: String, to: String): ProfileIndex {
-        require(valid(to) && to != current && to !in others)
-        fun next(value: String) = if (value == name) to else value
-        return ProfileIndex(next(current), next(fallback), others.mapKeys { next(it.key) }, islands.mapValues { next(it.value) })
-    }
-
-    /** Removes [name], which must not be the active profile. Islands bound to it follow the active choice again. */
-    fun remove(name: String): ProfileIndex {
-        require(name in others)
-        return copy(fallback = if (fallback == name) current else fallback, others = others - name, islands = islands.filterValues { it != name })
-    }
-
-    companion object {
-        fun valid(name: String) = name.length in 1..32 && name == name.trim() && name.none { it.isISOControl() }
-    }
-}
+import net.minecraft.client.Minecraft
+import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.io.TapestryFiles
+import net.sbo.tapestry.io.logger
 
 /**
- * One serial worker orders saves across account switches. No file or JSON work runs in render.
- * Every write goes through a temp file and an atomic move. A file that cannot be read is never written over.
- * After every good read the file is kept as `layout.json.bak`. [restore] puts it back and keeps the broken file next to it.
+ * Reads and writes `config/tapestry/layout.json`, which holds one [AccountLayout] per account. One worker thread keeps all saves in order,
+ * also across account switches.
+ * A file that cannot be read is never written over. After every good read the file is kept as `layout.json.bak`, see [restore].
  */
 internal object LayoutStore {
     private const val VERSION = 1
@@ -95,26 +26,24 @@ internal object LayoutStore {
     private const val TITLE_SECTION = "section.TITLE"
     private val worker = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("Tapestry IO").factory())
     private val gson = GsonBuilder().setPrettyPrinting().create()
-    private val file = FabricLoader.getInstance().configDir.resolve("tapestry/layout.json")
+    private val file = TapestryFiles.config("layout.json")
     private val backup = file.resolveSibling("layout.json.bak")
+    val folder: Path get() = file.parent
 
-    /** The folder of the layout file, for the Open folder button. */
-    val folder: java.nio.file.Path get() = file.parent
-    private val logger = System.getLogger("Tapestry")
+    /** The UUID of the player without dashes. All files of an account go by it. */
+    fun accountOf(mc: Minecraft) = mc.user.profileId.toString().replace("-", "")
 
     fun close() = worker.close()
 
-    private fun accounts(): JsonObject {
-        if (Files.notExists(file)) return JsonObject()
-        val root = JsonParser.parseString(Files.readString(file)).asJsonObject
+    private fun accounts(): JsonObject = if (Files.notExists(file)) JsonObject() else accountsOf(file)
+
+    private fun accountsOf(source: Path): JsonObject {
+        val root = JsonParser.parseString(Files.readString(source)).asJsonObject
         require(root.get("version").asInt == VERSION) { "Unsupported Tapestry layout version" }
         return requireNotNull(root.getAsJsonObject("accounts"))
     }
 
-    /**
-     * The scoreboard Title part became the title section. Its values move there unless the section sets its own.
-     * The next save writes the result.
-     */
+    /** The scoreboard Title part became the title section. Its values move there unless the section sets its own. The next save writes the result. */
     private fun upgrade(layout: AccountLayout): AccountLayout {
         val styles = layout.editor.styles
         val board = styles[BOARD] ?: return layout
@@ -123,44 +52,49 @@ internal object LayoutStore {
         return layout.copy(editor = layout.editor.copy(styles = styles + (BOARD to next)))
     }
 
-    private fun validate(layout: HudLayout) {
-        requireNotNull(layout.anchor)
-        require(layout.offsetX.isFinite() && layout.offsetY.isFinite())
-        require(layout.scale in 0.5f..5f && layout.opacity in 0f..1f)
-        layout.overrides.values.forEach(::validate)
+    /** Tapestry never writes null. A file edited by hand can hold one, and every list or map read from it would fail much later. */
+    private fun checkFilled(node: JsonElement) {
+        require(!node.isJsonNull) { "The layout holds an empty value" }
+        if (node.isJsonObject) for ((_, child) in node.asJsonObject.entrySet()) checkFilled(child)
+        else if (node.isJsonArray) node.asJsonArray.forEach(::checkFilled)
     }
 
-    /** [failed] runs on the client thread when the file cannot be read. Nothing is written then. */
+    /**
+     * Reads the layout of one account on the worker. Both callbacks run on the client thread.
+     * @param account See [accountOf].
+     * @param ready Gets null when the account has no layout yet.
+     */
     fun load(account: String, failed: () -> Unit, ready: (AccountLayout?) -> Unit) {
-        if (worker.isShutdown) return
-        worker.execute {
+        run {
             try {
                 val entry = accounts().get(account)
+                if (entry != null) checkFilled(entry)
                 val saved = if (entry == null) null else upgrade(requireNotNull(gson.fromJson(entry, AccountLayout::class.java)))
                 if (saved != null) {
-                    requireNotNull(saved.editor.context)
-                    saved.elements.values.forEach(::validate)
+                    check(saved.editor, saved.elements)
                     val state = saved.index
                     val names = state.others.keys + state.current
                     require(state.current !in state.others && names.all(ProfileIndex::valid))
                     require(state.fallback in names && state.islands.values.all { it in names })
-                    for (profile in state.others.values) {
-                        requireNotNull(profile.editor.context)
-                        profile.elements.values.forEach(::validate)
-                    }
+                    for (profile in state.others.values) check(profile.editor, profile.elements)
                 }
                 keepBackup()
                 Minecraft.getInstance().execute { ready(saved) }
             } catch (error: Exception) {
-                logger.log(System.Logger.Level.ERROR, "Cannot read Tapestry layout. Keeping SBO positions.", error)
+                logger.error("Cannot read Tapestry layout. Keeping SBO positions.", error)
                 Minecraft.getInstance().execute { failed() }
             }
         }
     }
 
+    private fun check(editor: EditorSettings, elements: Map<String, HudLayout>) {
+        requireNotNull(editor.context)
+        elements.values.forEach(HudLayout::check)
+    }
+
+    /** Writes the layout of one account on the worker and keeps the other accounts. The [snapshot] must not change after the call. */
     fun save(account: String, snapshot: AccountLayout) {
-        if (worker.isShutdown) return
-        worker.execute {
+        run {
             try {
                 val accounts = accounts()
                 accounts.add(account, gson.toJsonTree(snapshot))
@@ -169,84 +103,59 @@ internal object LayoutStore {
                 root.add("accounts", accounts)
                 replace(file, root)
             } catch (error: Exception) {
-                logger.log(System.Logger.Level.ERROR, "Cannot save Tapestry layout", error)
+                logger.error("Cannot save Tapestry layout", error)
             }
         }
     }
 
-    /** Writes a small JSON file on the same worker so it never races a layout save. */
+    /** Runs other file work of Tapestry after everything queued before it. The task handles its own errors and must not touch the game. */
+    fun run(task: () -> Unit) {
+        if (!worker.isShutdown) worker.execute(task)
+    }
+
+    /** Writes a small JSON file on the same worker so it never races a layout save. The [json] must not change after the call. */
     fun write(target: Path, json: JsonObject) {
-        if (worker.isShutdown) return
-        worker.execute {
+        run {
             try {
                 replace(target, json)
             } catch (error: Exception) {
-                logger.log(System.Logger.Level.ERROR, "Cannot save " + target.fileName, error)
+                logger.error("Cannot save " + target.fileName, error)
             }
         }
     }
 
-    /** The file was read fine, so it becomes the backup. An equal backup is left alone. A failure only logs. */
+    /** Runs after a good read. An equal backup is left alone. */
     private fun keepBackup() {
         try {
             if (Files.notExists(file)) return
             if (Files.exists(backup) && Files.mismatch(file, backup) == -1L) return
-            copy(file, backup)
+            TapestryFiles.copy(file, backup)
         } catch (error: Exception) {
-            logger.log(System.Logger.Level.WARNING, "Cannot keep a backup of the Tapestry layout", error)
+            logger.warn("Cannot keep a backup of the Tapestry layout", error)
         }
     }
 
     fun hasBackup() = Files.isRegularFile(backup)
 
     /**
-     * Puts the backup back in place of a broken layout. The backup has to parse first.
-     * The broken file is kept as `layout.json.broken-<time>` and never replaced. [done] runs on the client thread.
+     * Puts the backup back in place of a broken layout. The backup has to parse first. The broken file is kept as `layout.json.broken-<time>`.
+     * @param done Runs on the client thread. True means the backup is in place.
      */
     fun restore(done: (Boolean) -> Unit) {
-        if (worker.isShutdown) return
-        worker.execute {
+        run {
             val restored = try {
-                val root = JsonParser.parseString(Files.readString(backup)).asJsonObject
-                require(root.get("version").asInt == VERSION) { "Unsupported Tapestry layout version" }
-                requireNotNull(root.getAsJsonObject("accounts"))
-                if (Files.exists(file)) Files.copy(file, file.resolveSibling("layout.json.broken-" + System.currentTimeMillis()))
-                copy(backup, file)
+                accountsOf(backup)
+                if (Files.exists(file)) Files.copy(file, file.resolveSibling("layout.json.broken-" + Instant.now().toEpochMilli()))
+                TapestryFiles.copy(backup, file)
                 true
             } catch (error: Exception) {
-                logger.log(System.Logger.Level.ERROR, "Cannot restore the Tapestry layout backup", error)
+                logger.error("Cannot restore the Tapestry layout backup", error)
                 false
             }
             Minecraft.getInstance().execute { done(restored) }
         }
     }
 
-    private fun move(temp: Path, target: Path) {
-        try {
-            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING)
-        }
-    }
-
-    private fun copy(from: Path, to: Path) {
-        val temp = Files.createTempFile(to.parent, "tapestry-", ".tmp")
-        try {
-            Files.copy(from, temp, StandardCopyOption.REPLACE_EXISTING)
-            move(temp, to)
-        } finally {
-            Files.deleteIfExists(temp)
-        }
-    }
-
-    private fun replace(target: Path, json: JsonObject) {
-        Files.createDirectories(target.parent)
-        val temp = Files.createTempFile(target.parent, "tapestry-", ".tmp")
-        try {
-            Files.writeString(temp, gson.toJson(json))
-            move(temp, target)
-        } finally {
-            Files.deleteIfExists(temp)
-        }
-    }
+    /** A broken character becomes a question mark and never stops a save. */
+    private fun replace(target: Path, json: JsonObject) = TapestryFiles.replace(target) { Files.write(it, gson.toJson(json).toByteArray()) }
 }

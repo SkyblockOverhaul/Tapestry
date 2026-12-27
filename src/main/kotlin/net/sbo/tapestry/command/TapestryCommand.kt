@@ -6,10 +6,11 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.Tapestry
-import net.sbo.tapestry.editor.BrokenScreen
-import net.sbo.tapestry.editor.EnableScreen
 
-/** Opens the editor. While Tapestry is off it opens a window that turns it on. */
+/**
+ * `/tapestry` opens the editor, or a window that turns Tapestry on while it is off.
+ * `/tapestry profile use <name>` switches to a profile and `/tapestry profile new <name>` creates one.
+ */
 internal object TapestryCommand {
     fun register() {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
@@ -24,15 +25,7 @@ internal object TapestryCommand {
                 }))
             }
             dispatcher.register(ClientCommands.literal("tapestry").then(profile).executes {
-                val mc = Minecraft.getInstance()
-                mc.schedule {
-                    when {
-                        Tapestry.enabled && Tapestry.editor != null -> Tapestry.openEditor()
-                        Tapestry.wanted && Tapestry.broken -> mc.gui.setScreen(BrokenScreen())
-                        Tapestry.wanted -> mc.gui.hud.chat.addClientSystemMessage(Component.literal("Tapestry is still loading."))
-                        else -> mc.gui.setScreen(EnableScreen())
-                    }
-                }
+                Minecraft.getInstance().schedule(Tapestry::show)
                 1
             })
         }
