@@ -2,8 +2,11 @@ package net.sbo.tapestry.skyblock.statbars
 
 import net.minecraft.network.chat.Component
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ActionStatsTest {
@@ -27,5 +30,40 @@ class ActionStatsTest {
         assertEquals(800f, stats.readings[Stat.MANA.ordinal]?.current)
         assertEquals(200f, stats.readings[Stat.OVERFLOW.ordinal]?.current)
         assertEquals(120f, stats.readings[Stat.VITALITY.ordinal]?.current)
+    }
+
+    @Test
+    fun cutsWithoutKeepingElements() {
+        val left = Component.literal("1,150/1,200❤   Mithril Powder")
+        assertEquals("Mithril Powder", ActionStats(SessionPeaks(), cuts = true).parse(left)?.string)
+        assertSame(left, ActionStats(SessionPeaks()).parse(left))
+    }
+
+    @Test
+    fun knowsWhenAMessageHasNoStats() {
+        val stats = ActionStats(SessionPeaks())
+        stats.parse(Component.literal("1,150/1,200❤"))
+        assertTrue(stats.hit)
+        stats.parse(Component.literal("Mithril Powder"))
+        assertFalse(stats.hit)
+    }
+
+    @Test
+    fun defenseIsNeverABar() {
+        val formats = Stat.entries.associate { it.name to "BOTH" }
+        assertEquals(StatMode.TEXT, StatMode.of(Stat.DEFENSE, formats))
+        for (stat in Stat.entries - Stat.DEFENSE) assertEquals(StatMode.BOTH, StatMode.of(stat, formats))
+    }
+
+    @Test
+    fun alarmWaitsAndTellsOnce() {
+        val alarm = StatAlarm()
+        assertFalse(alarm.due(1000, null))
+        assertFalse(alarm.due(1000 + StatAlarm.PATIENCE, 900 + StatAlarm.PATIENCE))
+        alarm.reset()
+        assertFalse(alarm.due(5000, null))
+        assertFalse(alarm.due(4999 + StatAlarm.PATIENCE, null))
+        assertTrue(alarm.due(5000 + StatAlarm.PATIENCE, null))
+        assertFalse(alarm.due(9000 + StatAlarm.PATIENCE, null))
     }
 }

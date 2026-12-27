@@ -60,6 +60,14 @@ class TabContentTest {
     }
 
     @Test
+    fun countLineOfTheServerIsNoPlayer() {
+        val lobby = TabContent.parse(listOf("Players (60)", "[1] Aa", "[2] Bb", "and 58 other players...").map(::line)).people.single()
+        assertEquals(listOf("Aa", "Bb"), lobby.members.map { TabContent.playerName(it.single()) })
+        assertEquals(60, lobby.total)
+        assertEquals(24, TabContent.parse(listOf("Players (2)", "[1] Aa", "and 23 other players...").map(::line)).people.single().total)
+    }
+
+    @Test
     fun detailsStayWithTheirPlayer() {
         val party = TabContent.parse(listOf("Party (2)", "[300] Alpha (Mage L)", " Ultimate: Ready", " Revive Stones: 1", "[468] Me (Tank L)", " Ultimate: 10s").map(::line)).people.single()
         assertEquals(listOf(3, 2), party.members.map { it.size })

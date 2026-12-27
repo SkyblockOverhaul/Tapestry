@@ -194,13 +194,30 @@ object SkyBlockHud {
         TabWidgets.dirty = true
     }
 
-    /** Called by the mixin for every action bar message. Null means the action bar was emptied. */
+    /** Called by the mixin for every action bar message of the server, before another mod can change or remove it. */
     @JvmStatic
-    fun receive(message: Component?) {
+    fun receive(message: Component) {
         if (!Tapestry.enabled || !VanillaHud.inSkyBlock()) return
         inSession = true
         if (!statHud.on) return statHud.observe(message)
-        if (message == null) return statHud.clear()
+        followLevel()
+        val mc = Minecraft.getInstance()
+        statHud.receive(message, mc.gui.hud.guiTicks, mc.gui.screen() is HudEditorScreen)
+    }
+
+    /** Called by the mixin for every text that reaches the action bar. Null means the action bar was emptied. */
+    @JvmStatic
+    fun show(message: Component?) {
+        if (!Tapestry.enabled || !VanillaHud.inSkyBlock()) return
+        inSession = true
+        if (!statHud.on) return statHud.observe(message)
+        if (message != null) followLevel()
+        val mc = Minecraft.getInstance()
+        statHud.show(message, mc.gui.hud.guiTicks, mc.gui.screen() is HudEditorScreen)
+    }
+
+    /** The first message of a new level can come before its first tick. */
+    private fun followLevel() {
         val mc = Minecraft.getInstance()
         if (level !== mc.level) {
             val fresh = level == null
@@ -209,7 +226,6 @@ object SkyBlockHud {
             if (fresh) statHud.clear()
             level = mc.level
         }
-        statHud.receive(message, mc.gui.hud.guiTicks, mc.gui.screen() is HudEditorScreen)
     }
 
     /** What the action bar still draws once the stats have their own elements. Runs per frame and only compares objects. */

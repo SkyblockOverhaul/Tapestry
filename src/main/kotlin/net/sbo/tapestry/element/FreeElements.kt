@@ -7,6 +7,8 @@ import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.style.Looks
 
 /**
  * One kind of element the user can add as often as wanted, like a frame or a text. Its ids live in the settings, positions and styles are
@@ -31,6 +33,8 @@ internal abstract class FreeElements(
 
     protected abstract fun build(element: WeaveUIElement)
 
+    fun defaultName(target: EditorTarget) = "$name ${target.editorId.removePrefix(prefix)}"
+
     fun owns(target: EditorTarget): Boolean = target is WeaveUIElement && target.id.startsWith(prefix)
 
     fun nextId(settings: EditorSettings): String {
@@ -51,7 +55,9 @@ internal abstract class FreeElements(
             ids = next
         }
         for (element in elements) {
-            if (element.look.update(settings.styles[element.id].orEmpty()) || !element.present) build(element)
+            if (!element.look.update(settings.styles[element.id].orEmpty()) && element.present) continue
+            element.alias = element.look.value(Looks.FRAME, StyleProp.ELEMENT_NAME)?.trim()?.take(MAX_NAME)?.ifEmpty { null }
+            build(element)
         }
     }
 
@@ -78,8 +84,9 @@ internal abstract class FreeElements(
         ids = emptyList()
     }
 
-    private companion object {
-        const val STAGGER = 8
-        const val STEP = 10f
+    companion object {
+        const val MAX_NAME = 40
+        private const val STAGGER = 8
+        private const val STEP = 10f
     }
 }

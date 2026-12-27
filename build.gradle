@@ -77,6 +77,8 @@ loom {
     mods {
         create("tapestry") { sourceSet(sourceSets.main) }
     }
+
+    uncompressNestedJars = true
 }
 
 java {
@@ -174,6 +176,17 @@ repositories {
 
         filter {
             includeGroup("net.sbo")
+        }
+    }
+
+    exclusiveContent {
+        forRepository {
+            maven { url = uri("https://maven.terraformersmc.com/releases") }
+            maven { url = uri("https://maven.operationpotato.com/mirror") }
+        }
+
+        filter {
+            includeModule("com.terraformersmc", "modmenu")
         }
     }
 
@@ -297,6 +310,7 @@ tasks.named("processResources", ProcessResources) {
             fabric_api_constraint: versionedProperty("fabricapi.version.constraint", "fabricapi.version"),
             fabric_language_kotlin_constraint: project.property("fabriclanguagekotlin.constraint"),
             java_version_major: Integer.parseInt(versionedProperty("java.version")),
+            modmenu_version: versionedProperty("modmenu.version"),
             weaveui_version: weaveUiVersion
     ])
 
@@ -317,6 +331,8 @@ dependencies {
 
     implementation("net.fabricmc.fabric-api:fabric-api:${versionedProperty('fabricapi.version')}")
     implementation("net.fabricmc:fabric-language-kotlin:${project.property('fabriclanguagekotlin.version')}")
+
+    implementation("com.terraformersmc:modmenu:${versionedProperty('modmenu.version')}")
 
     // WeaveUI (see settings.gradle for building it from a local checkout).
     def weaveUiProject = mcProject == "26.4.1-fabric" ? "26.4-fabric" : mcProject

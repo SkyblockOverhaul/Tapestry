@@ -158,6 +158,9 @@ enum class StyleProp(
 
     GOLDEN("golden", "Golden above max", StyleKind.TOGGLE),
 
+    GOLDEN_PLACE("goldenPlace", "Golden place", StyleKind.CHOICE, choices = listOf("below" to "Below", "above" to "Above", "over" to "Over"),
+        requires = "golden", requiresValue = "true", hideOff = true),
+
     PULSE("pulse", "Low health pulse", StyleKind.TOGGLE),
 
     FLASH("flash", "Damage flash", StyleKind.TOGGLE),
@@ -214,15 +217,18 @@ enum class StyleProp(
     /** Replaces the title or the footer of the scoreboard. In the custom section it adds own lines, split by `|`. */
     CUSTOM_TEXT("customText", "Text", StyleKind.TEXT),
 
+    /** What the editor calls a free element. It does not show in the game. */
+    ELEMENT_NAME("elementName", "Name", StyleKind.TEXT),
+
     COMPACT("compact", "Compact", StyleKind.TOGGLE),
     CLOCK_24("clock24", "24-hour clock", StyleKind.TOGGLE),
 
     /** Writes the date like the server, as day/month/year or as year-month-day. */
     DATE_ORDER("dateOrder", "Date", StyleKind.CHOICE, choices = listOf("server" to "Auto", "day" to "DMY", "year" to "YMD")),
 
-    BOX_WIDTH("boxWidth", "Width", StyleKind.LENGTH, 1, 1000),
+    BOX_WIDTH("boxWidth", "Width", StyleKind.LENGTH, 1, 8192),
 
-    BOX_HEIGHT("boxHeight", "Height", StyleKind.LENGTH, 1, 600),
+    BOX_HEIGHT("boxHeight", "Height", StyleKind.LENGTH, 1, 8192),
 
     /** How many lines fit in one column of the custom tab list. Everything up to [SELF_TOP] is for that list, which draws it itself. */
     TAB_ROWS("tabRows", "Max rows", StyleKind.LENGTH, 8, 60),
@@ -247,7 +253,8 @@ enum class StyleProp(
 
     TAB_PER_ROW("tabPerRow", "Per row", StyleKind.LENGTH, 1, 12, requires = "direction", requiresValue = "horizontal", hideOff = true),
 
-    TAB_LIMIT("tabLimit", "Max players", StyleKind.LENGTH, 1, 80),
+    /** Hypixel names 38 players at most, so more would change nothing. */
+    TAB_LIMIT("tabLimit", "Max players", StyleKind.LENGTH, 1, 38),
 
     SELF_TOP("selfTop", "You on top", StyleKind.TOGGLE),
 

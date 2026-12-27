@@ -72,7 +72,7 @@ private fun NodeBuilder.selection(panel: EditorPanel, enabled: Boolean) {
 private fun NodeBuilder.footer(panel: EditorPanel, enabled: Boolean) {
     val screen = panel.screen
     val prefs = screen.settings
-    div(className = "strip") {
+    div(id = "panel-switches", className = "strip") {
         stripButton("G Grid", prefs.grid, "Shows a grid and moves elements along it (G)") { screen.configure(prefs.copy(grid = !prefs.grid)) }
         stripButton("S Snap", prefs.snap, "Elements stick to the edges of others and to the middle of the screen (S)") {
             screen.configure(prefs.copy(snap = !prefs.snap))

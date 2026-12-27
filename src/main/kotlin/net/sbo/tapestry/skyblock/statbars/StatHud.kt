@@ -1,5 +1,6 @@
 package net.sbo.tapestry.skyblock.statbars
 
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
@@ -12,6 +13,7 @@ import net.sbo.tapestry.api.style.ElementStyle
  */
 internal class StatHud {
     private val peaks = SessionPeaks()
+    private val alarm = StatAlarm()
     private var bars: StatBars? = null
     private var observing: ActionStats? = null
     private var lastObserved: Component? = null
@@ -40,6 +42,7 @@ internal class StatHud {
             save()
             for (element in elements) Tapestry.unregister(element)
             existing.clear()
+            alarm.reset()
             bars = null
         } else if (settings.statBars && existing == null) {
             observing = null
@@ -64,8 +67,16 @@ internal class StatHud {
         refresh(tick, preview)
     }
 
+    fun show(message: Component?, tick: Int, preview: Boolean) {
+        bars?.show(message, tick)
+        refresh(tick, preview)
+    }
+
+    /** Runs once per tick and after a message. */
     fun refresh(tick: Int, preview: Boolean) {
-        bars?.refresh(tick, preview, formats, nameless, styles)
+        val active = bars ?: return
+        if (alarm.due(tick, active.foundAt)) Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.literal(StatAlarm.TEXT))
+        active.refresh(tick, preview, formats, nameless, styles)
     }
 
     fun filter(original: Component?): Component? {
@@ -74,6 +85,7 @@ internal class StatHud {
     }
 
     fun clear() {
+        alarm.reset()
         bars?.clear()
     }
 

@@ -73,8 +73,8 @@ internal class StyleEdits(private val screen: HudEditorScreen, private val panel
         source.editorId != target.editorId && screen.active(source) && screen.active(target) && StyleCopy.possible(source.styleParts, target.styleParts)
 
     /**
-     * Copies the look as one undo step. Between two stats it also copies what they show. Hearts become a bar outside of Health. With
-     * [colors] it also copies the text and bar colors that tell elements apart.
+     * Copies the look as one undo step. Between two stats with a bar it also copies what they show. Hearts become a bar outside of
+     * Health. With [colors] it also copies the text and bar colors that tell elements apart.
      */
     fun copyStyle(source: EditorTarget, target: EditorTarget, colors: Boolean) {
         if (!copyable(source, target)) return
@@ -85,7 +85,7 @@ internal class StyleEdits(private val screen: HudEditorScreen, private val panel
         val from = SkyBlockHud.statFor(source)
         val to = SkyBlockHud.statFor(target)
         if (from != null && to != null) {
-            val mode = StatMode.from(settings.statFormats[from.name])
+            val mode = StatMode.of(if (from.hasBar) from else to, settings.statFormats)
             val shown = if (mode.hearts && to != Stat.HEALTH) StatMode.of(mode.value, bar = true, hearts = false) else mode
             val names = settings.hiddenStatNames
             next = next.copy(

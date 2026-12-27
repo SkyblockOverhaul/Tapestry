@@ -6,6 +6,7 @@
   "description": "${mod_description}",
   "authors": ["Saotzuri"],
   "contact": {
+    "homepage": "https://modrinth.com/mod/tapestry-skyblockoverhaul",
     "sources": "https://github.com/SkyblockOverhaul/Tapestry",
     "issues": "https://github.com/SkyblockOverhaul/Tapestry/issues"
   },
@@ -15,6 +16,9 @@
   "entrypoints": {
     "client": [
       { "adapter": "kotlin", "value": "net.sbo.tapestry.TapestryMod" }
+    ],
+    "modmenu": [
+      { "adapter": "kotlin", "value": "net.sbo.tapestry.compat.ModMenuCompat" }
     ]
   },
   "mixins": [
@@ -27,5 +31,16 @@
     "fabric-api": ">=${fabric_api_constraint}",
     "fabric-language-kotlin": ">=${fabric_language_kotlin_constraint}",
     "weaveui": ">=${weaveui_version}"
+  },
+  "suggests": {
+    "modmenu": ">=${modmenu_version}"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/QvM6b9jsJD",
+        "modmenu.modrinth": "https://modrinth.com/mod/tapestry-skyblockoverhaul"
+      }
+    }
   }
 }

@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 abstract class ActionBarMixin {
     @Inject(method = "setOverlayMessage", at = @At("TAIL"))
-    private void tapestry$receive(Component message, boolean animate, CallbackInfo ci) {
-        SkyBlockHud.receive(message);
+    private void tapestry$show(Component message, boolean animate, CallbackInfo ci) {
+        SkyBlockHud.show(message);
     }
 
     @ModifyExpressionValue(

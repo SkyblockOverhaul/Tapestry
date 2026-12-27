@@ -13,13 +13,13 @@ private const val FRAME_HEIGHT = 40
  * move together with a frame through a group, so frames need no own parent link.
  */
 internal object CustomFrames : FreeElements("tapestry:frame-", "Frame", FRAME_WIDTH, FRAME_HEIGHT, listOf(
-    Looks.frame(StyleProp.BOX_WIDTH to FRAME_WIDTH.toString(), StyleProp.BOX_HEIGHT to FRAME_HEIGHT.toString())
+    Looks.frame(StyleProp.ELEMENT_NAME to "", StyleProp.BOX_WIDTH to FRAME_WIDTH.toString(), StyleProp.BOX_HEIGHT to FRAME_HEIGHT.toString())
 )) {
     override fun ids(settings: EditorSettings) = settings.frames
     override fun with(settings: EditorSettings, ids: List<String>) = settings.copy(frames = ids)
 
     override fun build(element: WeaveUIElement) {
         val css = element.look.css(Looks.FRAME)
-        element.update { div(style = "width: ${FRAME_WIDTH}px; height: ${FRAME_HEIGHT}px; $css", key = element.look.revision) }
+        element.update { div(className = "free-frame", style = "width: ${FRAME_WIDTH}px; height: ${FRAME_HEIGHT}px; $css", key = element.look.revision) }
     }
 }

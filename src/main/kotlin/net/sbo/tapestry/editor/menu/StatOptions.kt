@@ -14,13 +14,14 @@ import net.sbo.weaveui.core.dsl.span
 
 /**
  * Value and the graphic are independent switches, but the last active one stays on. Health offers Hearts as a second graphic, which
- * replaces the bar. [stat] is null for an element that is none of the five stats.
+ * replaces the bar. Defense is only a number. [stat] is null for an element that is none of the five stats.
  */
 internal fun NodeBuilder.formats(screen: HudEditorScreen, target: WeaveUIElement, stat: Stat?) {
     val prefs = screen.settings
     if (SkyBlockHud.reading(target) == null) return
     val key = stat?.name ?: target.id
-    val current = StatMode.from(prefs.statFormats[key])
+    val current = if (stat != null) StatMode.of(stat, prefs.statFormats) else StatMode.from(prefs.statFormats[key])
+    val switches = stat == null || stat.hasBar
     val value = current.value
     val hearts = current.hearts && stat == Stat.HEALTH
     val bar = current != StatMode.TEXT && !hearts
@@ -32,10 +33,10 @@ internal fun NodeBuilder.formats(screen: HudEditorScreen, target: WeaveUIElement
     div(className = "menu-section") {
         span(className = "menu-label") { +"Show" }
         div(className = "menu-chips") {
-            chip("Value", value, if (value && !graphic) "Turn on Bar first" else "Numeric value", value && !graphic) {
+            if (switches) chip("Value", value, if (value && !graphic) "Turn on Bar first" else "Numeric value", value && !graphic) {
                 format(StatMode.of(!value, bar, hearts))
             }
-            chip("Bar", bar, if (bar && !value) "Turn on Value first" else "Fill bar", bar && !value) { format(StatMode.of(value, !bar, false)) }
+            if (switches) chip("Bar", bar, if (bar && !value) "Turn on Value first" else "Fill bar", bar && !value) { format(StatMode.of(value, !bar, false)) }
             if (stat == Stat.HEALTH) chip("Hearts", hearts, if (hearts && !value) "Turn on Value first" else "Hearts like vanilla", hearts && !value) {
                 format(StatMode.of(value, false, !hearts))
             }

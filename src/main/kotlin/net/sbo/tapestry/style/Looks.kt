@@ -35,11 +35,12 @@ internal object Looks {
     const val FOREIGN_PADDING = 3
 
     val stat = statParts(null)
+    val number = stat.filter { it.key != BAR }
     val mana = statParts(StyleProp.OVERFLOW_FILL to OVERFLOW_COLOR)
 
     val health = statParts(StyleProp.ABSORB_FILL to ABSORB_COLOR) + StylePart(HEARTS, "Hearts", linkedMapOf(
         StyleProp.HEART_STYLE to "vector", StyleProp.HEART_COUNT to "10", StyleProp.HEART_ROW to "10", StyleProp.HEART_SIZE to "9",
-        StyleProp.HEART_GAP to "0", StyleProp.GOLDEN to "true", StyleProp.PULSE to "true", StyleProp.FLASH to "true"
+        StyleProp.HEART_GAP to "0", StyleProp.GOLDEN to "true", StyleProp.GOLDEN_PLACE to "below", StyleProp.PULSE to "true", StyleProp.FLASH to "true"
     ))
 
     val extra = listOf(
@@ -52,7 +53,7 @@ internal object Looks {
             StyleProp.CUSTOM_TEXT to "", StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false",
             StyleProp.ALIGN to "left"
         )),
-        extra.first()
+        frame(StyleProp.ELEMENT_NAME to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3")
     )
 
     private val slots = StylePart(SLOTS, "Slots", linkedMapOf(

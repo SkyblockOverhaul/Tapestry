@@ -21,6 +21,7 @@
     "ScreenRectangleMixin",
     "ServerStatsMixin",
     "SidebarMixin",
+    "StatPacketMixin",
     "TabOverlayAccessor"
   ],
   "injectors": {

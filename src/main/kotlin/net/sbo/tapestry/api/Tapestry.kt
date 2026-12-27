@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.HudEditorScreen
@@ -20,6 +21,7 @@ import net.sbo.tapestry.data.StandaloneSwitch
 import net.sbo.tapestry.data.fitted
 import net.sbo.tapestry.editor.screens.BrokenScreen
 import net.sbo.tapestry.editor.screens.EnableScreen
+import net.sbo.tapestry.editor.screens.NoticeScreen
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.tapestry.mods.ModHud
@@ -48,6 +50,7 @@ import org.joml.Matrix3x2fc
  * Everything here belongs to the client thread. Mods that only want to show elements use a [net.sbo.tapestry.api.plugin.TapestryPlugin].
  */
 object Tapestry {
+    private const val LOADING = "Tapestry is still loading."
     private var installed = false
 
     internal var host: TapestryHost? = null
@@ -279,19 +282,29 @@ object Tapestry {
     }
 
     internal fun show() {
-        val mc = Minecraft.getInstance()
-        when {
-            enabled && editor != null -> openEditor()
-            wanted && broken -> mc.gui.setScreen(BrokenScreen())
-            wanted -> mc.gui.hud.chat.addClientSystemMessage(Component.literal("Tapestry is still loading."))
-            else -> mc.gui.setScreen(EnableScreen())
-        }
+        val gui = Minecraft.getInstance().gui
+        val next = screen()
+        if (next == null) gui.hud.chat.addClientSystemMessage(Component.literal(LOADING)) else gui.setScreen(next)
     }
 
+    /** What Mod Menu opens. The editor needs a world, because every account and its layout only load on join. */
+    internal fun menuScreen(parent: Screen?): Screen =
+        if (Minecraft.getInstance().level == null) NoticeScreen("Join a world or server first. Then open the editor here or with /tapestry.", parent)
+        else screen() ?: NoticeScreen(LOADING, parent)
+
+    /** The editor or the window that says why it cannot open. Null while the layout still loads. */
+    private fun screen(): Screen? = when {
+        enabled && editor != null -> createEditor()
+        wanted && broken -> BrokenScreen()
+        wanted -> null
+        else -> EnableScreen()
+    }
+
+    private fun createEditor() = editor?.let { host?.createEditor() ?: HudEditorScreen(it) }
+
     internal fun openEditor(preferences: Boolean = false) {
-        val settings = editor ?: return
         val mc = Minecraft.getInstance()
-        mc.gui.setScreen(host?.createEditor() ?: HudEditorScreen(settings))
+        mc.gui.setScreen(createEditor() ?: return)
         if (preferences) (mc.gui.screen() as? HudEditorScreen)?.openPreferences()
     }
 

@@ -60,6 +60,9 @@ internal class PointerHits(private val screen: HudEditorScreen, private val pane
     fun overPanel(x: Double, y: Double) = !panel.menu.copying &&
         over("#panel", x, y)
 
+    /** The row at the bottom of the panel with grid, snap, link and blur. */
+    fun overSwitches(x: Double, y: Double) = over("#panel-switches", x, y)
+
     /** Content that overflows the menu box still belongs to the menu. */
     fun overMenu(x: Double, y: Double): Boolean {
         val window = panel.menu.node.current ?: return false

@@ -18,6 +18,9 @@ internal class TabContent(val people: List<TabPeople>, val widgets: List<TabWidg
         private val infoHeading = Regex("""(?:(?:Account|Server|Player|Profile)\s+)?Info""", RegexOption.IGNORE_CASE)
         private val outside = Regex("""[^a-z]+""")
 
+        /** Hypixel ends a full lobby with a line like `and 23 other players...` in the place of a name. */
+        private val unlisted = Regex("""and ([\d,]+) (?:other|more) players?\W*""", RegexOption.IGNORE_CASE)
+
         /** Icons may stand around the level, some players have an emblem there. */
         private val level = Regex("""^[^\w\[]*\[(\d{1,4})][^\w\s\[]*\s*""")
 
@@ -35,6 +38,8 @@ internal class TabContent(val people: List<TabPeople>, val widgets: List<TabWidg
         fun level(line: TabLine) = level.find(line.text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
         fun playerName(line: TabLine) = name.find(line.text.replace(brackets, " "))?.value.orEmpty()
+
+        private fun unlistedIn(line: TabLine) = unlisted.matchEntire(line.text)?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull() ?: 0
 
         /** Without a display name the entry shows only the name of its profile. */
         fun isPerson(line: TabLine) = !line.indented && (level(line) > 0 || line.profile?.name == line.text)
@@ -84,6 +89,7 @@ internal class TabContent(val people: List<TabPeople>, val widgets: List<TabWidg
                         group = null
                         current = null
                     }
+                    group != null && unlisted.matches(line.text) -> group.unlisted = unlistedIn(line)
                     group != null && (!column || isPerson(line)) -> group.lines += line
                     isPerson(line) -> people.getOrPut(PLAYERS) { TabPeople(TabLine(listOf(TextPart("Players")))) }.lines += line
                     else -> {

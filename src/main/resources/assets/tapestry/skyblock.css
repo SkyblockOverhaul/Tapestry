@@ -31,6 +31,7 @@
 .sidebar .footer, .sidebar .pet, .sidebar .purse { color: #ffc966; }
 .sidebar .profile, .sidebar .gems, .sidebar .bits_available, .sidebar .powder, .sidebar .bits, .sidebar .area { color: #78d6ed; }
 .sidebar .date { color: #a7abb2; }
+.free-frame { background-color: rgba(14, 14, 16, 0.78); border-radius: 4px; }
 .tab-widget { display: flex; flex-direction: column; gap: 1px; }
 .extra {
     font-variant-numeric: tabular-nums;

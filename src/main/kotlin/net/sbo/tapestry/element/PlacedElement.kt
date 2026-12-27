@@ -16,9 +16,12 @@ import net.sbo.tapestry.skyblock.area.AreaRules
  */
 internal abstract class PlacedElement(
     final override val id: String,
-    final override val label: String,
+    private val title: String,
     private val initial: HudLayout
 ) : EditorTarget, HudSource {
+    /** The name the user gave it, or null. */
+    var alias: String? = null
+    final override val label get() = alias ?: title
     final override val editorId get() = id
     final override val displayName get() = label
     final override val ownsPosition get() = true

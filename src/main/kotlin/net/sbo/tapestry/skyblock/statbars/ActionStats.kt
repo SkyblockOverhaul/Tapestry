@@ -7,8 +7,14 @@ import net.minecraft.util.StringDecomposer
 /**
  * Takes the five stats and the known [Extra] parts out of an action bar message. Everything else keeps its style and stays vanilla.
  * A stat that appeared once stays visible until the session ends, because notices like NOT ENOUGH MANA hide it for a moment.
+ *
+ * @param cuts False returns every message as it is and only reads it.
  */
-internal class ActionStats(private val peaks: SessionPeaks, private val extras: ExtraFields = ExtraFields(null)) {
+internal class ActionStats(
+    private val peaks: SessionPeaks,
+    private val extras: ExtraFields = ExtraFields(null),
+    private val cuts: Boolean = !extras.observing
+) {
     val readings = arrayOfNulls<Reading>(Stat.entries.size)
     private val found = arrayOfNulls<Reading>(Stat.entries.size)
     private val plain = StringBuilder()
@@ -16,11 +22,15 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
     private val tokenMatcher = token.matcher("")
     private var removed = BooleanArray(0)
 
+    /** Whether the last message had anything to read. */
+    var hit = false
+        private set
+
     fun reset() {
         readings.fill(null)
     }
 
-    /** Returns what is left for the vanilla action bar, or null for nothing. While [extras] only observes that is the whole [message]. */
+    /** Returns what is left for the vanilla action bar, or null for nothing. */
     fun parse(message: Component): Component? {
         plain.setLength(0)
         StringDecomposer.iterateFormatted(message, Style.EMPTY) { _, _, code ->
@@ -68,8 +78,8 @@ internal class ActionStats(private val peaks: SessionPeaks, private val extras: 
         extras.begin()
         var known = false
         for (kind in Extra.entries) if (extra(kind)) known = true
-        if (!anyStat && !known) return message
-        return if (extras.observing) message else remainder(message)
+        hit = anyStat || known
+        return if (hit && cuts) remainder(message) else message
     }
 
     /** Looks for one kind of part outside the spans that are already recognized. */

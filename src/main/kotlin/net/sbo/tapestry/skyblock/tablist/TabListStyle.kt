@@ -17,7 +17,9 @@ internal object TabListStyle {
     const val DEFAULT_HEAD = 8
     const val DEFAULT_GAP = 5
     const val DEFAULT_PER_ROW = 4
-    const val DEFAULT_LIMIT = 80
+
+    /** The most names Hypixel sends for a lobby. At this value everyone it names shows. */
+    const val DEFAULT_LIMIT = 38
 
     private val peopleTitles = mapOf(StyleProp.ICON_SIZE to "Head size", StyleProp.COLOR to "Names")
     val people = StylePart(TabContent.PLAYERS, "Players", linkedMapOf(

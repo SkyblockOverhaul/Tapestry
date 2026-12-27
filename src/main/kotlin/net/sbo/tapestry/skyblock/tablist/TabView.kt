@@ -104,7 +104,7 @@ internal class TabView(private val look: ElementLook, private val source: TabSou
         val (self, others) = if (style[StyleProp.SELF_TOP.key] == "false") emptyList<List<TabLine>>() to sorted
         else sorted.partition { TabContent.isSelf(it[0], own) }
         val limit = number(part, StyleProp.TAB_LIMIT, TabListStyle.DEFAULT_LIMIT)
-        val members = (self + others).take(limit)
+        val members = if (limit < TabListStyle.DEFAULT_LIMIT) (self + others).take(limit) else self + others
         val shown = members.flatten()
         val more = group.total - members.size
         val perRow = if (horizontal(part)) number(part, StyleProp.TAB_PER_ROW, TabListStyle.DEFAULT_PER_ROW).coerceAtMost(shown.size.coerceAtLeast(1)) else 0

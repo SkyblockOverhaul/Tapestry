@@ -26,8 +26,9 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
     private fun primary(click: MouseButtonEvent) = screen.isPrimary(click)
 
     /**
-     * An open menu gets the click first, then the panel, then the elements. A click outside of an open menu closes it. A right click
-     * beside every element gives false. An open dropdown of the panel takes every click, so it can close.
+     * An open menu gets the click first, then the panel, then the elements. A click outside of an open menu closes it, except on the switches
+     * for the grid and the like. A right click beside every element gives false. An open dropdown of the panel takes every click, so it can
+     * close.
      */
     fun clicked(click: MouseButtonEvent): Boolean? {
         if (panel.binding != null && !primary(click)) return panel.bound(InputConstants.Type.MOUSE.getOrCreate(click.button()))
@@ -47,6 +48,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
                 panel.relabel()
                 return true
             }
+            if (hits.overSwitches(click.x, click.y)) return null
             val hit = if (Tapestry.enabled && !hits.overPanel(click.x, click.y)) hits.targetAt(click.x, click.y, true) else null
             if (hit == null) panel.options(null) else if (hit !== panel.menu.target) panel.options(hit)
         }

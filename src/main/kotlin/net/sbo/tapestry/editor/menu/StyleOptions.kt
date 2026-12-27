@@ -1,5 +1,6 @@
 package net.sbo.tapestry.editor.menu
 
+import kotlin.math.ceil
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleKind
@@ -100,9 +101,13 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
             }
             row(chosen.key + "/" + prop.key, title, StyleHints.row(chosen, prop), stored != null, enabled, { screen.restyle(target, chosen.key, prop, null, true) }) {
                 if (linkable) link(screen, target, prop, stored == null, shown)
-                val limit = if (prop == StyleProp.RADIUS && StyleProp.HEIGHT in chosen.props) {
-                    ((current(StyleProp.HEIGHT.key)?.toIntOrNull() ?: 0) / 2).coerceIn(1, prop.max)
-                } else if (prop == StyleProp.SIZE && target === VanillaHud.chat) ChatLook.MAX_SIZE else prop.max
+                val limit = when {
+                    prop == StyleProp.RADIUS && StyleProp.HEIGHT in chosen.props -> ((current(StyleProp.HEIGHT.key)?.toIntOrNull() ?: 0) / 2).coerceIn(1, prop.max)
+                    prop == StyleProp.SIZE && target === VanillaHud.chat -> ChatLook.MAX_SIZE
+                    prop == StyleProp.BOX_WIDTH -> ceil(screen.width / target.scale).toInt().coerceAtMost(prop.max)
+                    prop == StyleProp.BOX_HEIGHT -> ceil(screen.height / target.scale).toInt().coerceAtMost(prop.max)
+                    else -> prop.max
+                }
                 styleControl(screen, target, chosen.key, prop, shown, enabled && !(linkable && stored == null), limit)
             }
             if (prop.kind == StyleKind.IMAGE && screen.menu.picker == chosen.key + "/" + prop.key) picker(screen, target, chosen.key, prop, stored)
@@ -129,7 +134,7 @@ private fun NodeBuilder.row(key: String, title: String, hint: String, set: Boole
 
 /** Mana with a bar has one more row above the list, see [formats]. */
 private fun mergeRow(screen: HudEditorScreen, target: EditorTarget) =
-    SkyBlockHud.statFor(target) == Stat.MANA && StatMode.from(screen.settings.statFormats[Stat.MANA.name]) != StatMode.TEXT
+    SkyBlockHud.statFor(target) == Stat.MANA && StatMode.of(Stat.MANA, screen.settings.statFormats) != StatMode.TEXT
 
 private fun imageSet(part: StylePart, current: (String) -> String?) =
     StyleProp.IMAGE !in part.props || !current(StyleProp.IMAGE.key).isNullOrEmpty()

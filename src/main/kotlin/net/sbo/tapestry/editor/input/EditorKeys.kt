@@ -36,6 +36,7 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
                 panel.relabel()
                 return true
             }
+            if (!panel.menu.copying && switchKey(keyInput)) return true
             if (key != InputConstants.KEY_ESCAPE || selecting) return if (typing) null else elementKey(keyInput)
             if (panel.menu.copying) {
                 panel.menu.copying(screen, false)
@@ -45,16 +46,11 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
         }
         if (panel.covered) {
             if (key == InputConstants.KEY_ESCAPE && !selecting) panel.closeCover()
-            else if (key == InputConstants.KEY_H && panel.window == EditorWindow.HELP) heldKey = key
-            else return null
+            else if (!switchKey(keyInput)) return null
             return true
         }
-        if (selecting || screen.root.document.focusedElement?.tagName == "input") return null
-        if (historyKey(keyInput)) return true
-        if (!keyInput.hasControlDown() && key in TOGGLES) {
-            heldKey = key
-            return true
-        }
+        if (writing) return null
+        if (historyKey(keyInput) || switchKey(keyInput)) return true
         if (key == InputConstants.KEY_ESCAPE && screen.selected != null) {
             screen.select(null)
             return true
@@ -64,6 +60,17 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
 
     private val selecting get() = screen.root.document.body.querySelector(".weaveui-select-menu") != null
     private val typing get() = selecting || screen.root.document.focusedElement.let { it != null && it.tagName != "button" }
+
+    private val writing get() = selecting || screen.root.document.focusedElement?.tagName == "input"
+
+    /** Holds a switch key until its release. It also works next to an open menu. Below a window only the key of the help closes it again. */
+    private fun switchKey(keyInput: KeyEvent): Boolean {
+        val key = keyInput.key
+        if (writing || keyInput.hasControlDown() || key !in TOGGLES) return false
+        if (panel.covered && (key != InputConstants.KEY_H || panel.window != EditorWindow.HELP)) return false
+        heldKey = key
+        return true
+    }
 
     private fun elementKey(keyInput: KeyEvent): Boolean? {
         val key = keyInput.key

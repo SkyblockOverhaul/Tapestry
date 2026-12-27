@@ -7,6 +7,8 @@ import net.sbo.tapestry.api.style.StyleKind
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.chip
 import net.sbo.tapestry.element.CustomTexts
+import net.sbo.tapestry.element.FreeElements
+import net.sbo.tapestry.element.FreeLayers
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
@@ -47,11 +49,13 @@ internal fun NodeBuilder.styleControl(
         StyleKind.TEXT -> {
             val customLines = CustomTexts.owns(target) || part == Section.CUSTOM.part && prop == StyleProp.CUSTOM_TEXT
             val hint = when {
+                prop == StyleProp.ELEMENT_NAME -> FreeLayers.kindOf(target)?.defaultName(target).orEmpty()
                 prop == StyleProp.PREFIX -> "Default label"
                 customLines -> "Line 1 | Line 2"
                 else -> "Server text"
             }
             val limitChars = when {
+                prop == StyleProp.ELEMENT_NAME -> FreeElements.MAX_NAME
                 prop == StyleProp.PREFIX -> 40
                 customLines -> 240
                 else -> 80

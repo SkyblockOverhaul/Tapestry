@@ -17,6 +17,7 @@ internal class StatBars(peaks: SessionPeaks) {
         WeaveUIElement("tapestry:" + stat.name.lowercase(), stat.title, HudLayout(Anchor.BOTTOM, x, -98f), when (stat) {
             Stat.MANA -> Looks.mana
             Stat.HEALTH -> Looks.health
+            Stat.DEFENSE -> Looks.number
             else -> Looks.stat
         })
     }
@@ -36,11 +37,21 @@ internal class StatBars(peaks: SessionPeaks) {
     private val manaMerge = ManaMerge(peaks)
     private val extras = ExtraFields(elements)
     private val parser = ActionStats(peaks, extras)
+
+    /** Cuts the stats another mod left in its version of the message. The values already came with the original one. */
+    private val cutter = ActionStats(SessionPeaks(), cuts = true)
     private val last = arrayOfNulls<Reading>(elements.size)
     private val modes = arrayOfNulls<StatMode>(elements.size)
     private var original: Component? = null
     private var remainder: Component? = null
+    private var shown: Component? = null
+    private var shownRemainder: Component? = null
+    private var heard = NEVER
     private var expires = 0
+
+    /** The tick of the last message with a stat, or null. */
+    var foundAt: Int? = null
+        private set
     private var changed = true
     private var previewing = false
     private var liveData = false
@@ -50,22 +61,46 @@ internal class StatBars(peaks: SessionPeaks) {
 
     fun reading(stat: Stat) = last[stat.ordinal] ?: samples[stat.ordinal]
 
-    /** The [Extra] parts of a message stay for 60 ticks from [tick]. An equal message is not parsed again. */
+    /** Takes a message as the server sent it. The [Extra] parts stay for 60 ticks from [tick]. An equal message is not parsed again. */
     fun receive(message: Component, tick: Int) {
+        heard = tick
+        read(message, tick)
+    }
+
+    /** Takes the text that reaches the action bar. When no message of the server came before it, the stats are read from here. */
+    fun show(message: Component?, tick: Int) {
+        val served = heard != NEVER && tick - heard in 0..SERVED_TICKS
+        if (message == null && !served) return clear()
+        if (message != null && !served) read(message, tick)
+        shownRemainder = when {
+            message == null -> null
+            message == original -> if (remainder === original) message else remainder
+            message == shown -> if (shownRemainder === shown) message else shownRemainder
+            else -> cutter.parse(message)
+        }
+        shown = message
+    }
+
+    private fun read(message: Component, tick: Int) {
         if (message != original) {
             remainder = parser.parse(message)
             changed = true
         } else if (remainder === original) remainder = message
         original = message
         if (remainder !== message) expires = tick + 60
+        if (parser.hit) foundAt = tick
     }
 
-    /** What the vanilla action bar shows in place of [message], or null for nothing. Only the very object of the last [receive] is replaced. */
-    fun filter(message: Component?): Component? = if (message === original) remainder else message
+    /** What the vanilla action bar shows in place of [message], or null for nothing. Only the very object of the last [show] is replaced. */
+    fun filter(message: Component?): Component? = if (message === shown) shownRemainder else message
 
     fun clear() {
         original = null
         remainder = null
+        shown = null
+        shownRemainder = null
+        heard = NEVER
+        foundAt = null
         expires = 0
         changed = true
         mergedOverflow = null
@@ -107,7 +142,7 @@ internal class StatBars(peaks: SessionPeaks) {
         extras.refresh(fresh, preview, styles)
         val liveMana = parser.readings[Stat.MANA.ordinal]
         val mana = liveMana ?: if (preview) samples[Stat.MANA.ordinal] else null
-        val merge = combineMana && mana?.maximum ?: 0f > 0f && StatMode.from(formats[Stat.MANA.name]) != StatMode.TEXT
+        val merge = combineMana && mana?.maximum ?: 0f > 0f && StatMode.of(Stat.MANA, formats) != StatMode.TEXT
         mergedOverflow = if (merge) elements[Stat.OVERFLOW.ordinal] else null
         val overflow = parser.readings[Stat.OVERFLOW.ordinal]?.current ?: if (preview) samples[Stat.OVERFLOW.ordinal].current else 0f
         for (i in Stat.entries.indices) {
@@ -121,7 +156,7 @@ internal class StatBars(peaks: SessionPeaks) {
                 preview -> samples[i]
                 else -> null
             }
-            val mode = StatMode.from(formats[stat.name])
+            val mode = StatMode.of(stat, formats)
             val look = element.look
             val styleChanged = look.update(styles[element.id].orEmpty()) or look.advance()
             if (reading == last[i] && mode == modes[i] && !styleChanged) continue
@@ -138,6 +173,10 @@ internal class StatBars(peaks: SessionPeaks) {
     }
 
     private companion object {
+        const val NEVER = Int.MIN_VALUE
+
+        /** Hypixel sends the action bar at least every few seconds. */
+        const val SERVED_TICKS = 100
         val samples = listOf(
             Reading("850/1,000", 850f, 1000f), Reading("420", 420f, 600f),
             Reading("600/1,000", 600f, 1000f), Reading("120", 120f, 200f), Reading("95/124", 95f, 124f)

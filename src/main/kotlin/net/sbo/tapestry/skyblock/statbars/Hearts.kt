@@ -46,6 +46,8 @@ internal object Hearts {
             size - 1 + length(StyleProp.HEART_GAP, 0))
     }
 
+    private fun rows(l: Layout, hearts: Int) = (hearts + l.row - 1) / l.row
+
     private fun width(l: Layout, hearts: Int) = (minOf(hearts, l.row) - 1) * l.step + l.size
 
     /** Frame width for one row of hearts with padding and outline. The room for an icon is not part of it. */
@@ -64,7 +66,10 @@ internal object Hearts {
         val gold = if (golden) ((share - 1f) * l.count * 2).roundToInt().coerceIn(1, l.count * 2) else 0
         val goldHearts = (gold + 1) / 2
         val total = l.count + goldHearts
-        val rows = (total + l.row - 1) / l.row
+        val order = look.value(Looks.HEARTS, StyleProp.GOLDEN_PLACE)
+        val above = if (order == "above") rows(l, goldHearts) else 0
+        val over = order == "over"
+        val rows = if (above > 0) above + rows(l, l.count) else rows(l, if (over) l.count else total)
         val pixel = look.value(Looks.HEARTS, StyleProp.HEART_STYLE) == "pixel"
         val base = if (pixel) PIXEL else VECTOR
         val ext = if (pixel) ".png" else ".svg"
@@ -78,11 +83,22 @@ internal object Hearts {
         val pulse = look.value(Looks.HEARTS, StyleProp.PULSE) != "false" && share in 0f..LOW_SHARE && maximum > 0f
         val flash = look.value(Looks.HEARTS, StyleProp.FLASH) != "false" && flashAt != 0L && now - flashAt < FLASH_NANOS
         val room = "width: ${width(l, total)}px; height: ${(rows - 1) * l.step + l.size}px;"
-        fun place(i: Int) = "position: absolute; width: ${l.size}px; height: ${l.size}px; left: ${i % l.row * l.step}px; top: ${i / l.row * l.step}px;"
+
+        /** Golden hearts have the numbers after the red ones. Above the red ones their first row is the lowest, so a part of a row is on top. */
+        fun place(i: Int): String {
+            val g = i - l.count
+            val column = if (g >= 0 && (over || above > 0)) g % l.row else i % l.row
+            val row = when {
+                g >= 0 && above > 0 -> above - 1 - g / l.row
+                g >= 0 && over -> g / l.row
+                else -> above + i / l.row
+            }
+            return "position: absolute; width: ${l.size}px; height: ${l.size}px; left: ${column * l.step}px; top: ${row * l.step}px;"
+        }
         div(className = "hearts" + if (pulse) " pulse" else "", style = "position: relative; flex-shrink: 0; $room") {
             for (i in 0 until total) {
                 val at = place(i)
-                img(empty, style = at)
+                if (!over || i < l.count) img(empty, style = at)
                 val fill = if (i < l.count) {
                     when {
                         red >= i * 2 + 2 -> "full"
@@ -100,7 +116,7 @@ internal object Hearts {
             }
             if (flash) div(className = "hearts-flash", style = "position: absolute; left: 0; top: 0; $room", key = flashes) {
                 val white = base + (if (pixel) "container_blinking" else "flash") + ext
-                for (i in 0 until total) img(white, style = place(i))
+                for (i in 0 until if (over) l.count else total) img(white, style = place(i))
             }
         }
     }

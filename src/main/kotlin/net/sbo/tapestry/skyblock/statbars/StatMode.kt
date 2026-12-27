@@ -8,6 +8,9 @@ internal enum class StatMode {
     val hearts get() = this == HEARTS || this == VALUE_HEARTS
 
     companion object {
+        /** What [stat] shows with the stored [formats]. An older layout can still have a bar for a stat without one. */
+        fun of(stat: Stat, formats: Map<String, String>) = if (stat.hasBar) from(formats[stat.name]) else TEXT
+
         fun from(value: String?) = when (value) {
             "BAR" -> BAR
             "BOTH" -> BOTH
