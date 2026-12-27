@@ -11,5 +11,7 @@ internal enum class SpotifyAction(val key: String, val title: String) {
     REPEAT("repeat", "Repeat"),
     LOUDER("louder", "Volume up"),
     QUIETER("quieter", "Volume down"),
-    MUTE("mute", "Mute")
+    MUTE("mute", "Mute");
+
+    val changesVolume get() = this == LOUDER || this == QUIETER || this == MUTE
 }

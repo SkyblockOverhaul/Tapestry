@@ -9,6 +9,7 @@ import net.sbo.tapestry.spotify.MusicPlayer
 import net.sbo.tapestry.spotify.Playback
 import net.sbo.tapestry.spotify.SpotifyAction
 import net.sbo.tapestry.spotify.Track
+import net.sbo.tapestry.spotify.debug.SpotifyDebug
 import net.sbo.tapestry.time.GameClock
 
 /**
@@ -24,14 +25,20 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
     private var picture: CompletableFuture<ByteArray?>? = null
 
     /** The name stays while Spotify runs. A closed one gives an error, then the next look searches again. */
-    private fun find(): String? = target ?: (bus.call(DBus.BUS, "/org/freedesktop/DBus", DBus.BUS, "ListNames").first() as List<*>)
-        .firstOrNull { (it as String).startsWith(PLAYERS + app, true) }?.toString()?.also { target = it }
+    private fun find(): String? = target ?: players().firstOrNull { it.startsWith(PLAYERS + app, true) }?.also { target = it }
+
+    private fun players(): List<String> {
+        val names = (bus.call(DBus.BUS, "/org/freedesktop/DBus", DBus.BUS, "ListNames").first() as List<*>).map { it.toString() }.filter { it.startsWith(PLAYERS) }
+        SpotifyDebug.state("Players on the bus") { "$names" }
+        return names
+    }
 
     private fun properties(): Map<*, *>? {
         val name = find() ?: return null
         return try {
             bus.call(name, PATH, PROPERTIES, "GetAll", "s") { text(PLAYER) }.first() as Map<*, *>
-        } catch (_: DBusException) {
+        } catch (error: DBusException) {
+            SpotifyDebug.note { "The player is gone: " + SpotifyDebug.describe(error) }
             target = null
             null
         }
@@ -39,6 +46,8 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
 
     override fun read(cover: (Track, () -> ByteArray?) -> String?): Playback? {
         val found = properties() ?: return null
+        SpotifyDebug.state("Player values") { SpotifyDebug.describe(found - "Position") }
+        SpotifyDebug.state("Type of the position") { found["Position"]?.javaClass?.simpleName ?: "nothing" }
         val song = found["Metadata"] as? Map<*, *> ?: return null
         val artists = (song["xesam:artist"] as? List<*>).orEmpty().joinToString(", ")
         val track = MusicPlayer.track(song["xesam:title"].toText(), artists, song["xesam:album"].toText())
@@ -58,17 +67,23 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
 
     /** Linux only gets a link to the picture. It waits a short moment for it, otherwise a later look takes it. */
     private fun picture(url: String): ByteArray? {
-        val link = pictureLink(url) ?: return null
+        val link = pictureLink(url)
+        SpotifyDebug.state("Cover link") { "\"$url\", used as $link" }
+        if (link == null) return null
         if (link != pictureLink || picture?.isCompletedExceptionally == true) {
             pictureLink = link
             picture = Web.bytes(link)
-                .thenApply { it.body().takeIf { bytes -> it.statusCode() == 200 && bytes.size in 1..MAX_PICTURE } }
+                .thenApply {
+                    SpotifyDebug.note { "Cover download: status ${it.statusCode()}, ${it.body().size} bytes" }
+                    it.body().takeIf { bytes -> it.statusCode() == 200 && bytes.size in 1..MAX_PICTURE }
+                }
         }
         return try {
             picture?.get(PICTURE_MS, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
             null
-        } catch (_: ExecutionException) {
+        } catch (error: ExecutionException) {
+            SpotifyDebug.state("Cover download failed") { SpotifyDebug.describe(error) }
             null
         }
     }

@@ -6,6 +6,7 @@ import java.nio.file.Path
 import java.util.zip.CRC32
 import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
+import net.sbo.tapestry.spotify.debug.SpotifyDebug
 
 /**
  * The covers of the last songs as files in `.cache/tapestry/covers`, because WeaveUI loads pictures from there. It belongs to the thread
@@ -37,9 +38,10 @@ internal class SpotifyCovers {
 
     /** A picture that cannot be read is no reason to lose the song. */
     private fun picture(load: () -> ByteArray?): String? = try {
-        load()?.let(::store)
+        load().also { bytes -> SpotifyDebug.state("Cover") { bytes?.let { "${it.size} bytes" } ?: "none" } }?.let(::store)
     } catch (error: Exception) {
         logger.debug("Cannot read the cover", error)
+        SpotifyDebug.state("Cover") { "failed, " + SpotifyDebug.describe(error) }
         null
     }
 

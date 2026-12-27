@@ -10,6 +10,7 @@ import java.nio.channels.Selector
 import java.nio.channels.SocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import net.sbo.tapestry.spotify.debug.SpotifyDebug
 
 /**
  * A connection to the session bus, the way desktop programs talk to each other on Linux. It only calls functions of other programs and
@@ -23,7 +24,9 @@ internal class DBus : AutoCloseable {
 
     init {
         try {
-            channel.connect(UnixDomainSocketAddress.of(address()))
+            val address = address()
+            SpotifyDebug.note { "Session bus: $address, exists ${Files.exists(address)}" }
+            channel.connect(UnixDomainSocketAddress.of(address))
             channel.configureBlocking(false)
             key = channel.register(selector, SelectionKey.OP_READ)
             login()

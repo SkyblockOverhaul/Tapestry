@@ -10,6 +10,7 @@ import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.element.ServerWideElement
+import net.sbo.tapestry.spotify.debug.SpotifyDebug
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.time.GameClock
@@ -65,7 +66,7 @@ internal object SpotifyHud {
     private fun tick(mc: Minecraft) {
         val on = element != null && Tapestry.enabled
         SpotifyKeys.poll { if (on) use(it) }
-        if (!on) return SpotifyLink.stop()
+        if (!on && !SpotifyDebug.on) return SpotifyLink.stop()
         if (!coversReady) {
             coversReady = true
             Images.addFolder(SpotifyView.FOLDER, SpotifyCovers.dir)
@@ -81,12 +82,14 @@ internal object SpotifyHud {
 
     private fun use(action: SpotifyAction) {
         val now = GameClock.now()
+        SpotifyDebug.note { "Pressed " + action.title }
         when (action) {
             SpotifyAction.LOUDER -> volume.step(now, SpotifyVolume.STEP)
             SpotifyAction.QUIETER -> volume.step(now, -SpotifyVolume.STEP)
             SpotifyAction.MUTE -> volume.mute(now)
             else -> SpotifyLink.send(action)
         }
+        if (action.changesVolume) SpotifyDebug.result(action.title, if (volume.level == null) "no volume to change" else "shows ${volume.level}")
         presence.wake(now)
     }
 
@@ -115,6 +118,8 @@ internal object SpotifyHud {
     }
 
     fun save() = slot.save()
+
+    fun describe() = element?.let { "hidden ${it.hidden}, inactive ${it.inactive}, present ${it.present}, ${presence.phase}, style ${it.look.source}" } ?: "off"
 
     fun clear() {
         presence.reset()
