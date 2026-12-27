@@ -1,38 +1,220 @@
-# Tapestry
+<h1 align="center">
+  Tapestry: HUD Editor for Hypixel SkyBlock
+</h1>
 
-A central HUD editor for Minecraft (Fabric). Move, scale, group and style every HUD element: vanilla parts, the
-SkyBlock stats and scoreboard, and elements of mods that integrate with it. All UI is built with
-[WeaveUI](https://github.com/SkyblockOverhaul/SBO-WeaveUI).
+<div align="center">
 
-Open the editor with `/tapestry`.
+[![Discord](https://img.shields.io/discord/1163913835514699886?label=discord&color=9089DA&logo=discord&style=for-the-badge)](https://discord.gg/QvM6b9jsJD)
+</div>
 
-## A mod of its own
+## What it does
 
-Tapestry is a standalone mod on Modrinth, not a library. Mods that work with it name it as a dependency, like Fabric Language
-Kotlin, and never bundle it.
+Tapestry puts your whole HUD into one editor. Move, scale, group and style the Minecraft HUD, your SkyBlock stats, the scoreboard, the tab list, the chat and more, all with live preview. It runs on Minecraft 26.2, 26.3, 26.4 and 26.4.1 with Fabric.
 
-## For other mods
+Open the editor with `/tapestry`. Nothing changes on your screen until you turn something on.
 
-Show your HUD elements in the Tapestry editor with one class and one entry point, in Java or Kotlin and without WeaveUI.
-See [docs/MODS.md](docs/MODS.md).
+---
 
-## Building
+## Table of Contents
 
-```
-./gradlew build
-```
+- [Installation](#installation)
+- [Features](#features)
+  - [Editor](#editor)
+  - [SkyBlock](#skyblock)
+  - [Minecraft](#minecraft)
+  - [Spotify](#spotify)
+  - [Twitch Chat](#twitch-chat)
+  - [More Elements](#more-elements)
+  - [Own Files](#own-files)
+  - [Profiles and Sharing](#profiles-and-sharing)
+- [Commands](#commands)
+- [Keys in the Editor](#keys-in-the-editor)
+- [Keybinds](#keybinds)
+- [Configuration](#configuration)
+- [Connections](#connections)
+- [For Other Mods](#for-other-mods)
+- [Support](#support)
 
-The build is set up like SBO. Targets: Minecraft 26.2, 26.3 and 26.4.1 (Fabric, the last one also runs on 26.4), one source tree with the replaymod preprocessor
-(`//#if MC >= 26.3`). Jars land in `build/versions/`. A WeaveUI checkout at `../SBO-WeaveUI` (or `-Pweaveui.dir=...`) is built from
-source, otherwise WeaveUI comes from the SkyblockOverhaul Maven repository.
+---
 
-```
-./gradlew :26.2-fabric:test                               run the tests
-./gradlew detektMain detektTest -PenableDetekt=true       static analysis with the rules of SBO
-./gradlew build -PenableErrorprone=true                   Error Prone for the mixins
-```
+## Installation
 
-## License
+### Prerequisites
 
-Source available under the [Tapestry License](LICENSE). Use it, bundle the unmodified release, change it for
-yourself and contribute. Do not publish changed or self-built versions.
+* **Fabric API**: [Download from Modrinth](https://modrinth.com/mod/fabric-api)
+* **Fabric Language Kotlin**: Tapestry is written in Kotlin. [Download from Modrinth](https://modrinth.com/mod/fabric-language-kotlin)
+* **Mod Menu** (optional): opens the editor from the mod list. [Download from Modrinth](https://modrinth.com/mod/modmenu)
+
+WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installed, its overlays show up in the same editor.
+
+### Step-by-Step Installation
+
+1. **Install Dependencies**
+   - Download **Fabric API** and **Fabric Language Kotlin** for your Minecraft version
+   - Place the `.jar` files in your `mods` folder
+
+2. **Install Tapestry**
+   - Download from [Modrinth](https://modrinth.com/mod/tapestry-skyblockoverhaul) or the [Releases](https://github.com/SkyblockOverhaul/Tapestry/releases)
+
+3. **Launch the Game**
+   - Join SkyBlock, open Tapestry with `/tapestry` and turn it on
+
+---
+
+## Features
+
+### Editor
+
+| Feature | Description |
+|---------|-------------|
+| **Move and Scale** | Drag every element, scale it from 50 % to 500 %, lock or hide it |
+| **Snapping** | Elements stick to each other, to the screen center and to equal gaps, with an optional grid |
+| **Groups** | Elements that snap together stay together and move as one |
+| **Undo and Redo** | Every step can be taken back |
+| **Styles** | Colors, fonts, sizes, corners, outlines, shadows, images and moving RGB colors for each part of an element |
+| **Copy Style** | Copies the look of one element to others |
+| **Own Places** | An element can have another place while the chat or the inventory is open |
+| **Islands** | An element can show only on the islands you choose, or everywhere except there |
+| **Simple Mode** | Shows only the settings most people need |
+| **Search** | Finds features, elements and single settings |
+
+### SkyBlock
+
+| Feature | Description |
+|---------|-------------|
+| **Stats** | Health, Mana, Overflow Mana and Vitality as bars or numbers, health also as hearts, and Defense as a number. Skill XP and Rift time get elements of their own |
+| **Scoreboard** | Order, hide and color every section, with short numbers and extra lines like bank or pet |
+| **Tab List** | Players and widgets as cards, sorted by level or name |
+| **Equipment** | Necklace, cloak, belt and gloves. Open `/equipment` or `/stats` once so Tapestry knows them |
+
+### Minecraft
+
+| Feature | Description |
+|---------|-------------|
+| **Hotbar** | Own slots, frame and highlight |
+| **Experience Bar and Level** | Own bar with label and icon, the level in an own font |
+| **Chat** | Own font, stacked repeats, search with Ctrl+F, copy with right click, slide animations |
+| **Crosshair** | Own shape, color and size |
+| **Held Item Name, Action Bar Text** | Own font and color |
+| **Armor, Inventory** | The pieces you wear and your inventory rows on the HUD |
+
+### Spotify
+
+| Feature | Description |
+|---------|-------------|
+| **Now Playing** | Song, artist, cover and progress of the Spotify desktop app, without a login |
+| **Controls** | Play, pause, skip, seek, shuffle, repeat and a volume ring while the chat is open, or with keybinds |
+
+It works on Windows and Linux. On Linux the volume needs `pactl`.
+
+### Twitch Chat
+
+| Feature | Description |
+|---------|-------------|
+| **Stream Chat** | Shows a Twitch chat inside the Minecraft chat or in a frame of its own, without a login |
+| **Emotes and Badges** | Twitch and 7TV emotes, badges and shared chat |
+| **Sound** | Plays a sound for new messages if you want |
+
+### More Elements
+
+| Feature | Description |
+|---------|-------------|
+| **Text** | Your own text with values like `{purse}`, `{area}`, `{pet}`, `{fps}`, `{ping}` or `{tps}` |
+| **Frame** | A free box behind other elements, up to the size of the screen |
+| **Tab Widget** | One widget of the tab list as an element of its own |
+| **Hidden Messages** | Leaves out chat messages you do not want to see. Shift + right click a message or write a pattern |
+
+### Own Files
+
+Drop files onto the editor or put them into the folders below `config/tapestry/`.
+
+| Type | Formats |
+|------|---------|
+| **Images** | PNG, APNG, GIF, JPEG, BMP, TGA, WebP, SVG |
+| **Fonts** | TTF, OTF |
+| **Sounds** | MP3, OGG, WAV |
+
+### Profiles and Sharing
+
+| Feature | Description |
+|---------|-------------|
+| **Layout Profiles** | Several layouts per account, also one that loads by itself on an island |
+| **Share** | Send a layout to a friend as a code or a ZIP with its images and fonts |
+| **Ready Looks** | Start with the preset Swift instead of an empty layout |
+| **Backup** | Keeps the last working layout and offers to restore it when the file is damaged |
+
+---
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/tapestry` | Open the editor |
+| `/tapestry profile use <name>` | Switch to a layout profile |
+| `/tapestry profile new <name>` | Create a profile from the current layout |
+| `/tapestry debug spotify` | Record what the Spotify widget does. The second time it copies a report for a bug report |
+
+---
+
+## Keys in the Editor
+
+| Key | Description |
+|-----|-------------|
+| **G**, **S**, **L**, **B** | Turn grid, snapping, linking or blur on and off |
+| **H** | Open the help |
+| **Arrow keys** | Move the selected element |
+| **+** / **-** | Scale the selected element |
+| **Delete** | Hide the selected element |
+| **Ctrl+Z** / **Ctrl+Y** | Undo and redo |
+| **Alt** while dragging | Place an element freely |
+| **Esc** | Save and close |
+
+---
+
+## Keybinds
+
+Set them in the Minecraft controls or in the Spotify settings of the editor. All are unbound by default.
+
+| Keybind | Description |
+|---------|-------------|
+| **Play/Pause**, **Next**, **Previous** | Control the song |
+| **Forward**, **Back** | Jump 10 seconds |
+| **Shuffle**, **Repeat** | Change the play mode |
+| **Volume up**, **Volume down**, **Mute** | Change the volume of Spotify only |
+
+---
+
+## Configuration
+
+- **Config Location**: `config/tapestry/`
+- **Layouts**: `layout.json`, with a backup in `layout.json.bak`. Every Minecraft account has its own layout
+- **Own Files**: `textures/`, `fonts/` and `sounds/`
+- **Shared Layouts**: `templates/`
+- **Cache**: `.cache/tapestry/`, can be deleted at any time
+
+All settings are in the editor.
+
+---
+
+## Connections
+
+Tapestry connects to other servers only for features you turn on:
+
+- **Twitch Chat**: the chat of Twitch, the emote servers of Twitch and 7TV, and `api.ivr.fi` for the names in a shared chat
+- **Spotify on Linux**: `i.scdn.co` for the cover of the song
+
+---
+
+## For Other Mods
+
+Show the HUD elements of your mod in the Tapestry editor with one class and one entry point, in Java or Kotlin. Your mod keeps working without Tapestry. See [DOCS.md](DOCS.md).
+
+---
+
+## Support
+
+For help, bug reports, or feature requests, please join our [Discord](https://discord.gg/QvM6b9jsJD) or open an [issue](https://github.com/SkyblockOverhaul/Tapestry/issues).
+
+---
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). The source is available under the [Tapestry License](LICENSE): use it for free and change it for yourself, but do not publish changed or self-built versions.
