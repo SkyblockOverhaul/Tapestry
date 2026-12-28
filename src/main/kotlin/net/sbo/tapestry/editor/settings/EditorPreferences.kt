@@ -9,6 +9,7 @@ import net.sbo.tapestry.editor.menuIcon
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.tapestry.skyblock.HypixelLocation
+import net.sbo.tapestry.skyblock.area.Area
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
@@ -130,12 +131,13 @@ private val profileControls = component<HudEditorScreen>("ProfileControls") { sc
     }
     val mode = HypixelLocation.island
     if (mode != null && names.size > 1) {
-        setting("On this island", "Profile to load when you enter " + mode.replace('_', ' ') + ".") {
+        val place = Area.ofMode(mode)?.title ?: mode.replace('_', ' ')
+        setting("Profile for $place", "Loads by itself every time you come here. Not set uses the profile you picked last.") {
             select(value = bound.orEmpty(), className = "widget-select", onChange = {
                 bound = it.value.ifEmpty { null }
                 Tapestry.bindIsland(mode, bound)
             }) {
-                option("", "Last used")
+                option("", "Not set (${state.fallback})", title = "Uses ${state.fallback}, the profile you picked last")
                 for (entry in names) option(entry, entry, title = entry)
             }
         }
