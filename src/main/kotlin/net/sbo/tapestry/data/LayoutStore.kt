@@ -54,8 +54,15 @@ internal object LayoutStore {
         return requireNotNull(root.getAsJsonObject("accounts"))
     }
 
-    /** The scoreboard Title part became the title section. Its values move there unless the section sets its own. The next save writes the result. */
+    /** Brings old style values of all profiles to their new names. The next save writes the result. */
     private fun upgrade(layout: AccountLayout): AccountLayout {
+        fun EditorSettings.upgraded() = copy(styles = StyleUpgrade.of(styles))
+        val others = layout.profiles?.let { state -> state.copy(others = state.others.mapValues { it.value.copy(editor = it.value.editor.upgraded()) }) }
+        return titled(layout.copy(editor = layout.editor.upgraded(), profiles = others))
+    }
+
+    /** The scoreboard Title part became the title section. Its values move there unless the section sets its own. */
+    private fun titled(layout: AccountLayout): AccountLayout {
         val styles = layout.editor.styles
         val board = styles[BOARD] ?: return layout
         val title = board[OLD_TITLE] ?: return layout

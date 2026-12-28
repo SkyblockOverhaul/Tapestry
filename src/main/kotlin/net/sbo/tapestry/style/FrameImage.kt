@@ -12,3 +12,9 @@ internal fun MutableMap<StyleProp, String>.withImage() = apply {
     this[StyleProp.SLICE_FILL] = "true"
     this[StyleProp.SMOOTH] = "false"
 }
+
+/** For elements whose size changes with their content. The user can choose the side that stays in place. */
+internal fun MutableMap<StyleProp, String>.withGrowth() = apply {
+    put(StyleProp.GROW_X, "auto")
+    put(StyleProp.GROW_Y, "auto")
+}

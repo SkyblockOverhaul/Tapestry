@@ -19,7 +19,7 @@ internal object StyleChanges {
             prop == StyleProp.PET_ENDLESS -> PetLooks.overflowXp(style).toString()
             prop == StyleProp.FILL_END -> StyleProp.color(Looks.shade(current(StyleProp.FILL)?.let(StyleProp::argb) ?: automatic(target)))
             prop == StyleProp.EDGE -> current(StyleProp.SLICE) ?: StyleProp.DEFAULT_SLICE.toString()
-            else -> part.defaults[prop]
+            else -> (if (part.key == PetLooks.LEVEL) PetLooks.levelBase(prop, style) else null) ?: part.defaults[prop]
         }
     }
 

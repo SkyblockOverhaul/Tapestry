@@ -10,7 +10,7 @@ import net.sbo.tapestry.style.Looks
 /**
  * Copies the look of one element onto another. Parts match by key, and a Value part also matches a Text part.
  * Only properties both parts offer are written, everything else on the target stays as it is.
- * Texts like labels are never copied. Sizes and the direction only copy between elements that start out the same.
+ * Texts like labels are never copied. The anchor belongs to the place and is not copied either. Sizes and the direction only copy between elements that start out the same.
  */
 internal object StyleCopy {
     /** Copied only when both elements start with the same value, else a bar would get the size of a scoreboard. */
@@ -32,6 +32,7 @@ internal object StyleCopy {
     /** True when [prop] is copied between two parts with these defaults. An empty default means the element picks the value itself. */
     private fun copies(prop: StyleProp, from: String, to: String, colors: Boolean) = when (prop) {
         in sizes -> from == to
+        StyleProp.GROW_X, StyleProp.GROW_Y -> false
         in accents -> colors || from == to && from.isNotEmpty()
         else -> prop.kind != StyleKind.TEXT
     }

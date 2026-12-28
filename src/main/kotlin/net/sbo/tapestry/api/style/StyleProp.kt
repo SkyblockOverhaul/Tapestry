@@ -90,6 +90,10 @@ enum class StyleProp(
     FONT("font", "Font", StyleKind.CHOICE, choices = listOf("inter" to "Inter", "minecraft" to "Minecraft")),
     ALIGN("align", "Align", StyleKind.CHOICE, choices = listOf("left" to "Left", "center" to "Center", "right" to "Right")),
 
+    /** The side of the element that stays in place when its size changes. */
+    GROW_X("growX", "Anchor X", StyleKind.CHOICE, choices = listOf("auto" to "Auto", "left" to "Left", "center" to "Center", "right" to "Right")),
+    GROW_Y("growY", "Anchor Y", StyleKind.CHOICE, choices = listOf("auto" to "Auto", "top" to "Top", "center" to "Center", "bottom" to "Bottom")),
+
     LABEL("label", "Show as", StyleKind.CHOICE, choices = listOf("text" to "Text", "icon" to "Icon", "both" to "Both")),
 
     XP_LABEL("xpLabel", "Show", StyleKind.CHOICE, choices = listOf("off" to "Off", "icon" to "Icon", "percent" to "Percent", "both" to "Both")),
@@ -334,11 +338,18 @@ enum class StyleProp(
 
     /** A circle in the color of the rarity behind the pet. Everything from here on shapes the pet element. */
     PET_DISC("petDisc", "Circle", StyleKind.TOGGLE, requires = "coverPlace", requiresValue = "left|right|top", hideOff = true),
+    PET_DISC_COLOR("petDiscColor", "Circle color", StyleKind.COLOR, requires = "petDisc", requiresValue = "true", hideOff = true),
     PET_BADGE("petBadge", "Held item", StyleKind.TOGGLE, requires = "coverPlace", requiresValue = "left|right|top", hideOff = true),
     PET_STAR("petStar", "Skin star", StyleKind.TOGGLE),
 
     /** Counts levels above the highest one, each as long as the last real level. */
-    PET_ENDLESS("petEndless", "Extra levels", StyleKind.TOGGLE, requires = "showLevel", requiresValue = "true", hideOff = true),
+    PET_LEVEL_TEXT("petLevelText", "Text", StyleKind.CHOICE, requires = "musicLine", requiresValue = "true", hideOff = true, choices = listOf(
+        "short" to "Lv. 87", "long" to "Level 87", "brackets" to "[Lvl 87]", "number" to "87"
+    )),
+    PET_LEVEL_PLACE("petLevelPlace", "Place", StyleKind.CHOICE, requires = "musicLine", requiresValue = "true", hideOff = true, choices = listOf(
+        "front" to "Before name", "name" to "After name", "right" to "Right"
+    )),
+    PET_ENDLESS("petEndless", "Extra levels", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
     PET_PERCENT("petPercent", "Percent", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
     PET_TOTAL("petTotal", "Total XP", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
     PET_OVERFLOW("petOverflow", "Overflow XP", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),

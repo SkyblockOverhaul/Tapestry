@@ -11,10 +11,10 @@ internal class PetGlide {
 
     fun moves(now: Long) = from != to && now - start < TIME_MS
 
-    /** The XP to show now. Another pet and less XP jump at once. */
+    /** The XP to show now. Another pet, less XP and more than a whole level at once jump. */
     fun xp(next: Pet, now: Long, on: Boolean): Double {
         val key = next.uuid ?: next.id
-        if (!on || key != pet || next.xp < to) {
+        if (!on || key != pet || next.xp < to || next.xp - to > next.kind.lastStep(next.shownTier)) {
             from = next.xp
             to = next.xp
         } else if (next.xp > to) {

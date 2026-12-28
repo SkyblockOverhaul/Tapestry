@@ -10,6 +10,7 @@ import net.sbo.tapestry.api.style.StyleProp
 internal object SimpleMode {
     private val advanced = EnumSet.of(
         StyleProp.PADDING, StyleProp.GAP, StyleProp.FRAME_HEIGHT, StyleProp.MIN_WIDTH, StyleProp.MIN_HEIGHT, StyleProp.ALIGN, StyleProp.TEXT_ALIGN,
+        StyleProp.GROW_X, StyleProp.GROW_Y,
         StyleProp.BORDER_SIDES, StyleProp.BORDER_TOP, StyleProp.BORDER_RIGHT, StyleProp.BORDER_BOTTOM, StyleProp.BORDER_LEFT,
         StyleProp.DROP, StyleProp.DROP_COLOR, StyleProp.ICON_OUTLINE, StyleProp.DETAIL_COLOR,
         StyleProp.IMAGE_X, StyleProp.IMAGE_Y, StyleProp.SLICE, StyleProp.EDGE, StyleProp.SLICE_FILL, StyleProp.SMOOTH,

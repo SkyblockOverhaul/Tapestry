@@ -38,6 +38,9 @@ internal class WeaveUIElement(
     override val styleParts get() = shownParts
     private var hud: WeaveUIHud? = null
 
+    /** The revision of the style [follow] saw last. */
+    private var styled = -1
+
     /** True from a build until the new size is known. */
     private var fresh = false
 
@@ -88,6 +91,7 @@ internal class WeaveUIElement(
     fun draw(ctx: GuiGraphicsExtractor) {
         if (!present || hidden) return
         val document = hud ?: return
+        if (styled != look.revision) follow()
         if (inactive) {
             val editor = Minecraft.getInstance().gui.screen() as? HudEditorScreen ?: return
             if (!editor.showsInFull(this)) return measure(ctx, document)
@@ -99,6 +103,13 @@ internal class WeaveUIElement(
         }
         document.draw(ctx, renderX, renderY, scale)
         measured(document.width, document.height)
+    }
+
+    /** The first style belongs to the stored place. Every later one comes from the editor. */
+    private fun follow() {
+        val editing = styled >= 0 && Minecraft.getInstance().gui.screen() is HudEditorScreen
+        styled = look.revision
+        keep(look.value(Looks.FRAME, StyleProp.GROW_X), look.value(Looks.FRAME, StyleProp.GROW_Y), editing)
     }
 
     /** Lays the content out without showing it, so the outline of an inactive element has the right size. */

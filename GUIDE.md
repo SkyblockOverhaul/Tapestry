@@ -58,6 +58,8 @@ To see an element only when you need it, turn on **Only while holding a key** in
 
 Above the list you can switch between Game, Chat and Inventory. An element can have another place while the chat or your inventory is open, or hide there. It keeps its place from Game until you move it.
 
+The pet, the scoreboard, texts and Spotify change their size with their content. **Anchor X** and **Anchor Y** in the Frame tab choose the side that stays in place. With Simple on they are hidden.
+
 ## SkyBlock features
 
 **Stats** turns Health, Mana, Defense and more from the action bar into elements of their own. Show them as a number, a bar or both. Health can also show as hearts, and **Effective Health** in its settings shows the raw damage you can take: Health × (1 + Defense / 100). When no numbers appear, another mod probably hides them from the action bar, and Tapestry tells you so.
@@ -71,7 +73,7 @@ Above the list you can switch between Game, Chat and Inventory. An element can h
 - Open the Pets menu once so Tapestry knows your pets.
 - Turn on the Pet widget with `/widget` for the exact XP. Between two updates, and in dungeons, Tapestry counts the XP itself.
 - Open `Your Skills` once, so your Taming level counts too.
-- Turn on **Overflow XP** in the XP tab to show extra XP and count levels past max. Each full bar adds one level at the cost of the last real level. **Name > Extra levels** overrides this even with the XP line hidden.
+- Turn on **Overflow XP** in the XP tab to show extra XP and count levels past max. Each full bar adds one level at the cost of the last real level. **Level > Extra levels** overrides this even with the XP line hidden.
 - If the level stays at max, open the Pets menu or enable overflow XP in the Hypixel Pet widget.
 - The bar sits under the name. You can turn it off and enable the ring under **Ring**. Each text line has its own **Shadow** switch.
 - The Exp Share tab adds the pets that get a share of the XP. Open the Exp Sharing menu once for it.

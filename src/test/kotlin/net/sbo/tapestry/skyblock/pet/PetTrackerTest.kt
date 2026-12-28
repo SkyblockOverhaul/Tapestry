@@ -228,11 +228,11 @@ class PetTrackerTest {
     @Test
     fun overflowXpCountsLevelsWithAnOptionalOverride() {
         val xp = mapOf("petXp" to mapOf("petOverflow" to "true"))
-        val level = mapOf("petName" to mapOf("petEndless" to "true"))
+        val level = mapOf("petLevel" to mapOf("petEndless" to "true"))
         assertEquals(false, PetLooks.overflowLevels(emptyMap()))
         assertEquals(true, PetLooks.overflowLevels(xp))
         assertEquals(true, PetLooks.overflowLevels(level))
-        assertEquals(false, PetLooks.overflowLevels(xp + ("petName" to mapOf("petEndless" to "false"))))
+        assertEquals(false, PetLooks.overflowLevels(xp + ("petLevel" to mapOf("petEndless" to "false"))))
     }
 
     @Test
@@ -256,5 +256,85 @@ class PetTrackerTest {
         assertEquals("d", tracker.current?.uuid)
         assertEquals("skin", tracker.current?.icon)
         assertEquals("4", tracker.current?.mark)
+    }
+
+    @Test
+    fun keepsTheSkinWhenOnlyTheTabHasAStar() {
+        val skinned = griffin.copy(icon = "skin")
+        tracker.exact(skinned, true)
+        now += 10_000L
+        val start = griffin.kind.start(PetTier.LEGENDARY, griffin.level)
+        tab("§7[Lvl ${griffin.level}] §6Griffin§d ✦", "%,d/900k XP (1%%)".format(Locale.ROOT, 16_351_000L - start))
+        assertEquals(listOf("a", "skin", "d"), tracker.current?.let { listOf(it.uuid, it.icon, it.mark) })
+        tracker.exact(skinned.copy(xp = 16_351_000.0), true)
+        assertEquals("d", tracker.current?.mark)
+        tracker.exact(griffin.copy(icon = "other"), true)
+        assertNull(tracker.current?.mark)
+    }
+
+    @Test
+    fun keepsTheSkinOfAPetThatIsFarFromItsSavedXp() {
+        tracker.exact(griffin.copy(icon = "skin"), false)
+        tracker.exact(wolf, true)
+        now += 10_000L
+        tab("§7[Lvl 100] §6Griffin§d ✦", "+5,000,000 XP")
+        assertEquals("GRIFFIN" to "skin", tracker.current?.let { it.id to it.icon })
+    }
+
+    @Test
+    fun starStillTellsTwoPetsApart() {
+        tracker.exact(griffin.copy(icon = "plain"), false)
+        tracker.exact(griffin.copy(icon = "skin", mark = "d", uuid = "s"), false)
+        tab("§7[Lvl ${griffin.level}] §6Griffin§d ✦", "5 XP")
+        assertEquals("s", tracker.current?.uuid)
+        tracker.exact(griffin.copy(icon = "plain"), true)
+        tracker.chat(Tinted.of("§cAutopet §eequipped your §7[Lvl ${griffin.level}] §6Griffin§d ✦§e! §a§lVIEW RULE")) { emptyList() }
+        assertEquals("s", tracker.current?.uuid)
+    }
+
+    private val dragonLine = "\u00a77[Lvl 200] \u00a76[190\u2726] Golden Dragon"
+
+    private fun autopet(name: String, item: String? = null) = tracker.chat(Tinted.of("\u00a7cAutopet \u00a7eequipped your $name" + "\u00a7e! \u00a7a\u00a7lVIEW RULE")) {
+        listOfNotNull(item?.let { Tinted.of("\u00a77Held Item: \u00a76$it") }, Tinted.of("\u00a7aWhen:"), Tinted.of("\u00a77On miniboss kill"))
+    }
+
+    @Test
+    fun takesTheTabSoonAfterAutopetAndRemembersThePet() {
+        autopet(dragonLine, "Hephaestus Remedies")
+        assertEquals(200, tracker.current?.level)
+        tab(dragonLine, "+357,288,451 XP", "\u00a76Hephaestus Remedies")
+        val unknown = tracker.current!!.xp
+        now += 500L
+        tab(dragonLine, "+357,288,451 XP", "\u00a76Hephaestus Remedies")
+        val full = tracker.current!!.xp
+        assertEquals(357_288_451.0, full - unknown, 1.0)
+        autopet("\u00a77[Lvl ${griffin.level}] \u00a76Griffin", "Four-Eyed Fish")
+        assertEquals("a", tracker.current?.uuid)
+        now += 500L
+        autopet(dragonLine, "Hephaestus Remedies")
+        assertEquals(full, tracker.current!!.xp, 1.0)
+        tracker.actionBar("+100 Combat (1,000/5,000)")
+        val grown = tracker.current!!.xp
+        assertTrue(grown > full)
+        autopet("\u00a77[Lvl ${griffin.level}] \u00a76Griffin", "Four-Eyed Fish")
+        autopet(dragonLine, "Hephaestus Remedies")
+        assertEquals(grown, tracker.current!!.xp, 1.0)
+    }
+
+    @Test
+    fun knowsADragonFromAMenuWithoutAStar() {
+        tracker.exact(Pet("GOLDEN_DRAGON", PetTier.LEGENDARY, 567_000_000.0, icon = "skin", uuid = "d"), false)
+        autopet(dragonLine)
+        assertEquals(listOf("d", "skin", 567_000_000.0), tracker.current?.let { listOf(it.uuid, it.icon, it.xp) })
+    }
+
+    @Test
+    fun theOldPetInTheTabNeverCountsAfterAutopet() {
+        autopet(dragonLine)
+        repeat(8) {
+            now += 500L
+            tab("\u00a77[Lvl ${griffin.level}] \u00a76Griffin", "5 XP")
+            assertEquals("GOLDEN_DRAGON", tracker.current?.id)
+        }
     }
 }

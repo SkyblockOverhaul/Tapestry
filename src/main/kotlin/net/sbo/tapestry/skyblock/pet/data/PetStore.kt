@@ -41,6 +41,7 @@ internal class PetStore(private val file: Path) {
     private fun filled(box: PetBox): PetBox {
         requireNotNull(box.shared)
         requireNotNull(box.shards)
+        box.loose.values.removeIf { it.id == null || it.tier == null }
         box.pets.values.removeIf { it.id == null || it.tier == null }
         return box
     }

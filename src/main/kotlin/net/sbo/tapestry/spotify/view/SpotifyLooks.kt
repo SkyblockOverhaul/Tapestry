@@ -3,6 +3,7 @@ package net.sbo.tapestry.spotify.view
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.style.Looks
+import net.sbo.tapestry.style.withGrowth
 import net.sbo.tapestry.style.withImage
 
 /** The style parts of the Spotify element. The defaults mirror skyblock.css. */
@@ -30,7 +31,7 @@ internal object SpotifyLooks {
             StyleProp.BOX_WIDTH to WIDTH.toString(), StyleProp.PADDING to "5", StyleProp.GAP to GAP.toString(), StyleProp.ALIGN to "left",
             StyleProp.RADIUS to "4", StyleProp.BACKGROUND to Looks.PANEL, StyleProp.COVER_GROUND to "false",
             StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to Looks.OUTLINE
-        ).withImage()),
+        ).withGrowth().withImage()),
         StylePart(COVER, "Cover", linkedMapOf(
             StyleProp.COVER_PLACE to "left", StyleProp.COVER_SIZE to COVER_SIZE.toString(), StyleProp.RADIUS to "3", StyleProp.COVER_GRAY to "false",
             StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to Looks.OUTLINE

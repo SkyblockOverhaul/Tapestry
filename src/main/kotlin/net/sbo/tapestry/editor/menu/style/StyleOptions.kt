@@ -54,7 +54,8 @@ internal fun NodeBuilder.tabs(screen: HudEditorScreen, target: EditorTarget, pan
 internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget, chosen: StylePart, actions: NodeBuilder.() -> Unit = {}) {
     val style = screen.settings.styles[target.editorId].orEmpty()
     val values = style[chosen.key].orEmpty()
-    fun current(key: String) = values[key] ?: chosen.defaults.entries.firstOrNull { it.key.key == key }?.value
+    fun current(key: String) = values[key]
+        ?: chosen.defaults.entries.firstOrNull { it.key.key == key }?.let { StyleChanges.base(target, chosen, it.key, style) ?: it.value }
     val note = (if (placed(screen, target)) 24 else 0) + areaHeight(target)
     val limitHeight = when {
         target !== SkyBlockHud.board && !(target === VanillaHud.playerList && screen.menu.part == Looks.SECTIONS) -> {

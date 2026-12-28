@@ -16,6 +16,7 @@ import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.pet.PetFeed
 import net.sbo.tapestry.skyblock.pet.data.PetTier
+import net.sbo.tapestry.skyblock.pet.view.PetLooks
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.text.CodeChoice
 import net.sbo.tapestry.skyblock.text.ColorCodes
@@ -97,7 +98,7 @@ internal fun NodeBuilder.styleControl(
             numberInput(value = shown, min = prop.min, max = limit, className = "style-number", disabled = !enabled,
                 onChange = { set(it.toString(), true) })
         }
-        StyleKind.COLOR -> colorChoice(value, automatic(target), disabled = !enabled, onPick = ::set)
+        StyleKind.COLOR -> colorChoice(value, automatic(target, prop), disabled = !enabled, onPick = ::set)
         StyleKind.TOGGLE -> div(className = "menu-chips") {
             val on = value == "true"
             chip("Off", !on, disabled = !enabled) { set("false", true) }
@@ -140,8 +141,9 @@ private fun showName(screen: HudEditorScreen, target: EditorTarget) {
 }
 
 /** The ARGB color an element shows while none is stored, white for elements without an own one. */
-internal fun automatic(target: EditorTarget): Int {
+internal fun automatic(target: EditorTarget, prop: StyleProp? = null): Int {
     val tint = when {
+        prop == StyleProp.PET_DISC_COLOR -> PetLooks.disc(PetFeed.tracker.current?.shownTier ?: PetTier.LEGENDARY)
         target === VanillaHud.experienceBar -> ExperienceStyle.XP_COLOR
         target === VanillaHud.experienceLevel -> ExperienceStyle.LEVEL_COLOR
         target === SkyBlockHud.pet -> (PetFeed.tracker.current?.shownTier ?: PetTier.LEGENDARY).color

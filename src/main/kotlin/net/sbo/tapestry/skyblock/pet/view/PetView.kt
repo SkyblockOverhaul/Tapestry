@@ -71,7 +71,7 @@ internal class PetView(private val look: ElementLook) {
         val tier = pet.shownTier
         val circle = on(PetLooks.ICON, StyleProp.PET_DISC, false)
         val rim = on(PetLooks.RING, default = false)
-        val disc = if (circle) "background-color: ${StyleProp.rgba(tier.color.dropLast(2) + DISC_ALPHA)};" else ""
+        val disc = if (circle) "background-color: ${StyleProp.rgba(look.color(PetLooks.ICON, StyleProp.PET_DISC_COLOR) ?: PetLooks.disc(tier))};" else ""
         div(className = "pet-icon", style = "width: ${size}px; height: ${size}px; $disc") {
             if (rim) ring(pet, now, size)
             val head = if (circle || rim) (size * HEAD).roundToInt() else size
@@ -101,10 +101,22 @@ internal class PetView(private val look: ElementLook) {
     private fun NodeBuilder.name(pet: Pet, now: PetProgress) {
         val color = StyleProp.rgba(pet.shownTier.color)
         div(className = "pet-line pet-name", style = "color: $color; " + look.css(PetLooks.NAME)) {
+            val place = if (on(PetLooks.LEVEL)) look.value(PetLooks.LEVEL, StyleProp.PET_LEVEL_PLACE) ?: "right" else "off"
+            if (place == "front") level(now.level, place)
             span { tinted(pet.name, look.value(PetLooks.NAME, StyleProp.COLOR)) }
             if (pet.mark != null && on(PetLooks.NAME, StyleProp.PET_STAR)) star(pet.mark)
-            if (on(PetLooks.NAME, StyleProp.SHOW_LEVEL)) span(className = "pet-level") { +"Lv. ${now.level}" }
+            if (place == "name" || place == "right") level(now.level, place)
         }
+    }
+
+    private fun NodeBuilder.level(level: Int, place: String) {
+        val text = when (look.value(PetLooks.LEVEL, StyleProp.PET_LEVEL_TEXT)) {
+            "long" -> "Level $level"
+            "brackets" -> "[Lvl $level]"
+            "number" -> level.toString()
+            else -> "Lv. $level"
+        }
+        span(className = "pet-level pet-level-$place", style = PetLooks.levelCss(look.source)) { tinted(text, look.value(PetLooks.LEVEL, StyleProp.COLOR)) }
     }
 
     /** The pixel star of Minecraft only fits the font of Minecraft. Any other font gets a smooth one with the same shadow or outline. */
@@ -135,8 +147,10 @@ internal class PetView(private val look: ElementLook) {
 
     private fun NodeBuilder.progress(pet: Pet, now: PetProgress) {
         val numbers = PetNumbers(look.value(PetLooks.XP, StyleProp.PET_NUMBERS) ?: "auto")
-        val percent = if (now.needed > 0L && on(PetLooks.XP, StyleProp.PET_PERCENT)) String.format(Locale.ROOT, "%.1f%%", now.percent) else null
+        val unknown = pet.maxed && pet.progress < 1.0
+        val percent = if (now.needed > 0L && !unknown && on(PetLooks.XP, StyleProp.PET_PERCENT)) String.format(Locale.ROOT, "%.1f%%", now.percent) else null
         val text = when {
+            unknown -> "Max level"
             overflow && pet.maxed -> "+" + numbers.amount(pet.progress) + " XP"
             now.needed > 0L -> numbers.pair(now.xp, now.needed) + " XP"
             else -> "Max level"
@@ -165,7 +179,6 @@ internal class PetView(private val look: ElementLook) {
         const val STAR = "tapestry:icons/glyph/skin_star.svg"
         const val STAR_EDGE = "tapestry:icons/glyph/skin_star-edge.svg"
         const val PAW = "tapestry:icons/glyph/pet.svg"
-        const val DISC_ALPHA = "38"
         const val HEAD = 0.62f
         const val BADGE = 0.44f
         const val MAX_SIZE = 1000

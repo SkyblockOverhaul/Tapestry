@@ -44,7 +44,7 @@ internal object Looks {
     ))
 
     val extra = listOf(
-        frame(StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3"),
+        frame(StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3", grows = true),
         StylePart(TEXT, "Text", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR))
     )
 
@@ -53,7 +53,7 @@ internal object Looks {
             StyleProp.CUSTOM_TEXT to "", StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR,
             StyleProp.ALIGN to "left"
         )),
-        frame(StyleProp.ELEMENT_NAME to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3")
+        frame(StyleProp.ELEMENT_NAME to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3", grows = true)
     )
 
     private val slots = StylePart(SLOTS, "Slots", linkedMapOf(
@@ -74,7 +74,7 @@ internal object Looks {
             StyleProp.BACKGROUND to "#0e0e10d1", StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to OUTLINE,
             StyleProp.BORDER_SIDES to "false", StyleProp.BORDER_TOP to OUTLINE, StyleProp.BORDER_RIGHT to OUTLINE,
             StyleProp.BORDER_BOTTOM to OUTLINE, StyleProp.BORDER_LEFT to OUTLINE
-        ).withImage()),
+        ).withGrowth().withImage()),
         StylePart(SECTIONS, "Sections", emptyMap()),
         StylePart(DISPLAY, "Display", linkedMapOf(
             StyleProp.SERVER_ICONS to ServerIcons.AUTO, StyleProp.COMPACT to "false",
@@ -133,7 +133,7 @@ internal object Looks {
         return argb and -0x1000000 or channel(16) or channel(8) or channel(0)
     }
 
-    /** The tab almost every element starts with. The properties of [own] come first in it, an [align] comes after the outline. */
+    /** The tab almost every element starts with. The properties of [own] come first in it, an [align] comes after the outline. With [grows] the user can choose the side that stays in place. */
     fun frame(
         vararg own: Pair<StyleProp, String>,
         radius: String = "4",
@@ -141,10 +141,14 @@ internal object Looks {
         align: String? = null,
         key: String = FRAME,
         title: String = "Frame",
-        titles: Map<StyleProp, String> = emptyMap()
+        titles: Map<StyleProp, String> = emptyMap(),
+        grows: Boolean = false
     ) = StylePart(key, title, linkedMapOf(
         *own, StyleProp.RADIUS to radius, StyleProp.BACKGROUND to background, StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to OUTLINE
-    ).apply { if (align != null) put(StyleProp.ALIGN, align) }.withImage(), titles)
+    ).apply {
+        if (align != null) put(StyleProp.ALIGN, align)
+        if (grows) withGrowth()
+    }.withImage(), titles)
 
     private fun statParts(extra: Pair<StyleProp, String>?) = listOf(
         frame(StyleProp.WIDTH to "90", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3", StyleProp.GAP to "2", align = "center"),

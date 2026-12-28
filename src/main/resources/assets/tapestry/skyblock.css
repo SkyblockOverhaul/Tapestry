@@ -29,7 +29,8 @@
 .pet-star { position: relative; width: 0.95em; height: 0.95em; flex-shrink: 0; }
 .pet-star-face { position: absolute; left: 0; top: 0; width: 0.95em; height: 0.95em; }
 .pet-star-edge { position: absolute; left: -0.158em; top: -0.158em; width: 1.267em; height: 1.267em; }
-.pet-level { margin-left: auto; padding-left: 4px; font-size: 0.9em; color: #f2f3f5; }
+.pet-level { font-size: 0.9em; color: #f2f3f5; }
+.pet-level-right { margin-left: auto; padding-left: 4px; }
 .pet-xp { gap: 6px; color: #d7dbe2; align-self: stretch; }
 .pet-percent { margin-left: auto; }
 .pet-bar { height: 2px; margin: 1px 0; border-radius: 1px; overflow: hidden; background-color: rgba(255, 255, 255, 0.15); }

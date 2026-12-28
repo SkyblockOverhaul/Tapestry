@@ -29,7 +29,15 @@ class StyleChangesTest {
 
     @Test
     fun turningLevelsOffCountsWhileOverflowXpTurnsThemOn() {
-        assertFalse(changed(PetLooks.NAME, StyleProp.PET_ENDLESS, "false"))
-        assertTrue(changed(PetLooks.NAME, StyleProp.PET_ENDLESS, "false", PetLooks.XP to mapOf(StyleProp.PET_OVERFLOW.key to "true")))
+        assertFalse(changed(PetLooks.LEVEL, StyleProp.PET_ENDLESS, "false"))
+        assertTrue(changed(PetLooks.LEVEL, StyleProp.PET_ENDLESS, "false", PetLooks.XP to mapOf(StyleProp.PET_OVERFLOW.key to "true")))
+    }
+
+    @Test
+    fun theLevelOfThePetFollowsItsName() {
+        val name = PetLooks.NAME to mapOf("shadow" to "outline", "size" to "12")
+        assertFalse(changed(PetLooks.LEVEL, StyleProp.SHADOW, "outline", name))
+        assertFalse(changed(PetLooks.LEVEL, StyleProp.SIZE, "11", name))
+        assertTrue(changed(PetLooks.LEVEL, StyleProp.SHADOW, "true", name))
     }
 }

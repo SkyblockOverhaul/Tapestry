@@ -35,7 +35,8 @@ internal object StyleHints {
         ChatStyle.EXTRAS -> "Repeats, history, animation, search and copy"
         PetLooks.ICON -> "Place, size and circle of the pet"
         PetLooks.RING -> "The circle that fills up with XP"
-        PetLooks.NAME -> "The name and level of your pet"
+        PetLooks.NAME -> "Font and color of the name, and the star of a skin"
+        PetLooks.LEVEL -> "Text, place and look of the level"
         PetLooks.ITEM -> "The item your pet holds"
         PetLooks.XP -> "XP until the next level, the total and the overflow"
         PetLooks.SHARED -> "The pets in your Exp Share slots"
@@ -80,6 +81,8 @@ internal object StyleHints {
         CHAT_RIGHT_CLICK -> if (key == "copy") "Copies the message" else null
         TWITCH_NAMES -> if (key == "twitch") "Everyone has their own color from Twitch" else "All names in the color you choose"
         PET_NUMBERS -> when (key) { "auto" -> "1,234/5.6k"; "short" -> "1.2k/5.6k"; else -> "1,234/5,600" }
+        GROW_X -> when (key) { "auto" -> "The side closer to the edge of the screen"; "center" -> "Grows to both sides"; else -> "The $key side never moves" }
+        GROW_Y -> when (key) { "auto" -> "The top, or the bottom low on the screen"; "center" -> "Grows up and down"; else -> "The $key never moves" }
         LABEL -> when (key) { "text" -> "Only the name"; "icon" -> "Only the icon"; else -> "Icon and name" }
         else -> null
     }
@@ -89,6 +92,7 @@ internal object StyleHints {
             SpotifyLooks.LABEL -> "Shows the small text above the song"
             SpotifyLooks.ARTIST -> "Shows the line with the artist"
             PetLooks.RING -> "Shows the XP as a ring around the pet"
+            PetLooks.LEVEL -> "Shows the level of your pet"
             PetLooks.ITEM -> "Shows the name of the held item"
             PetLooks.XP -> "Shows XP progress toward the next level"
             PetLooks.SHARED -> "Shows the pets that get a share of the XP"
@@ -100,6 +104,7 @@ internal object StyleHints {
             Looks.ROWS -> allSections(prop)
             Looks.NAME -> "The color of the name or icon"
             PetLooks.NAME -> "Empty follows the rarity of the pet"
+            PetLooks.LEVEL -> "The color of the level"
             PetLooks.ITEM -> "Empty follows the rarity of the item"
             Looks.TEXT -> "The color of text that has no color of its own"
             SpotifyLooks.BUTTONS -> "The color of the buttons"
@@ -162,6 +167,8 @@ internal object StyleHints {
         ICON_OUTLINE -> "A dark line around the icon, easier to see on bright ground"
         FONT -> "Inter, the Minecraft font or your own font file. Drop a TTF or OTF on the editor to add one"
         ALIGN -> "On which side the content starts"
+        GROW_X -> "Which side stays in place when the width changes"
+        GROW_Y -> "Which side stays in place when the height changes"
         LABEL -> "Shows the name as a word, as an icon or both"
         XP_LABEL -> "What stands next to the bar"
         SHOW_ICON -> "Shows the icon next to the value"
@@ -272,7 +279,10 @@ internal object StyleHints {
         MUSIC_SWAP -> "The animation when the next song starts"
         MUSIC_IN -> "The animation when the element shows up"
         MUSIC_OUT -> "The animation when the element goes away"
-        PET_DISC -> "A circle in the color of the rarity behind the pet"
+        PET_DISC -> "A circle behind the pet"
+        PET_DISC_COLOR -> "Empty follows the rarity of the pet"
+        PET_LEVEL_TEXT -> "How the level is written"
+        PET_LEVEL_PLACE -> "Where the level stands"
         PET_BADGE -> "Shows the held item in the corner of the pet"
         PET_STAR -> "Shows the star of a pet with a skin"
         PET_ENDLESS -> "Each full bar after max adds a level. Reset to follow the Overflow XP setting"

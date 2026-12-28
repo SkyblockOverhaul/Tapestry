@@ -8,6 +8,9 @@ internal class PetBox {
     /** All pets by their uuid. */
     val pets = LinkedHashMap<String, Pet>()
 
+    /** Pets the player list showed with their XP while no menu did, so they have no uuid. The key is what a chat message tells about them. */
+    val loose = LinkedHashMap<String, Pet>()
+
     /** The uuid of the active pet. */
     var current: String? = null
 
@@ -21,17 +24,42 @@ internal class PetBox {
 
     /**
      * The only pet that fits everything that is known, or null. With [itemKnown] a missing [item] means that it holds none.
-     * Hypixel does not color the star the same everywhere for skins that show the overflow level, so without a match any star counts.
+     * The star is only a hint. Hypixel does not color it the same everywhere, and some menus leave it out. So without a match any star
+     * counts, and then the star does not matter.
      */
-    fun find(read: PetRead, item: String? = null, itemKnown: Boolean = item != null, markKnown: Boolean = read.mark != null, xp: Double? = null) =
-        only(read, item, itemKnown, markKnown, xp) ?: read.mark?.let { only(read, item, itemKnown, null, xp) }
-
-    /** Null for [markKnown] takes every pet with a star. */
-    private fun only(read: PetRead, item: String?, itemKnown: Boolean, markKnown: Boolean?, xp: Double?) =
-        pets.values.singleOrNull { pet ->
-            fits(pet, read, item, itemKnown, markKnown == true) && (markKnown != null || pet.mark != null) && (read.level == null || pet.level == read.level) &&
+    fun find(read: PetRead, item: String? = null, itemKnown: Boolean = item != null, markKnown: Boolean = read.mark != null, xp: Double? = null): Pet? {
+        fun only(star: (Pet) -> Boolean) = pets.values.singleOrNull { pet ->
+            star(pet) && fits(pet, read, item, itemKnown, false) && (read.level == null || pet.level == read.level) &&
                 (xp == null || abs(pet.xp - xp) <= (xp * XP_ERROR).coerceAtLeast(1.0))
         }
+        if (!markKnown) return only { true }
+        return only { it.mark == read.mark } ?: only { read.mark != null && it.mark != null } ?: only { true }
+    }
+
+    private fun key(id: String, tier: PetTier, item: String?) = "$id/${tier.code}/${item.orEmpty()}"
+
+    fun isLoose(pet: Pet) = pet.uuid == null && key(pet.id, pet.shownTier, pet.item) in loose
+
+    fun putLoose(pet: Pet) {
+        loose[key(pet.id, pet.shownTier, pet.item)] = pet
+    }
+
+    /** The saved XP is only right for a pet that did not fall behind the [level] of the message. */
+    fun findLoose(read: PetRead, item: String?, itemKnown: Boolean) = loose.values.singleOrNull { pet ->
+        fits(pet, read, item, itemKnown, false) && (read.level == null || pet.level in read.level - 1..read.level)
+    }
+
+    /** A menu showed all there is to know, so the pet needs no second entry. */
+    fun dropLoose(pet: Pet) {
+        loose.remove(key(pet.id, pet.shownTier, pet.item))
+    }
+
+    /** Whether a known pet of this name has exactly this star. */
+    fun starred(read: PetRead) = pets.values.any { it.mark == read.mark && PetCatalog.matches(it.kind, read.name) }
+
+    /** The skin for a pet that fits none of the known ones, when all known ones of its kind look the same. */
+    fun icon(read: PetRead): String? =
+        pets.values.filter { fits(it, read, null, itemKnown = false, markKnown = false) }.mapTo(HashSet()) { it.icon }.singleOrNull()
 
     /**
      * For a pet that got XP while nobody watched, so it is further than its saved state. A second pet that could be it gives null, also one

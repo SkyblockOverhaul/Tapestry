@@ -242,7 +242,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
             require(editor.areas.size <= 4096)
             require(template.elements.size <= 4096 && editor.styles.size <= 4096)
             template.elements.values.forEach(HudLayout::check)
-            return template
+            return template.copy(editor = editor.copy(styles = StyleUpgrade.of(editor.styles)))
         }
     }
 }

@@ -90,11 +90,23 @@ internal abstract class PlacedElement(
         settle()
     }
 
-    val growsLeft get() = !moving && Growth.toLeft(layout.x(width), placedWidth * scale, width)
+    /** The sides the user chose to stay in place, see [Growth]. */
+    private var keptX: String? = null
+    private var keptY: String? = null
+
+    /** A change in the editor starts from where the element is now, so it never jumps. */
+    protected fun keep(x: String?, y: String?, editing: Boolean) {
+        if (x == keptX && y == keptY) return
+        if (editing && !moving && width > 0 && exactWidth > 0f) commitPosition()
+        keptX = x
+        keptY = y
+    }
+
+    val growsLeft get() = !moving && Growth.toLeft(layout.x(width), placedWidth * scale, width, keptX)
 
     private fun settle() = put(
-        Growth.left(layout.x(width), placedWidth * scale, drawnWidth, width),
-        Growth.top(layout.y(height), placedHeight * scale, drawnHeight, height)
+        Growth.left(layout.x(width), placedWidth * scale, drawnWidth, width, keptX),
+        Growth.top(layout.y(height), placedHeight * scale, drawnHeight, height, keptY)
     )
 
     /** Takes over the size at scale 1 and lets the element grow. Runs every frame and without a change only compares two numbers. */

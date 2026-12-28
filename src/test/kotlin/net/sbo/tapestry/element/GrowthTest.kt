@@ -24,6 +24,18 @@ class GrowthTest {
     }
 
     @Test
+    fun keepsTheChosenSide() {
+        assertEquals(530f, Growth.left(530f, 100f, 140f, 640, "left"))
+        assertEquals(-30f, Growth.left(10f, 100f, 140f, 640, "right"))
+        assertEquals(510f, Growth.left(530f, 100f, 140f, 640, "center"))
+        assertEquals(490f, Growth.left(530f, 100f, 140f, 640, "auto"))
+        assertEquals(300f, Growth.top(300f, 40f, 70f, 360, "top"))
+        assertEquals(70f, Growth.top(100f, 40f, 70f, 360, "bottom"))
+        assertTrue(Growth.toLeft(10f, 100f, 640, "right"))
+        assertFalse(Growth.toLeft(530f, 100f, 640, "left"))
+    }
+
+    @Test
     fun staysWithoutAKnownSize() {
         assertEquals(530f, Growth.left(530f, 0f, 140f, 640))
         assertEquals(530f, Growth.left(530f, 100f, 0f, 640))
