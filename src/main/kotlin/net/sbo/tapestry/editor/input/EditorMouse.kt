@@ -18,6 +18,9 @@ import net.sbo.tapestry.editor.move.ElementDrag
  */
 internal class EditorMouse(private val screen: HudEditorScreen, private val panel: EditorPanel) {
     private var pressed: EditorTarget? = null
+
+    /** What was selected below the mouse before the press. Another click on the same spot then goes on to the next element. */
+    private var before: EditorTarget? = null
     private var pressX = 0.0
     private var pressY = 0.0
     private val hits get() = screen.hits
@@ -32,7 +35,8 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
      */
     fun clicked(click: MouseButtonEvent): Boolean? {
         if (panel.binding != null && !primary(click)) return panel.bound(InputConstants.Type.MOUSE.getOrCreate(click.button()))
-        if (panel.covered || hits.overPopover(click.x, click.y) || !panel.menuOpen && hits.dropdown) return null
+        if (panel.covered || panel.tour.covers(click.x.toInt(), click.y.toInt()) || hits.overPopover(click.x, click.y) || !panel.menuOpen && hits.dropdown) return null
+        before = screen.selected?.takeIf { hits.under(it, click.x, click.y) }
         if (panel.menuOpen) {
             if (panel.menu.contains(click.x.toInt(), click.y.toInt()) || hits.overMenu(click.x, click.y)) {
                 if (primary(click) && panel.menu.grab(screen, click.x, click.y)) {
@@ -50,7 +54,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
             }
             if (hits.overSwitches(click.x, click.y)) return null
             val hit = if (Tapestry.enabled && !hits.overPanel(click.x, click.y)) hits.targetAt(click.x, click.y, true) else null
-            if (hit == null) panel.options(null) else if (hit !== panel.menu.target) panel.options(hit)
+            if (hit == null) panel.options(null) else if (hit !== panel.menu.target && before == null) panel.options(hit)
         }
         if (Tapestry.enabled && click.button() == InputConstants.MOUSE_BUTTON_RIGHT && !hits.overPanel(click.x, click.y)) {
             val target = hits.targetAt(click.x, click.y, true) ?: return false
@@ -66,7 +70,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
         pressed = if (Tapestry.enabled) hits.targetAt(click.x, click.y, true) else null
         pressX = click.x
         pressY = click.y
-        val target = hits.targetAt(click.x, click.y, false)
+        val target = hits.grabAt(click.x, click.y)
         screen.select(target ?: pressed)
         if (target == null) return true
         panel.reveal(target)
@@ -84,7 +88,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
     }
 
     /**
-     * A press without movement opens the menu of the element and selects it. The press may have selected the element below a locked one,
+     * A press without movement opens the menu of the element and selects it. On an element that was selected already it takes the next one below. The press may have selected the element below a locked one,
      * so the selection is checked even when the menu is open already.
      */
     fun released(click: MouseButtonEvent): Boolean? {
@@ -93,7 +97,9 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
             return true
         }
         if (primary(click) && panel.drag(click.x, click.y)) return panel.release()
-        val clicked = pressed?.takeIf { primary(click) && !drag.moved && near(click) }
+        val clicked = pressed?.takeIf { primary(click) && !drag.moved && near(click) }?.let { top ->
+            before?.let { hits.below(it, click.x, click.y) } ?: top
+        }
         if (primary(click)) pressed = null
         val dragged = drag.draggingElement && primary(click)
         if (dragged) drag.release(click.x, click.y)
@@ -111,7 +117,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
     fun scrolled(mouseX: Double, mouseY: Double, vertical: Double): Boolean? {
         if (panel.menu.copying) return true
         val target = screen.selected
-        if (panel.covered || hits.overPopover(mouseX, mouseY) || panel.menuOpen && hits.overMenu(mouseX, mouseY) ||
+        if (panel.covered || panel.tour.covers(mouseX.toInt(), mouseY.toInt()) || hits.overPopover(mouseX, mouseY) || panel.menuOpen && hits.overMenu(mouseX, mouseY) ||
             panel.menu.contains(mouseX.toInt(), mouseY.toInt()) || target == null || target.locked || target.hidden || hits.overPanel(mouseX, mouseY)
         ) {
             return null

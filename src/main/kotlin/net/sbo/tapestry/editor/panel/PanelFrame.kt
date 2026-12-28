@@ -41,6 +41,13 @@ internal class PanelFrame(private val panel: EditorPanel) {
         top = 6 + (rangeY * screen.settings.panelY.coerceIn(0f, 1f)).toInt()
     }
 
+    /** The middle of the wider free side next to the panel, for a card with this [width]. */
+    fun beside(width: Int): Int {
+        val right = left + if (collapsed) 34 else panelWidth
+        val middle = if (left >= screen.width - right) left / 2 else (right + screen.width) / 2
+        return middle.coerceIn(width / 2, (screen.width - width / 2).coerceAtLeast(width / 2))
+    }
+
     fun contains(x: Int, y: Int): Boolean {
         val w = if (collapsed) 34 else panelWidth
         val h = if (collapsed) 20 else panelHeight

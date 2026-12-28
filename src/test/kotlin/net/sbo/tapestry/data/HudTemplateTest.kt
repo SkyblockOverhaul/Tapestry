@@ -137,6 +137,25 @@ class HudTemplateTest {
     }
 
     @Test
+    fun groupsTravelWithTheirElements() {
+        val ids = listOf("a:1", "a:2", "a:3")
+        val template = HudTemplate(HudTemplate.VERSION, EditorSettings(groups = mapOf("GAME" to listOf(ids))), ids.associateWith { HudLayout() })
+        val base = SavedProfile(EditorSettings(groups = mapOf("GAME" to listOf(listOf("a:1", "b:1", "b:2"), listOf("a:2", "b:3")), "CHAT" to listOf(listOf("b:1", "b:2")))), emptyMap())
+        for (settings in listOf(true, false)) assertEquals(template.editor?.groups, template.merge(base, settings, styles = true, complete = true).editor.groups)
+        val partial = template.merge(base, settings = false, styles = true, complete = false).editor.groups
+        assertEquals(mapOf("GAME" to listOf(listOf("b:1", "b:2"), ids), "CHAT" to listOf(listOf("b:1", "b:2"))), partial)
+    }
+
+    @Test
+    fun anImportKeepsTheSetupOfTheOwnEditor() {
+        val own = EditorSettings(toured = true, simple = false, panelX = 0f, grid = false, sbo = false)
+        val shared = HudTemplate(HudTemplate.VERSION, EditorSettings(toured = false, simple = true, panelX = 1f, grid = true, petHud = true), emptyMap())
+        val editor = shared.merge(SavedProfile(own, emptyMap()), settings = true, styles = true, complete = true).inEditorOf(own).editor
+        assertEquals(EditorSettings(petHud = true).withEditorOf(own).copy(sbo = true, vanilla = true), editor)
+        assertTrue(editor.toured && editor.panelX == 0f && !editor.grid && !editor.simple)
+    }
+
+    @Test
     fun anImportedTextNeverReplacesAnOwnOne() {
         val id = "tapestry:text-1"
         fun profile(text: String) = EditorSettings(texts = listOf(id), styles = mapOf(id to mapOf("text" to mapOf("customText" to text))))

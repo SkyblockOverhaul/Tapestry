@@ -1,6 +1,7 @@
 package net.sbo.tapestry.skyblock.scoreboard
 
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.skyblock.text.LiveValues
 import net.sbo.tapestry.skyblock.text.Placeholder
 import net.sbo.tapestry.style.ElementLook
@@ -101,7 +102,7 @@ internal object SidebarRows {
             compact -> LineFormat.compact(line)
             else -> line
         }
-        val label = values?.get(StyleProp.PREFIX.key)?.trim()?.take(MAX_LABEL).orEmpty()
+        val label = values?.get(StyleProp.PREFIX.key)?.trim()?.take(MAX_LABEL)?.let(ColorCodes::paint).orEmpty()
         val rename = if (section == Section.PURSE && formatted.startsWith("Piggy:") &&
             values?.get(StyleProp.PIGGY_LABEL.key) == "purse" && label.isEmpty()
         ) "Purse" else label

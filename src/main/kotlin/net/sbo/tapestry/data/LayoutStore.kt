@@ -7,6 +7,7 @@ import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.Executors
 import net.minecraft.client.Minecraft
 import net.sbo.tapestry.api.editor.EditorSettings
@@ -30,8 +31,18 @@ internal object LayoutStore {
     private val backup = file.resolveSibling("layout.json.bak")
     val folder: Path get() = file.parent
 
-    /** The UUID of the player without dashes. All files of an account go by it. */
-    fun accountOf(mc: Minecraft) = mc.user.profileId.toString().replace("-", "")
+    private var lastId: UUID? = null
+    private var lastAccount = ""
+
+    /** The UUID of the player without dashes. All files of an account go by it. Some elements ask every tick, so the text is kept. */
+    fun accountOf(mc: Minecraft): String {
+        val id = mc.user.profileId
+        if (id != lastId) {
+            lastId = id
+            lastAccount = id.toString().replace("-", "")
+        }
+        return lastAccount
+    }
 
     fun close() = worker.close()
 

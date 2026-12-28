@@ -1,6 +1,7 @@
 package net.sbo.tapestry.data
 
 import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.element.HudOrder
 
 internal val SCALES = 0.5f..5f
 
@@ -14,6 +15,7 @@ internal fun HudLayout.fitted(): HudLayout {
     return copy(
         offsetX = offsetX.finite(0f), offsetY = offsetY.finite(0f), scale = scale.finite(1f).coerceIn(SCALES),
         opacity = opacity.finite(1f).coerceIn(0f, 1f), width = width.finite(0f), height = height.finite(0f),
+        layer = layer.coerceIn(HudOrder.RANGE),
         overrides = overrides.mapValues { it.value.fitted() }
     )
 }
@@ -22,6 +24,6 @@ internal fun HudLayout.fitted(): HudLayout {
 internal fun HudLayout.check() {
     requireNotNull(anchor)
     require(offsetX.isFinite() && offsetY.isFinite() && width.isFinite() && height.isFinite())
-    require(scale in SCALES && opacity in 0f..1f)
+    require(scale in SCALES && opacity in 0f..1f && layer in HudOrder.RANGE)
     overrides.values.forEach(HudLayout::check)
 }

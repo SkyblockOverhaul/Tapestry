@@ -4,6 +4,7 @@ import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorTarget
+import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudBounds
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.hud.HudLayout
@@ -18,7 +19,7 @@ internal abstract class PlacedElement(
     final override val id: String,
     private val title: String,
     private val initial: HudLayout
-) : EditorTarget, HudSource {
+) : EditorTarget, HudSource, HudPiece {
     /** The name the user gave it, or null. */
     var alias: String? = null
     final override val label get() = alias ?: title
@@ -53,6 +54,7 @@ internal abstract class PlacedElement(
     final override val scale get() = layout.scale
     final override val hidden get() = layout.hidden
     final override val locked get() = layout.locked
+    final override val layer get() = base.layer
 
     /** True outside SkyBlock for an element that only shows there. The editor then treats it like one of another area. */
     var offstage = false
@@ -133,12 +135,15 @@ internal abstract class PlacedElement(
         renderY = y.coerceIn(0f, (height - drawnHeight).coerceAtLeast(0f))
     }
 
-    private fun placed(scale: Float) =
-        layout.moved(renderX, renderY, scale, width, height).copy(width = exactWidth, height = exactHeight)
+    private fun placed(scale: Float): HudLayout {
+        val anchor = Anchor.around(renderX, renderY, exactWidth * scale, exactHeight * scale, width, height)
+        return layout.moved(anchor, renderX, renderY, scale, width, height).copy(width = exactWidth, height = exactHeight)
+    }
 
     override fun commitPosition() = change(placed(scale))
     override fun scaleTo(value: Float) = change(placed(value))
     override fun visibility(hidden: Boolean) = change(layout.copy(hidden = hidden))
     override fun lock(locked: Boolean) = change(layout.copy(locked = locked))
     override fun reset() = change(initial)
+    override fun layerTo(value: Int) = restore(base.copy(layer = value))
 }

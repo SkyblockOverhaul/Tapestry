@@ -45,12 +45,12 @@ internal object Looks {
 
     val extra = listOf(
         frame(StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3"),
-        StylePart(TEXT, "Text", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false"))
+        StylePart(TEXT, "Text", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR))
     )
 
     val text = listOf(
         StylePart(TEXT, "Text", linkedMapOf(
-            StyleProp.CUSTOM_TEXT to "", StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false",
+            StyleProp.CUSTOM_TEXT to "", StyleProp.FONT to FONT, StyleProp.COLOR to "#f2f3f5ff", StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR,
             StyleProp.ALIGN to "left"
         )),
         frame(StyleProp.ELEMENT_NAME to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3")
@@ -90,13 +90,14 @@ internal object Looks {
      */
     fun sectionPart(section: Section?, all: Map<String, String>): StylePart {
         if (section == null) return StylePart(ROWS, "All sections", linkedMapOf(
-            StyleProp.FONT to FONT, StyleProp.COLOR to "", StyleProp.SIZE to "9", StyleProp.SHADOW to "false", StyleProp.ALIGN to "left"
+            StyleProp.FONT to FONT, StyleProp.COLOR to "", StyleProp.SIZE to "9", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR, StyleProp.ALIGN to "left"
         ))
         val align = if (section == Section.TITLE) "center" else all[StyleProp.ALIGN.key] ?: "left"
         return StylePart(section.part, section.title, linkedMapOf(
             StyleProp.FONT to (all[StyleProp.FONT.key] ?: FONT),
             StyleProp.COLOR to (all[StyleProp.COLOR.key] ?: section.color), StyleProp.SIZE to (all[StyleProp.SIZE.key] ?: "9"),
-            StyleProp.SHADOW to (all[StyleProp.SHADOW.key] ?: "false"), StyleProp.ALIGN to align
+            StyleProp.SHADOW to (all[StyleProp.SHADOW.key] ?: "false"),
+            StyleProp.TEXT_EDGE to (all[StyleProp.TEXT_EDGE.key] ?: StyleProp.EDGE_COLOR), StyleProp.ALIGN to align
         ).apply {
             when (section) {
                 Section.TITLE, Section.FOOTER, Section.CUSTOM -> put(StyleProp.CUSTOM_TEXT, "")
@@ -147,10 +148,10 @@ internal object Looks {
 
     private fun statParts(extra: Pair<StyleProp, String>?) = listOf(
         frame(StyleProp.WIDTH to "90", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "3", StyleProp.GAP to "2", align = "center"),
-        StylePart(VALUE, "Value", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "", StyleProp.SIZE to "8", StyleProp.SHADOW to "false")),
+        StylePart(VALUE, "Value", linkedMapOf(StyleProp.FONT to FONT, StyleProp.COLOR to "", StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR)),
         StylePart(NAME, "Name", linkedMapOf(
             StyleProp.LABEL to "text", StyleProp.ICON_SIZE to ICON_SIZE.toString(), StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false",
-            StyleProp.FONT to FONT, StyleProp.COLOR to "#dbdee1ff", StyleProp.SIZE to "7", StyleProp.SHADOW to "false"
+            StyleProp.FONT to FONT, StyleProp.COLOR to "#dbdee1ff", StyleProp.SIZE to "7", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         )),
         bar(TRACK_WIDTH, "", extra)
     )

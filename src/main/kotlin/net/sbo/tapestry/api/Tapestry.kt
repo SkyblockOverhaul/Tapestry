@@ -58,6 +58,9 @@ object Tapestry {
     internal val sourceLabel get() = host?.sourceLabel
     private var opened = false
     private var account = ""
+
+    /** True until the first join and after every disconnect. A proxy like the one of Hypixel sends a new login for every island without one. */
+    private var left = true
     private var active: AccountLayout? = null
     private val sources = linkedMapOf<String, HudSource>()
     private var openWhenReady = false
@@ -81,10 +84,19 @@ object Tapestry {
         TextureLibrary.onChange(refresh)
         FontLibrary.onChange(refresh)
         ClientPlayConnectionEvents.JOIN.register { _, _, mc ->
-            if (host == null) init(LayoutStore.accountOf(mc), StandaloneSwitch.enabled)
+            if (host == null) joined(LayoutStore.accountOf(mc))
         }
-        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> openWhenReady = false }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            left = true
+            openWhenReady = false
+        }
         ClientLifecycleEvents.CLIENT_STOPPING.register { if (host == null) close() }
+    }
+
+    private fun joined(own: String) {
+        val stays = !left && enabled && account == own
+        left = false
+        if (!stays) init(own, StandaloneSwitch.enabled)
     }
 
     /**

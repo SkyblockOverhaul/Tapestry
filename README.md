@@ -11,7 +11,7 @@
 
 Tapestry puts your whole HUD into one editor. Move, scale, group and style the Minecraft HUD, your SkyBlock stats, the scoreboard, the tab list, the chat and more, all with live preview. It runs on Minecraft 26.2, 26.3, 26.4 and 26.4.1 with Fabric.
 
-Open the editor with `/tapestry`. Nothing changes on your screen until you turn something on.
+Open the editor with `/tapestry`. Nothing changes on your screen until you turn something on. New here? The [guide](GUIDE.md) explains everything step by step.
 
 ---
 
@@ -57,7 +57,7 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
    - Download from [Modrinth](https://modrinth.com/mod/tapestry-skyblockoverhaul) or the [Releases](https://github.com/SkyblockOverhaul/Tapestry/releases)
 
 3. **Launch the Game**
-   - Join SkyBlock, open Tapestry with `/tapestry` and turn it on
+   - Join SkyBlock and open the editor with `/tapestry`
 
 ---
 
@@ -70,11 +70,14 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 | **Move and Scale** | Drag every element, scale it from 50 % to 500 %, lock or hide it |
 | **Snapping** | Elements stick to each other, to the screen center and to equal gaps, with an optional grid |
 | **Groups** | Elements that snap together stay together and move as one |
+| **Layers** | Choose which element lies on top where two overlap |
 | **Undo and Redo** | Every step can be taken back |
-| **Styles** | Colors, fonts, sizes, corners, outlines, shadows, images and moving RGB colors for each part of an element |
+| **Styles** | Colors, fonts, sizes, corners, outlines, text shadows and text outlines, images and moving RGB colors for each part of an element |
+| **Peek** | An element can hide until you hold a key, for example your inventory |
 | **Copy Style** | Copies the look of one element to others |
 | **Own Places** | An element can have another place while the chat or the inventory is open |
 | **Islands** | An element can show only on the islands you choose, or everywhere except there |
+| **Tour** | Shows the basics the first time you open the editor, later again from the help |
 | **Simple Mode** | Shows only the settings most people need |
 | **Search** | Finds features, elements and single settings |
 
@@ -85,6 +88,7 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 | **Stats** | Health, Mana, Overflow Mana and Vitality as bars or numbers, health also as hearts, and Defense as a number. Skill XP and Rift time get elements of their own |
 | **Scoreboard** | Order, hide and color every section, with short numbers and extra lines like bank or pet |
 | **Tab List** | Players and widgets as cards, sorted by level or name |
+| **Pet** | Your active pet with its level, XP bar, held item and Exp Share pets, also with overflow levels. Open the Pets menu once so Tapestry knows your pets |
 | **Equipment** | Necklace, cloak, belt and gloves. Open `/equipment` or `/stats` once so Tapestry knows them |
 
 ### Minecraft
@@ -119,7 +123,7 @@ It works on Windows and Linux. On Linux the volume needs `pactl`.
 
 | Feature | Description |
 |---------|-------------|
-| **Text** | Your own text with values like `{purse}`, `{area}`, `{pet}`, `{fps}`, `{ping}` or `{tps}` |
+| **Text** | Your own text with values like `{purse}`, `{area}`, `{pet}`, `{fps}`, `{ping}` or `{tps}`, and with color codes like `&a` or `&l` |
 | **Frame** | A free box behind other elements, up to the size of the screen |
 | **Tab Widget** | One widget of the tab list as an element of its own |
 | **Hidden Messages** | Leaves out chat messages you do not want to see. Shift + right click a message or write a pattern |
@@ -140,7 +144,7 @@ Drop files onto the editor or put them into the folders below `config/tapestry/`
 |---------|-------------|
 | **Layout Profiles** | Several layouts per account, also one that loads by itself on an island |
 | **Share** | Send a layout to a friend as a code or a ZIP with its images and fonts |
-| **Ready Looks** | Start with the preset Swift instead of an empty layout |
+| **Ready Looks** | Start with Swift or Classic (close to Minecraft) instead of an empty layout |
 | **Backup** | Keeps the last working layout and offers to restore it when the file is damaged |
 
 ---
@@ -177,6 +181,7 @@ Set them in the Minecraft controls or in the Spotify settings of the editor. All
 
 | Keybind | Description |
 |---------|-------------|
+| **Hold to show hidden elements** | Shows the elements that hide until you hold a key |
 | **Play/Pause**, **Next**, **Previous** | Control the song |
 | **Forward**, **Back** | Jump 10 seconds |
 | **Shuffle**, **Repeat** | Change the play mode |
@@ -200,6 +205,7 @@ All settings are in the editor.
 
 Tapestry connects to other servers only for features you turn on:
 
+- **Pet**: `api.hypixel.net` for the perks of the mayor, because some of them change pet XP
 - **Twitch Chat**: the chat of Twitch, the emote servers of Twitch and 7TV, and `api.ivr.fi` for the names in a shared chat
 - **Spotify on Linux**: `i.scdn.co` for the cover of the song
 
@@ -216,5 +222,7 @@ Show the HUD elements of your mod in the Tapestry editor with one class and one 
 For help, bug reports, or feature requests, please join our [Discord](https://discord.gg/QvM6b9jsJD) or open an [issue](https://github.com/SkyblockOverhaul/Tapestry/issues).
 
 ---
+
+The names, levels and icons of the pets come from the [NotEnoughUpdates repository](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT License).
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). The source is available under the [Tapestry License](LICENSE): use it for free and change it for yourself, but do not publish changed or self-built versions.

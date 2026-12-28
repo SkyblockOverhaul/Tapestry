@@ -16,6 +16,7 @@ import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.hud.HudSource
 import net.sbo.tapestry.api.style.StylePart
+import net.sbo.tapestry.element.HudPiece
 import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
@@ -36,7 +37,7 @@ internal class VanillaLayer(
     y: Int,
     private val width: Int,
     private val height: Int
-) : HudSource, EditorTarget {
+) : HudSource, EditorTarget, HudPiece {
     override val editorId get() = id
     override val displayName get() = label
     override val ownsPosition = false
@@ -59,6 +60,7 @@ internal class VanillaLayer(
     override val scale get() = layout.scale
     override val hidden get() = layout.hidden
     override val locked get() = layout.locked
+    override val layer get() = base.layer
     private var screenWidth = -1
     private var screenHeight = -1
     private var originX = 0f
@@ -279,7 +281,14 @@ internal class VanillaLayer(
         renderY = y
     }
 
-    override fun commitPosition() = change(layout.moved(targetX, targetY, scale, screenWidth, screenHeight))
+    override fun commitPosition() = place(targetX, targetY, scale)
+
+    /** The anchor follows the box the user sees. [x] and [y] can lie beside it, because vanilla draws some layers with a margin. */
+    private fun place(x: Float, y: Float, scale: Float) {
+        val anchor = if (fullScreen) Anchor.nearest(x, y, screenWidth, screenHeight)
+        else Anchor.around(renderX, renderY, drawnWidth, drawnHeight, screenWidth, screenHeight)
+        change(layout.moved(anchor, x, y, scale, screenWidth, screenHeight))
+    }
 
     override fun scaleTo(value: Float) {
         val factor = value / scale
@@ -287,10 +296,11 @@ internal class VanillaLayer(
         val y = renderY - (renderY - targetY) * factor
         drawnWidth *= factor
         drawnHeight *= factor
-        change(layout.moved(x, y, value, screenWidth, screenHeight))
+        place(x, y, value)
     }
 
     override fun reset() = change(initial)
+    override fun layerTo(value: Int) = restore(base.copy(layer = value))
     override fun visibility(hidden: Boolean) = change(layout.copy(hidden = hidden))
     override fun lock(locked: Boolean) = change(layout.copy(locked = locked))
 

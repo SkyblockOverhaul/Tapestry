@@ -74,7 +74,7 @@ internal abstract class FreeElements(
             val element = elements[i]
             element.resolve(context, width, height)
             if (element.look.advance()) build(element)
-            element.draw(ctx)
+            HudOrder.show(ctx, element)
         }
     }
 

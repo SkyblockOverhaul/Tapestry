@@ -69,6 +69,9 @@ internal object TabList : DocumentLayer() {
 
     fun widgetPart(key: String?, all: Map<String, String>) = TabListStyle.widgetPart(key, all) { serverColor(key, it) }
 
+    /** The style part behind the [name] it is stored under. */
+    fun partOf(name: String, all: Map<String, String>) = widgetPart(TabListStyle.keyOf(name), all)
+
     fun serverColor(key: String?, prop: StyleProp): String {
         ensureRead()
         return source.serverColor(key, prop)

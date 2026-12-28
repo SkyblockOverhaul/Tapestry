@@ -3,6 +3,7 @@ package net.sbo.tapestry.element
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
@@ -16,12 +17,16 @@ internal object FreeLayers {
     val kinds: List<FreeElements> = listOf(CustomFrames, CustomTexts)
 
     fun install() {
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.parse("tapestry:frames"), layer(CustomFrames))
-        HudElementRegistry.addLast(Identifier.parse("tapestry:texts"), layer(CustomTexts))
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.parse("tapestry:frames"), hudElement { ctx, _ -> draw(ctx, CustomFrames) })
+        HudElementRegistry.addLast(Identifier.parse("tapestry:texts"), hudElement { ctx, _ -> if (!HudOrder.drawn) drawTexts(ctx) })
     }
 
-    private fun layer(kind: FreeElements) = hudElement { ctx, _ ->
-        if (kind.elements.isEmpty() || !Tapestry.enabled || !VanillaHud.inUse()) return@hudElement
+    fun drawTexts(ctx: GuiGraphicsExtractor) = draw(ctx, CustomTexts)
+
+    fun layered() = CustomFrames.elements.layered() || CustomTexts.elements.layered()
+
+    private fun draw(ctx: GuiGraphicsExtractor, kind: FreeElements) {
+        if (kind.elements.isEmpty() || !Tapestry.enabled || !VanillaHud.inUse()) return
         val mc = Minecraft.getInstance()
         kind.draw(ctx, HudContext.of(mc.gui.screen()), mc.window.guiScaledWidth, mc.window.guiScaledHeight)
     }

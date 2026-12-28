@@ -7,6 +7,7 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons.tinted
+import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.DocumentLayer
 import net.sbo.tapestry.vanilla.VanillaHud
@@ -27,13 +28,13 @@ internal object ExperienceLevel : DocumentLayer() {
         ),
         StylePart(Looks.VALUE, "Value", linkedMapOf(
             StyleProp.FONT to Looks.FONT, StyleProp.COLOR to ExperienceStyle.LEVEL_COLOR,
-            StyleProp.SIZE to DEFAULT_SIZE.toString(), StyleProp.SHADOW to "true",
+            StyleProp.SIZE to DEFAULT_SIZE.toString(), StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR,
             StyleProp.PREFIX to ""
         )),
         StylePart(Looks.NAME, "Icon", linkedMapOf(
             StyleProp.SHOW_ICON to "true", StyleProp.ICON_SIZE to Looks.ICON_SIZE.toString(),
             StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false", StyleProp.COLOR to ExperienceStyle.LEVEL_COLOR,
-            StyleProp.SHADOW to "false"
+            StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ))
     )
 
@@ -64,12 +65,8 @@ internal object ExperienceLevel : DocumentLayer() {
         val padding = look.length(Looks.FRAME, StyleProp.PADDING) ?: DEFAULT_PADDING
         val gap = look.length(Looks.FRAME, StyleProp.GAP) ?: DEFAULT_GAP
         val showIcon = look.value(Looks.NAME, StyleProp.SHOW_ICON) != "false"
-        val iconSize = look.length(Looks.NAME, StyleProp.ICON_SIZE) ?: Looks.ICON_SIZE
-        val size = look.length(Looks.VALUE, StyleProp.SIZE) ?: DEFAULT_SIZE
-        val prefix = look.value(Looks.VALUE, StyleProp.PREFIX).orEmpty()
+        val prefix = ColorCodes.paint(look.value(Looks.VALUE, StyleProp.PREFIX).orEmpty())
         val text = "$prefix$level"
-        expectedWidth = (text.length * size * 0.65f + (if (showIcon) iconSize + gap else 0) + padding * 2).coerceAtLeast(16f)
-        expectedHeight = (size + padding * 2 + 2).toFloat()
         val frameCss = "display: flex; flex-direction: row; align-items: center; justify-content: center; " +
             "padding: ${padding}px; gap: ${gap}px; background-color: transparent; border-radius: 4px; " +
             look.css(Looks.FRAME)

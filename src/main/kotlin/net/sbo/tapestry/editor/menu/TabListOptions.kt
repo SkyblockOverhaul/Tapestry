@@ -18,9 +18,9 @@ internal fun NodeBuilder.tabWidgets(screen: HudEditorScreen, target: EditorTarge
     val rows = keys.map { key ->
         val own = style[TabList.part(key)]
         val color = own?.get(StyleProp.TITLE_COLOR.key) ?: shared?.get(StyleProp.TITLE_COLOR.key).takeIf { key != TabContent.PLAYERS }
-        StyleRow(key, TabContent.title(key), key !in prefs.hiddenTabWidgets, !own.isNullOrEmpty(), color ?: TabList.serverColor(key, StyleProp.TITLE_COLOR))
+        StyleRow(key, TabContent.title(key), key !in prefs.hiddenTabWidgets, StyleChanges.changed(target, TabList.part(key), style), color ?: TabList.serverColor(key, StyleProp.TITLE_COLOR))
     }
-    styleRows(panel, "widgets", "Style every widget at once", !shared.isNullOrEmpty(), rows,
+    styleRows(panel, "widgets", "Style every widget at once", StyleChanges.changed(target, TabList.WIDGETS, style), rows,
         { key, color, done -> screen.restyle(target, TabList.part(key), StyleProp.TITLE_COLOR, color, done) },
         { key -> screen.configure(screen.settings.copy(hiddenTabWidgets = screen.settings.hiddenTabWidgets.toggled(key))) }) {
         customize(screen, target, TabList.widgetPart(panel.menu.section?.takeIf { it in keys }, shared.orEmpty()))

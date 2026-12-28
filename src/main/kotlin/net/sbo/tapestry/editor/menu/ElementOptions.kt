@@ -62,7 +62,7 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
             return@div
         }
         tools(screen, target, panel)
-        areaOptions(screen, target)
+        areaOptions(screen, target, panel)
         if (screen.menu.areasOf == target.editorId) return@div
         if (target === VanillaHud.actionBar) actionBar(screen, open)
         if (chosen == null) {

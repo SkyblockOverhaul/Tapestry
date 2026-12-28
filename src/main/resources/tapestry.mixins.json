@@ -18,6 +18,7 @@
     "GuiRenderStateMixin",
     "HudTextAccessor",
     "InventoryPreviewMixin",
+    "MenuClickMixin",
     "ScreenRectangleMixin",
     "ServerStatsMixin",
     "SidebarMixin",

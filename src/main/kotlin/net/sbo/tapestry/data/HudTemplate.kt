@@ -49,7 +49,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
      * Applies the template to a copy of a profile.
      * @param settings True takes the settings of the template, false keeps those of [base].
      * @param styles True takes the styles of the template, false keeps those of [base].
-     * @param complete True replaces all places, frames and styles. False only changes the elements of the template and adds its frames.
+     * @param complete True replaces all places, frames and styles. False only changes the elements of the template and adds its frames and groups.
      */
     fun merge(base: SavedProfile, settings: Boolean, styles: Boolean, complete: Boolean): SavedProfile =
         if (complete) apply(base, settings, styles, true) else besides(base).apply(base, settings, styles, false)
@@ -88,8 +88,17 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
             frames = if (complete) prefs.frames else (current.frames + prefs.frames).distinct(),
             texts = if (complete) prefs.texts else (current.texts + prefs.texts).distinct(),
             areas = if (complete) prefs.areas else current.areas - ids() + prefs.areas,
-            styles = merged
+            styles = merged,
+            groups = if (complete) prefs.groups else joined(current.groups, prefs.groups)
         ), layouts)
+    }
+
+    /** An element belongs to one group, so the imported ones leave their own group. */
+    private fun joined(own: Map<String, List<List<String>>>, added: Map<String, List<List<String>>>): Map<String, List<List<String>>> {
+        val ids = ids()
+        return (own.keys + added.keys).associateWith { context ->
+            own[context].orEmpty().mapNotNull { group -> (group - ids).takeIf { it.size > 1 } } + added[context].orEmpty()
+        }
     }
 
     fun images(): Set<String> = buildSet {

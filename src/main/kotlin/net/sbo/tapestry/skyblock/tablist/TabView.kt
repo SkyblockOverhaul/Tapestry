@@ -4,6 +4,7 @@ import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.style.ElementLook
+import net.sbo.tapestry.style.IconStyle
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dom.Ref
@@ -188,7 +189,7 @@ internal class TabView(private val look: ElementLook, private val source: TabSou
 
     private fun icons(part: String, fallback: String = part) = TabIcons(
         ServerIcons.smooth(look.value(Looks.DISPLAY, StyleProp.SERVER_ICONS), look.value(part, StyleProp.FONT) ?: look.value(fallback, StyleProp.FONT)),
-        look.value(part, StyleProp.SHADOW) ?: look.value(fallback, StyleProp.SHADOW) == "true"
+        IconStyle.shades(look.value(part, StyleProp.SHADOW) ?: look.value(fallback, StyleProp.SHADOW))
     )
 
     private fun number(part: String, prop: StyleProp, fallback: Int) = look.length(part, prop) ?: fallback

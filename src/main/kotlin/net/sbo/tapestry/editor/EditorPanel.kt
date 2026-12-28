@@ -1,6 +1,7 @@
 package net.sbo.tapestry.editor
 
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.KeyMapping
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
@@ -15,11 +16,12 @@ import net.sbo.tapestry.editor.settings.editorPreferences
 import net.sbo.tapestry.editor.settings.hiderWindow
 import net.sbo.tapestry.editor.settings.spotifyWindow
 import net.sbo.tapestry.editor.settings.twitchWindow
+import net.sbo.tapestry.editor.tour.Tour
+import net.sbo.tapestry.editor.tour.tourCard
+import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.library.SoundLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.statbars.Reading
-import net.sbo.tapestry.spotify.SpotifyAction
-import net.sbo.tapestry.spotify.SpotifyKeys
 import net.sbo.weaveui.core.dom.VComponent
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.button
@@ -41,13 +43,14 @@ internal class EditorPanel {
     val finder = PanelSearch()
     val listScroll = PanelScroll(this)
     val menu = OptionsWindow()
+    val tour = Tour(this)
     val menuOpen get() = menu.target != null
 
     var window: EditorWindow? = null
         private set
 
     /** The keybind that waits for a key, or null. */
-    var binding: SpotifyAction? = null
+    var binding: KeyMapping? = null
         private set
 
     val covered get() = window != null
@@ -108,16 +111,15 @@ internal class EditorPanel {
 
     fun show(next: EditorWindow) = if (window == next) changed() else toggle(next)
 
-    fun bind(action: SpotifyAction?) {
+    fun bind(mapping: KeyMapping?) {
         screen.root.document.focusedElement?.blur()
-        binding = action
+        binding = mapping
         changed()
     }
 
     /** Gives the key to the keybind that waits for one. False when none does. */
     fun bound(key: InputConstants.Key): Boolean {
-        val action = binding ?: return false
-        SpotifyKeys.bind(action, key)
+        HudKeys.bind(binding ?: return false, key)
         bind(null)
         return true
     }
@@ -142,6 +144,7 @@ internal class EditorPanel {
      */
     fun covers(x: Int, y: Int): Boolean {
         if (covered || menu.dragging || menu.contains(x, y) || frame.gripped) return true
+        if (tour.covers(x, y)) return true
         if (menu.copying) return false
         return frame.contains(x, y)
     }
@@ -234,16 +237,18 @@ internal class EditorPanel {
             div(className = "chat-guide") { +"Chat input" }
         }
         val away = dragging || menu.copying
+        val step = tour.current.takeIf { window == null && !away }
         if (frame.collapsed) {
             button(className = "expand", id = "panel", style = if (away) "display: none;" else frame.position, onClick = { collapse(false) }) { +"HUD" }
         } else {
-            div(className = "panel", id = "panel", style = if (away) "display: none;" else frame.style) { panelBody(this@EditorPanel) }
+            div(className = "panel" + if (step == null) "" else tour.mark, id = "panel", style = if (away) "display: none;" else frame.style) { panelBody(this@EditorPanel) }
         }
         hoverName()
+        step?.let { tourCard(this@EditorPanel, it) }
         menu.target?.let { target -> elementOptions(screen, target, this@EditorPanel) }
         val close = ::closeCover
         when (window) {
-            EditorWindow.HELP -> editorHelp(enabled, close)
+            EditorWindow.HELP -> editorHelp(enabled, close, tour::start)
             EditorWindow.SETTINGS -> editorPreferences(screen, close)
             EditorWindow.TWITCH -> twitchWindow(screen, this@EditorPanel, close)
             EditorWindow.SPOTIFY -> spotifyWindow(this@EditorPanel, close)

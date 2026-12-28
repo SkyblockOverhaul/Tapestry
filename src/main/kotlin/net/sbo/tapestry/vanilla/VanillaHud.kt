@@ -12,6 +12,7 @@ import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
@@ -19,8 +20,10 @@ import net.sbo.tapestry.vanilla.experience.ExperienceBar
 import net.sbo.tapestry.vanilla.experience.ExperienceLevel
 import net.sbo.tapestry.vanilla.text.ActionBarText
 import net.sbo.tapestry.vanilla.text.HeldItemName
+import net.sbo.weaveui.fabric.WeaveUIHud
 
 internal object VanillaHud {
+    private const val OFF_SCREEN = -10_000f
     private lateinit var skyBlock: () -> Boolean
     val layers = ArrayList<VanillaLayer>()
 
@@ -28,6 +31,8 @@ internal object VanillaHud {
     var measuring: VanillaLayer? = null
 
     lateinit var actionBar: VanillaLayer
+        private set
+    lateinit var effects: VanillaLayer
         private set
     lateinit var scoreboard: VanillaLayer
         private set
@@ -55,9 +60,10 @@ internal object VanillaHud {
     fun install(inSkyBlock: () -> Boolean) {
         skyBlock = inSkyBlock
         HudElementRegistry.attachElementBefore(Layers.MISC_OVERLAYS, Identifier.parse("tapestry:backdrop"), hudElement { ctx, _ ->
+            HudOrder.begin()
             if (Tapestry.enabled) (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.drawBackdrop(ctx)
         })
-        add(Layers.MISC_OVERLAYS, "Screen effects", Anchor.TOP_LEFT, 0, 0, 0, 0)
+        effects = add(Layers.MISC_OVERLAYS, "Screen effects", Anchor.TOP_LEFT, 0, 0, 0, 0)
         crosshair = add(Layers.CROSSHAIR, "Crosshair", Anchor.CENTER, -7, -7, 15, 15).also { it.replacement = Crosshair }
         add(Layers.SPECTATOR_MENU, "Spectator menu", Anchor.BOTTOM, -91, -22, 182, 22)
         hotbar = add(Layers.HOTBAR, "Hotbar", Anchor.BOTTOM, -91, -22, 182, 22).also { it.replacement = Hotbar }
@@ -107,7 +113,7 @@ internal object VanillaHud {
                 //$$ else if (infoForeground && ExperienceBar.enabled && inUse()) Unit
                 //#endif
                 else if (!sidebar || !SkyBlockHud.drawSidebar(ctx)) {
-                    layer.extract(original, ctx, delta)
+                    HudOrder.show(ctx, layer, original, delta)
                     if (actionBar) SkyBlockHud.drawStats(ctx)
                 }
             }
@@ -140,6 +146,9 @@ internal object VanillaHud {
             measuring = layer
         }
     }
+
+    /** Draws a document once far outside of the screen, because only a draw tells its size. */
+    fun measure(ctx: GuiGraphicsExtractor, document: WeaveUIHud, scale: Float = 1f) = unmeasured { document.draw(ctx, OFF_SCREEN, OFF_SCREEN, scale) }
 
     fun activate() {
         layers.forEach {

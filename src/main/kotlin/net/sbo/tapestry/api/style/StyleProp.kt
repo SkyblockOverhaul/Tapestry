@@ -82,7 +82,8 @@ enum class StyleProp(
     TEXT_ALIGN("textAlign", "Text align", StyleKind.CHOICE, choices = listOf("top" to "Top", "center" to "Center", "bottom" to "Bottom")),
 
     /** A hard text shadow. It also gives an icon a hard shadow filter. */
-    SHADOW("shadow", "Shadow", StyleKind.TOGGLE),
+    SHADOW("shadow", "Shadow", StyleKind.CHOICE, choices = listOf("false" to "Off", "true" to "On", "outline" to "Outline")),
+    TEXT_EDGE("textEdge", "Outline color", StyleKind.COLOR, requires = "shadow", requiresValue = "outline", hideOff = true),
 
     ICON_OUTLINE("iconOutline", "Icon outline", StyleKind.TOGGLE),
 
@@ -329,7 +330,24 @@ enum class StyleProp(
     MUSIC_PAUSED("musicPaused", "Paused", StyleKind.CHOICE, choices = listOf("show" to "Show", "dim" to "Dim", "hide" to "Hide")),
     MUSIC_SWAP("musicSwap", "New song", StyleKind.CHOICE, choices = listOf("off" to "Off", "fade" to "Fade", "rise" to "Rise", "slide" to "Slide", "pop" to "Pop")),
     MUSIC_IN("musicIn", "Appear", StyleKind.CHOICE, choices = listOf("off" to "Off", "fade" to "Fade", "rise" to "Rise", "slide" to "Slide", "pop" to "Pop")),
-    MUSIC_OUT("musicOut", "Disappear", StyleKind.CHOICE, choices = listOf("off" to "Off", "fade" to "Fade", "slide" to "Slide", "shrink" to "Shrink"));
+    MUSIC_OUT("musicOut", "Disappear", StyleKind.CHOICE, choices = listOf("off" to "Off", "fade" to "Fade", "slide" to "Slide", "shrink" to "Shrink")),
+
+    /** A circle in the color of the rarity behind the pet. Everything from here on shapes the pet element. */
+    PET_DISC("petDisc", "Circle", StyleKind.TOGGLE, requires = "coverPlace", requiresValue = "left|right|top", hideOff = true),
+    PET_BADGE("petBadge", "Held item", StyleKind.TOGGLE, requires = "coverPlace", requiresValue = "left|right|top", hideOff = true),
+    PET_STAR("petStar", "Skin star", StyleKind.TOGGLE),
+
+    /** Counts levels above the highest one, each as long as the last real level. */
+    PET_ENDLESS("petEndless", "Extra levels", StyleKind.TOGGLE, requires = "showLevel", requiresValue = "true", hideOff = true),
+    PET_PERCENT("petPercent", "Percent", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
+    PET_TOTAL("petTotal", "Total XP", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
+    PET_OVERFLOW("petOverflow", "Overflow XP", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
+    PET_NUMBERS("petNumbers", "Numbers", StyleKind.CHOICE, choices = listOf("auto" to "Auto", "short" to "Short", "full" to "Full")),
+
+    /** Also shows the pets in Exp Share slots that need a perk of the mayor. */
+    PET_IDLE("petIdle", "Without perk", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
+    PET_GLIDE("petGlide", "Smooth XP", StyleKind.TOGGLE),
+    PET_HINT("petHint", "Widget hint", StyleKind.TOGGLE);
 
     fun css(value: String): String = StyleCss.of(this, value)
 
@@ -356,6 +374,9 @@ enum class StyleProp(
         fun url(name: String) = "url('" + TextureLibrary.src(name) + "')"
 
         const val CENTER = 50
+
+        /** The color of a text outline without an own one. */
+        const val EDGE_COLOR = "#000000e6"
         const val DEFAULT_SLICE = 4
 
         fun ring(values: Map<String, String>?) = RING_WIDTH.number(values) ?: 0

@@ -2,6 +2,7 @@ package net.sbo.tapestry.element
 
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.text.LiveValues
 import net.sbo.tapestry.skyblock.text.Placeholder
 import net.sbo.tapestry.style.Looks
@@ -9,7 +10,7 @@ import net.sbo.tapestry.time.GameClock
 import net.sbo.tapestry.vanilla.VanillaHud
 
 /**
- * Free texts of the user, with values like `{purse}` and `|` for a new line. The text is stored in the style of the element,
+ * Free texts of the user, with values like `{purse}`, colors like `&a` and `|` for a new line. The text is stored in the style of the element,
  * so undo, sharing and profiles work like for every other setting.
  */
 internal object CustomTexts : FreeElements("tapestry:text-", "Text", 60, 14, Looks.text) {
@@ -57,7 +58,8 @@ internal object CustomTexts : FreeElements("tapestry:text-", "Text", 60, 14, Loo
         }
     }
 
-    private fun current(element: WeaveUIElement) = LiveValues.fill(stored(element), editing).ifBlank { if (editing) EMPTY else "" }
+    private fun current(element: WeaveUIElement) = LiveValues.fill(stored(element), editing)
+        .let { text -> if (LineFormat.stripFormatting(text).isBlank()) if (editing) EMPTY else "" else text }
 
     /**
      * The least width in pixels. A number that loses a digit, like a ping between 98 and 102, would make the element jump with every

@@ -22,7 +22,7 @@ internal class ServerWideElement(private val id: String, private val label: Stri
         if (element == null || !element.present || !Tapestry.enabled) return@hudElement
         val mc = Minecraft.getInstance()
         element.resolve(HudContext.of(mc.gui.screen()), mc.window.guiScaledWidth, mc.window.guiScaledHeight)
-        element.draw(ctx)
+        HudOrder.show(ctx, element)
     })
 
     /** Creates the element and takes over its style. True when it has to build again. */

@@ -34,6 +34,7 @@ internal object ElementSources {
             focus === SkyBlockHud.inventory -> !value.inventoryHud
             focus === SkyBlockHud.armor -> !value.armorHud
             focus === SkyBlockHud.equipment -> !value.equipmentHud
+            focus === SkyBlockHud.pet -> !value.petHud
             TabWidgets.section(focus) != null -> TabWidgets.section(focus)?.name !in value.tabWidgets
             else -> !value.statBars
         }

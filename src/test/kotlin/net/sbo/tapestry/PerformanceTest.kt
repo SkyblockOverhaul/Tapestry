@@ -5,6 +5,7 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.data.HudTemplate
 import net.sbo.tapestry.editor.move.SnapAxis
+import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
 import net.sbo.tapestry.skyblock.statbars.ActionStats
@@ -60,7 +61,7 @@ class PerformanceTest {
         repeat(200) { HudTemplate.decode(template.code()) }
         val templateNanos = measure(1_000) { HudTemplate.decode(template.code()) }
 
-        println(
+        logger.info(
             "PERF ActionStats.parse=${statNanos / 1000.0}us " +
                 "SnapAxis.resolve(30)=${snapNanos / 1000.0}us " +
                 "TabSections.parse(80)=${tabNanos / 1000.0}us " +

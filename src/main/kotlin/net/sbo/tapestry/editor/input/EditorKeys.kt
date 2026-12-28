@@ -30,6 +30,7 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
     fun pressed(keyInput: KeyEvent): Boolean? {
         val key = keyInput.key
         if (panel.binding != null) return panel.bound(if (key == InputConstants.KEY_ESCAPE) InputConstants.UNKNOWN else InputConstants.getKey(keyInput))
+        if (key == InputConstants.KEY_ESCAPE && !panel.menuOpen && !panel.covered && panel.tour.stop()) return true
         if (panel.menuOpen) {
             if (panel.menu.copying && historyKey(keyInput)) {
                 panel.menu.stepped(forward)
@@ -100,10 +101,10 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
         return true
     }
 
-    /** Undo and redo by the letter on the key. A layout without Latin letters, like a Russian one, takes the place of the key instead. */
+    /** Undo and redo by the letter on the key, on a Mac also with Cmd. A layout without Latin letters, like a Russian one, takes the place of the key instead. */
     private fun historyKey(keyInput: KeyEvent): Boolean {
         val key = keyInput.key
-        if (!keyInput.hasControlDown()) return false
+        if (!keyInput.hasControlDown() && !keyInput.hasControlDownWithQuirk()) return false
         //#if MC >= 26.3
         //$$ val named = org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, 0, false)
         //#else

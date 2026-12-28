@@ -48,8 +48,6 @@ internal object Hotbar : DocumentLayer(emptyList()) {
         super.release()
         stacks.fill(null)
         selected = -1
-        expectedWidth = 0f
-        expectedHeight = 0f
     }
 
     override fun render(ctx: GuiGraphicsExtractor) {
@@ -90,13 +88,7 @@ internal object Hotbar : DocumentLayer(emptyList()) {
         val size = look.length(Looks.SLOTS, StyleProp.SLOT_SIZE) ?: DEFAULT_SLOT
         val gap = look.length(Looks.FRAME, StyleProp.GAP) ?: 1
         val padding = look.length(Looks.FRAME, StyleProp.PADDING) ?: 1
-        val frameBorder = look.length(Looks.FRAME, StyleProp.BORDER_WIDTH) ?: 0
         val offhand = look.value(Looks.FRAME, StyleProp.OFFHAND) != "false" && stacks[SLOT_COUNT] != null
-        val count = SLOT_COUNT + if (offhand) 1 else 0
-        val mainSpan = (count * size + (count - 1) * gap + (padding + frameBorder) * 2).toFloat()
-        val crossSpan = (size + (padding + frameBorder) * 2).toFloat()
-        expectedWidth = if (vertical) crossSpan else mainSpan
-        expectedHeight = if (vertical) mainSpan else crossSpan
         val itemSize = (size - ITEM_INSET).coerceAtLeast(StyleProp.SLOT_SIZE.min - ITEM_INSET)
         val border = look.length(Looks.SLOTS, StyleProp.BORDER_WIDTH) ?: 0
         val ring = maxOf(1, border)

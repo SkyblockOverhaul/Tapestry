@@ -23,6 +23,8 @@ abstract class ChatLookMixin {
     private static final String PASS =
         "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V";
 
+    /** The same object back means there is no custom look. */
+    @SuppressWarnings("ReferenceEquality")
     @WrapOperation(
         //#if MC >= 26.4
         //$$ method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",

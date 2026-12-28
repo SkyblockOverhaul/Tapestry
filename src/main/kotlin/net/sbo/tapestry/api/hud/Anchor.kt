@@ -1,5 +1,7 @@
 package net.sbo.tapestry.api.hud
 
+import kotlin.math.abs
+
 /**
  * The point of the screen a position counts from. An element at the right edge keeps its distance to that edge when the window changes its
  * size.
@@ -21,5 +23,18 @@ enum class Anchor(val horizontal: Float, val vertical: Float) {
 
         fun nearest(x: Float, y: Float, width: Int, height: Int): Anchor =
             entries[nearest(y, height) * 3 + nearest(x, width)]
+
+        private fun side(start: Float, size: Float, screen: Int): Int {
+            val end = screen - start - size
+            return when {
+                abs(start - end) <= screen * 0.04f || minOf(start, end) >= screen * 0.25f -> 1
+                start < end -> 0
+                else -> 2
+            }
+        }
+
+        /** Like [nearest] for an element with a known size. It counts how much room is free on both sides, so a wide one keeps to its edge. */
+        internal fun around(x: Float, y: Float, drawnWidth: Float, drawnHeight: Float, width: Int, height: Int): Anchor =
+            entries[side(y, drawnHeight, height) * 3 + side(x, drawnWidth, width)]
     }
 }

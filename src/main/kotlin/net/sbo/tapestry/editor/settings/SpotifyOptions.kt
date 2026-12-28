@@ -1,7 +1,7 @@
 package net.sbo.tapestry.editor.settings
 
 import net.sbo.tapestry.editor.EditorPanel
-import net.sbo.tapestry.editor.chip
+import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.spotify.SpotifyAction
 import net.sbo.tapestry.spotify.SpotifyHud
 import net.sbo.tapestry.spotify.SpotifyKeys
@@ -19,13 +19,9 @@ internal fun NodeBuilder.spotifyWindow(panel: EditorPanel, close: () -> Unit) {
 }
 
 private fun NodeBuilder.keybind(panel: EditorPanel, action: SpotifyAction) {
-    val waiting = panel.binding == action
-    val conflict = SpotifyKeys.conflict(action)
+    val mapping = SpotifyKeys.of(action)
+    val conflict = HudKeys.conflict(mapping)
     setting(action.title, if (conflict == null) "" else "Also used by $conflict") {
-        div(className = "profile-actions") {
-            chip(if (waiting) "Press a key" else SpotifyKeys.label(action), waiting, "Click, then press a key. Esc removes it", style = "key-choice") {
-                panel.bind(if (waiting) null else action)
-            }
-        }
+        div(className = "profile-actions") { keyChoice(panel, mapping) }
     }
 }

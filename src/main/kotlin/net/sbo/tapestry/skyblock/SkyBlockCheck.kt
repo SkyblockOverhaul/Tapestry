@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.Objective
+import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 
 /**
  * SkyBlock detection without a host. The Hypixel location event decides when there is one.
@@ -29,6 +30,6 @@ internal object SkyBlockCheck {
         if (next === objective && name === title) return
         objective = next
         title = name
-        inSkyBlock = name != null && name.string.contains("SKYBLOCK")
+        inSkyBlock = name != null && "SKYBLOCK" in LineFormat.stripFormatting(name.string)
     }
 }

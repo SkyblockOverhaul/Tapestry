@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "editor": {
+    "statBars": true,
+    "combineMana": true,
+    "statFormats": {
+      "HEALTH": "VALUE_HEARTS",
+      "MANA": "BOTH"
+    },
+    "hiddenStatNames": [
+      "HEALTH",
+      "MANA"
+    ],
+    "customScoreboard": true,
+    "customChat": true,
+    "styles": {
+      "tapestry:health": {
+        "frame": {
+          "width": "81",
+          "padding": "0",
+          "background": "#00000000"
+        },
+        "value": {
+          "font": "minecraft",
+          "shadow": "true"
+        },
+        "hearts": {
+          "heartStyle": "pixel",
+          "goldenPlace": "above"
+        }
+      },
+      "tapestry:mana": {
+        "frame": {
+          "width": "81",
+          "padding": "0",
+          "background": "#00000000"
+        },
+        "value": {
+          "font": "minecraft",
+          "shadow": "true"
+        },
+        "bar": {
+          "radius": "0",
+          "height": "5",
+          "ringWidth": "1",
+          "ringColor": "#000000ff",
+          "background": "#1f2a33ff"
+        }
+      },
+      "tapestry:defense": {
+        "frame": {
+          "width": "60",
+          "padding": "0",
+          "background": "#00000000"
+        },
+        "value": {
+          "font": "minecraft",
+          "shadow": "true"
+        },
+        "name": {
+          "label": "icon"
+        }
+      },
+      "tapestry:skill_xp": {
+        "frame": {
+          "background": "#00000000"
+        },
+        "text": {
+          "font": "minecraft",
+          "shadow": "true"
+        }
+      },
+      "tapestry:scoreboard": {
+        "frame": {
+          "padding": "3",
+          "gap": "1",
+          "radius": "0",
+          "background": "#0000004d"
+        },
+        "rows": {
+          "font": "minecraft",
+          "size": "8"
+        },
+        "display": {
+          "separators": "one"
+        }
+      },
+      "minecraft:chat": {
+        "frame": {
+          "radius": "0",
+          "background": "#00000080"
+        },
+        "text": {
+          "font": "minecraft"
+        },
+        "input": {
+          "font": "minecraft",
+          "radius": "0",
+          "background": "#00000080"
+        },
+        "extras": {
+          "chatAnimation": "fade"
+        }
+      }
+    }
+  },
+  "elements": {
+    "minecraft:health_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": -91.0,
+      "offsetY": -39.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:armor_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": -91.0,
+      "offsetY": -49.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:food_bar": {
+      "anchor": "BOTTOM",
+      "offsetX": 10.0,
+      "offsetY": -39.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:health": {
+      "anchor": "BOTTOM",
+      "offsetX": -91.0,
+      "offsetY": -51.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 81.0,
+      "height": 21.0
+    },
+    "tapestry:mana": {
+      "anchor": "BOTTOM",
+      "offsetX": 10.0,
+      "offsetY": -54.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 81.0,
+      "height": 20.0
+    },
+    "tapestry:defense": {
+      "anchor": "BOTTOM",
+      "offsetX": -30.0,
+      "offsetY": -63.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 60.0,
+      "height": 10.0
+    },
+    "tapestry:overflow": {
+      "anchor": "BOTTOM",
+      "offsetX": 100.0,
+      "offsetY": -51.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:vitality": {
+      "anchor": "BOTTOM",
+      "offsetX": 100.0,
+      "offsetY": -39.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": true,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:skill_xp": {
+      "anchor": "BOTTOM",
+      "offsetX": -60.0,
+      "offsetY": -105.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 120.0,
+      "height": 15.0
+    },
+    "minecraft:held_item_tooltip": {
+      "anchor": "BOTTOM",
+      "offsetX": -60.0,
+      "offsetY": -75.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "minecraft:overlay_message": {
+      "anchor": "BOTTOM",
+      "offsetX": -80.0,
+      "offsetY": -88.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 0.0,
+      "height": 0.0
+    },
+    "tapestry:scoreboard": {
+      "anchor": "RIGHT",
+      "offsetX": -121.0,
+      "offsetY": -60.0,
+      "scale": 1.0,
+      "opacity": 1.0,
+      "hidden": false,
+      "locked": false,
+      "overrides": {},
+      "width": 120.0,
+      "height": 120.0
+    }
+  }
+}

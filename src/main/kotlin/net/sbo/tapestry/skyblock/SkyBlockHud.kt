@@ -14,13 +14,17 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.element.CustomTexts
 import net.sbo.tapestry.element.FreeLayers
+import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.element.draw
+import net.sbo.tapestry.element.layered
 import net.sbo.tapestry.element.save
+import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.mods.ModHud
 import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.gear.Gear
 import net.sbo.tapestry.skyblock.gear.GearHuds
+import net.sbo.tapestry.skyblock.pet.PetFeed
 import net.sbo.tapestry.skyblock.scoreboard.BankTracker
 import net.sbo.tapestry.skyblock.scoreboard.Sidebar
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
@@ -51,6 +55,7 @@ object SkyBlockHud {
     internal val inventory get() = gear[Gear.INVENTORY]?.element
     internal val armor get() = gear[Gear.ARMOR]?.element
     internal val equipment get() = gear[Gear.EQUIPMENT]?.element
+    internal val pet get() = gear[Gear.PET]?.element
     internal val board get() = sidebar?.element
     internal val stats get() = statHud.elements
     internal val mergedOverflow get() = statHud.mergedOverflow
@@ -68,11 +73,16 @@ object SkyBlockHud {
     internal fun reading(target: EditorTarget) = statHud.reading(target)
 
     internal fun install() {
+        HudKeys.install()
         FreeLayers.install()
+        HudOrder.install()
         ModHud.install()
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> endSession() }
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->
-            if (!overlay && Tapestry.enabled && VanillaHud.inSkyBlock() && BankTracker.onChat(message.string)) bankChanged()
+            if (!overlay && Tapestry.enabled && VanillaHud.inSkyBlock()) {
+                if (BankTracker.onChat(message.string)) bankChanged()
+                if (pet != null) PetFeed.chat(message)
+            }
             true
         }
         ChatHider.install()
@@ -147,6 +157,7 @@ object SkyBlockHud {
         level = null
         TabWidgets.reset()
         BankTracker.reset()
+        PetFeed.endSession()
         clearContent()
     }
 
@@ -182,6 +193,7 @@ object SkyBlockHud {
             if (current == null) {
                 BankTracker.reset()
                 gear[Gear.EQUIPMENT]?.clear()
+                gear[Gear.PET]?.clear()
                 statHud.clear()
             }
             if (boardLevel == null) sidebar?.clear()
@@ -224,6 +236,7 @@ object SkyBlockHud {
     fun receive(message: Component) {
         if (!Tapestry.enabled || !VanillaHud.inSkyBlock()) return
         inSession = true
+        if (pet != null) PetFeed.actionBar(message)
         if (!statHud.on) return statHud.observe(message)
         followLevel()
         val mc = Minecraft.getInstance()
@@ -264,9 +277,16 @@ object SkyBlockHud {
     fun invalidateTab() {
         AreaRules.invalidateTab()
         TabSections.invalidate()
+        PetFeed.invalidateTab()
         TabList.invalidate()
         TabWidgets.dirty = true
         sidebar?.invalidateTab()
+    }
+
+    /** Called by the mixin for every click on a slot of a menu, before the server knows of it. */
+    @JvmStatic
+    fun click(slot: Int, button: Int) {
+        if (pet != null && Tapestry.enabled && VanillaHud.inSkyBlock()) PetFeed.click(slot, button)
     }
 
     @JvmStatic
@@ -291,6 +311,8 @@ object SkyBlockHud {
         active.draw(ctx, mc)
         return replacingSidebar
     }
+
+    internal fun layered() = gear.elements.layered() || stats.layered() || TabWidgets.elements.layered()
 
     internal fun drawStats(ctx: GuiGraphicsExtractor) {
         if (!statHud.on && gear.empty && TabWidgets.elements.isEmpty()) return

@@ -26,7 +26,7 @@ internal object TabListStyle {
         StyleProp.DIRECTION to "vertical", StyleProp.TAB_PER_ROW to DEFAULT_PER_ROW.toString(), StyleProp.TAB_LIMIT to DEFAULT_LIMIT.toString(),
         StyleProp.TAB_SORT to "server", StyleProp.SELF_TOP to "true",
         StyleProp.TAB_HEADS to "true", StyleProp.ICON_SIZE to DEFAULT_HEAD.toString(), StyleProp.TAB_LEVEL to "true", StyleProp.SELF_COLOR to SELF, StyleProp.TITLE_COLOR to "", StyleProp.COLOR to "",
-        StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8", StyleProp.SHADOW to "false"
+        StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
     ), peopleTitles)
 
     val parts = listOf(
@@ -48,6 +48,9 @@ internal object TabListStyle {
 
     fun part(key: String) = if (key == TabContent.PLAYERS) people.key else WIDGET + key
 
+    /** The widget behind a part, or null for all of them. */
+    fun keyOf(part: String) = if (part == WIDGETS) null else part.removePrefix(WIDGET)
+
     fun isWidget(part: String) = part == WIDGETS || part.startsWith(WIDGET)
 
     /** A null [key] is All widgets. A widget without own values shows those. An unset color shows what the server sends, so the swatch matches. */
@@ -61,7 +64,7 @@ internal object TabListStyle {
             shared(StyleProp.DIRECTION, "vertical"), shared(StyleProp.TAB_PER_ROW, DEFAULT_PER_ROW.toString()),
             shared(StyleProp.TITLE_COLOR, color(StyleProp.TITLE_COLOR)), shared(StyleProp.COLOR, color(StyleProp.COLOR)),
             shared(StyleProp.VALUE_COLOR, color(StyleProp.VALUE_COLOR)),
-            shared(StyleProp.FONT, Looks.FONT), shared(StyleProp.SIZE, "8"), shared(StyleProp.SHADOW, "false"), shared(StyleProp.SPLIT_VALUES, "true")
+            shared(StyleProp.FONT, Looks.FONT), shared(StyleProp.SIZE, "8"), shared(StyleProp.SHADOW, "false"), shared(StyleProp.TEXT_EDGE, StyleProp.EDGE_COLOR), shared(StyleProp.SPLIT_VALUES, "true")
         ))
     }
 }

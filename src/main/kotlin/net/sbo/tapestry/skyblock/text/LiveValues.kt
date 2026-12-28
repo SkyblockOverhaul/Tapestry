@@ -27,7 +27,8 @@ internal object LiveValues {
         changed = true
     }
 
-    fun fill(text: String, editing: Boolean): String = Placeholder.fill(text) { value ->
+    /** Fills an own text of the user. Its color codes become real ones first, so a value never adds one. */
+    fun fill(text: String, editing: Boolean): String = Placeholder.fill(ColorCodes.paint(text)) { value ->
         read(value) ?: if (editing) value.sample else ""
     }
 

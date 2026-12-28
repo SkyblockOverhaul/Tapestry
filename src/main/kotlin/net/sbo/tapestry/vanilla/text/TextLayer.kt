@@ -34,7 +34,7 @@ internal abstract class TextLayer(private val sample: Component) : DocumentLayer
     override val parts = listOf(
         Looks.frame(StyleProp.PADDING to "3", background = Looks.CLEAR_PANEL),
         StylePart(Looks.TEXT, "Text", linkedMapOf(
-            StyleProp.FONT to Looks.FONT, StyleProp.COLOR to "", StyleProp.SIZE to "9", StyleProp.SHADOW to "true",
+            StyleProp.FONT to Looks.FONT, StyleProp.COLOR to "", StyleProp.SIZE to "9", StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR,
             StyleProp.SERVER_ICONS to ServerIcons.AUTO
         ))
     )
@@ -67,9 +67,7 @@ internal abstract class TextLayer(private val sample: Component) : DocumentLayer
         palette = ServerPalette.revision
         val fresh = build(changed) { content(TabLine.of(next)) }
         val document = document()
-        if (fresh) {
-            VanillaHud.unmeasured { document.draw(ctx, -OFF_SCREEN, -OFF_SCREEN) }
-        }
+        if (fresh) VanillaHud.measure(ctx, document)
         if (document.width <= 0f) return
         val scale = layer.scale
         val x = (ctx.guiWidth() / 2f - document.width / 2f).toInt().toFloat()
@@ -101,6 +99,5 @@ internal abstract class TextLayer(private val sample: Component) : DocumentLayer
     companion object {
         private const val STEPS = 10
         private const val LINE = 9f
-        private const val OFF_SCREEN = 10_000f
     }
 }

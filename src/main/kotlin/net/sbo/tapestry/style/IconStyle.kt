@@ -15,6 +15,9 @@ internal object IconStyle {
     private const val SHAPE = 0.8f
     const val SHADOW = " filter: drop-shadow(1px 1px 0px rgba(0, 0, 0, 0.75));"
 
+    /** True when icons in a text get a shadow. Beside an outlined text they get one too. */
+    fun shades(value: String?) = value != null && value != "false"
+
     /**
      * Makes the inline CSS of one icon with its size and margins.
      *

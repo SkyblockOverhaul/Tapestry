@@ -10,7 +10,7 @@ internal fun List<WeaveUIElement>.draw(ctx: GuiGraphicsExtractor, context: HudCo
         val element = this[i]
         if (!element.present) continue
         element.resolve(context, width, height)
-        element.draw(ctx)
+        HudOrder.show(ctx, element)
     }
 }
 

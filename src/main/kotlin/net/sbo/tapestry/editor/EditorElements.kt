@@ -4,9 +4,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.element.CustomFrames
 import net.sbo.tapestry.element.FreeLayers
+import net.sbo.tapestry.element.HudPiece
 import net.sbo.tapestry.element.PlacedElement
 import net.sbo.tapestry.element.WeaveUIElement
+import net.sbo.tapestry.element.layered
 import net.sbo.tapestry.mods.DrawnElement
 import net.sbo.tapestry.mods.ModHud
 import net.sbo.tapestry.skyblock.SkyBlockHud
@@ -83,6 +86,11 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
         }
     }
 
+    /** Puts the previews in the order they lie on the screen, frames at the bottom. Runs after the host added its own. */
+    fun order() {
+        if (CustomFrames.elements.isNotEmpty() || previews.layered()) previews.sortWith(depth)
+    }
+
     private fun collectSkyBlock() {
         SkyBlockHud.board?.let { board ->
             board.resolve(context, width, height)
@@ -91,6 +99,7 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
         SkyBlockHud.inventory?.let(::place)
         SkyBlockHud.armor?.let(::place)
         SkyBlockHud.equipment?.let(::place)
+        SkyBlockHud.pet?.let(::place)
         val stats = SkyBlockHud.stats
         for (i in stats.indices) {
             if (stats[i] !== SkyBlockHud.mergedOverflow) place(stats[i])
@@ -112,10 +121,12 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
         if (element.hidden) listHidden(element) else if (element.present) preview(element)
     }
 
+    /** Asks the mods for their places, and one of them can remove an element while it answers. */
     private fun collectMods() {
         val mods = ModHud.elements
-        for (i in mods.indices) {
-            val element = mods[i]
+        var i = 0
+        while (i < mods.size) {
+            val element = mods[i++]
             if (element is DrawnElement) element.resolve(context, width, height)
             when {
                 element.hidden -> listHidden(element)
@@ -123,5 +134,9 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
                 else -> items.add(element)
             }
         }
+    }
+
+    private companion object {
+        val depth = compareBy<EditorTarget>({ (it as? HudPiece)?.layer ?: 0 }, { !CustomFrames.owns(it) })
     }
 }

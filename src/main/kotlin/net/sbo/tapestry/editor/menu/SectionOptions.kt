@@ -18,9 +18,9 @@ internal fun NodeBuilder.sections(screen: HudEditorScreen, target: EditorTarget,
     val rows = Section.ordered(prefs.scoreOrder).map { section ->
         val own = style[section.part]
         val color = own?.get(StyleProp.COLOR.key) ?: style[Looks.ROWS]?.get(StyleProp.COLOR.key) ?: section.color
-        StyleRow(section.name, section.title, if (section.tab) section.name in prefs.tabSections else section.name !in prefs.hiddenSections, !own.isNullOrEmpty(), color)
+        StyleRow(section.name, section.title, if (section.tab) section.name in prefs.tabSections else section.name !in prefs.hiddenSections, StyleChanges.changed(target, section.part, style), color)
     }
-    styleRows(panel, "sections", "Style every line at once", !style[Looks.ROWS].isNullOrEmpty(), rows,
+    styleRows(panel, "sections", "Style every line at once", StyleChanges.changed(target, Looks.ROWS, style), rows,
         { key, color, done -> screen.restyle(target, Section.valueOf(key).part, StyleProp.COLOR, color, done) },
         { key ->
             val settings = screen.settings

@@ -115,7 +115,7 @@ internal val templateControls = component<HudEditorScreen>("HudTemplates") { scr
                     val files = images
                     val includeStyles = styles
                     work({ installImages(selected, files) }) {
-                        val layout = it.merge(current, withSettings, includeStyles, complete)
+                        val layout = it.merge(current, withSettings, includeStyles, complete).inEditorOf(screen.settings)
                         Tapestry.switchProfile(target, create = true, imported = layout)
                     }
                 }) { +"Add as profile" }

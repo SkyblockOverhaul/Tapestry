@@ -1,8 +1,11 @@
 package net.sbo.tapestry.editor
 
 import net.sbo.tapestry.editor.settings.group
+import net.sbo.tapestry.editor.settings.setting
 import net.sbo.tapestry.editor.settings.settingsWindow
+import net.sbo.tapestry.io.Links
 import net.sbo.weaveui.core.dsl.NodeBuilder
+import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.span
 
@@ -10,9 +13,13 @@ import net.sbo.weaveui.core.dsl.span
  * The help window. It is apart from the element list, so the scroll position and the selection there survive. Without Tapestry it only
  * explains what the editor of the host can do.
  */
-internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit) {
+internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit, tour: () -> Unit) {
     settingsWindow(if (enabled) "Tapestry help" else "SBO HUD help", close, "") {
         if (enabled) group("Start here") {
+            setting("New here?", "The tour shows the basics in a minute. The guide in your browser explains every feature.") {
+                chip("Guide", false, Links.GUIDE) { Links.open(Links.GUIDE) }
+                button(className = "help-close", onClick = { tour() }) { +"Start tour" }
+            }
             tip("Features", "Turn things on", "The first tab lists everything Tapestry can do. A switch turns it on or off, a click on the name also opens its settings.")
             tip("Search", "Find any setting", "Type what you want to change, like font, color or coin gains. A click on a result opens it at the right place.")
             tip("On screen", "Every element", "The second tab lists what is on your screen, to select, hide or lock it.")
@@ -34,6 +41,11 @@ internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit) {
         group("Element controls") {
             if (enabled) {
                 tip("Click", "Element settings", "Click a HUD element without dragging it, or right-click it or its list row. Drag the menu title to move it. Click outside or press Esc to close it.")
+                tip("Click again", "Reach what lies below", "Another click on the same spot goes on to the next element below it. Then drag it out from under the others.")
+                tip("Layer", "What lies on top", "The number in the menu of an element. A higher one draws above a lower one where two overlap.")
+                tip("Codes", "Color your texts", "Texts and labels take the codes of Minecraft with &, like &a for green, &l for bold and &r for normal. Write && for a real &.")
+                tip("Pet", "Your active pet", "Open the Pets menu once so Tapestry knows your pets, and turn on the Pet widget with /widget for exact XP.")
+                tip("Hold a key", "Peek at an element", "Click Everywhere next to Shows and turn on Only while holding a key. The element then hides until you hold it, like your inventory.")
                 tip("Copy style", "Reuse a look", "Open Copy style in a menu and click the element to copy on the HUD. Apply to does the reverse for as many elements as you click. Text and bar colors stay unless you copy them too. Simple at the top of a menu hides the fine tuning.")
                 tip("SkyBlock", "Stats and scoreboard", "The action bar has two switches in its menu: Stats turns Health, Mana and more into own elements, Text styles what is left over. Both are also in the Features tab.")
                 tip("Tab list", "Own cards", "Its Widgets tab moves, hides and colors every card. It draws here only while selected.")

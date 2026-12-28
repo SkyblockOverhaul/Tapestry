@@ -1,5 +1,8 @@
 package net.sbo.tapestry.skyblock
 
+import net.minecraft.network.chat.Component
+import net.sbo.tapestry.skyblock.tablist.TabLine
+import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.style.IconStyle
 import net.sbo.tapestry.style.Rainbow
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -98,6 +101,7 @@ internal object ServerIcons {
 
     /** Adds a text with own icons where they are wanted. [color] only matters for a rainbow, any other color comes from the CSS around it. */
     fun NodeBuilder.serverText(text: String, smooth: Boolean, shadow: Boolean, color: String? = null) {
+        if (ColorCodes.SIGN in text) return coded(text, color) { piece, tint -> serverText(piece, smooth, shadow, tint) }
         if (!smooth || text.none { it in icons }) return tinted(text, color)
         for ((part, icon) in split(text)) {
             if (icon) img(part, className = "server-icon", style = if (shadow) IconStyle.SHADOW else null) else tinted(part, color)
@@ -105,7 +109,16 @@ internal object ServerIcons {
     }
 
     fun NodeBuilder.tinted(text: String, color: String?) {
-        if (color == null || !Rainbow.isRainbow(color)) +text
+        if (ColorCodes.SIGN in text) coded(text, color) { piece, tint -> tinted(piece, tint) }
+        else if (color == null || !Rainbow.isRainbow(color)) +text
         else for ((piece, tint) in Rainbow.pieces(text, color)) span(style = "color: $tint;") { +piece }
+    }
+
+    /** Cuts a text at its color codes. A piece with a color of its own is no part of a rainbow. */
+    private fun NodeBuilder.coded(text: String, color: String?, draw: NodeBuilder.(String, String?) -> Unit) {
+        for (part in TabLine.of(Component.literal(text)).parts) {
+            val plain = part.text.filter { it != ColorCodes.SIGN }
+            if (plain.isNotEmpty()) span(style = part.css(null)) { draw(plain, color.takeIf { part.color == null }) }
+        }
     }
 }

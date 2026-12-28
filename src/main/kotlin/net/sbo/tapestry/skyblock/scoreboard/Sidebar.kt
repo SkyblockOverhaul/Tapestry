@@ -12,10 +12,12 @@ import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.tablist.TabList
+import net.sbo.tapestry.style.IconStyle
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dsl.div
@@ -154,7 +156,7 @@ internal class Sidebar {
                     fun own(prop: StyleProp) = look.value(section.part, prop) ?: look.value(Looks.ROWS, prop)
                     val smooth = ServerIcons.smooth(display[StyleProp.SERVER_ICONS.key], own(StyleProp.FONT))
                     div(className = section.name.lowercase(), style = middle + (if (gaining(row)) "" else calm) + base + look.css(section.part) + season) {
-                        serverText(text, smooth, own(StyleProp.SHADOW) == "true", own(StyleProp.COLOR))
+                        serverText(text, smooth, IconStyle.shades(own(StyleProp.SHADOW)), own(StyleProp.COLOR))
                     }
                 }
             }
@@ -168,7 +170,7 @@ internal class Sidebar {
         if (screen !is HudEditorScreen && concealed(mc, screen)) return
         val window = mc.window
         element.resolve(HudContext.of(screen), window.guiScaledWidth, window.guiScaledHeight)
-        element.draw(ctx)
+        HudOrder.show(ctx, element)
     }
 
     private fun concealed(mc: Minecraft, screen: Screen?): Boolean {

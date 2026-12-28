@@ -21,7 +21,7 @@ internal object ChatStyle {
         Looks.frame(StyleProp.CHAT_BOX to "panel", StyleProp.CHAT_FIT to "false", background = PANEL),
         StylePart(Looks.TEXT, "Text", linkedMapOf(
             StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8", StyleProp.COLOR to WHITE, StyleProp.SELF_COLOR to "#7fc4d600",
-            StyleProp.SHADOW to "true", StyleProp.SERVER_ICONS to ServerIcons.AUTO
+            StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR, StyleProp.SERVER_ICONS to ServerIcons.AUTO
         ), mapOf(StyleProp.COLOR to "Plain text", StyleProp.SELF_COLOR to "Your name")),
         Looks.frame(
             StyleProp.CHAT_INPUT to "true", StyleProp.CHAT_INPUT_WIDTH to "chat", StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8",

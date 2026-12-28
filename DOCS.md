@@ -237,6 +237,7 @@ The jar for 26.4.1 also runs on 26.4.
 
 - **Vanilla layers**: Tapestry wraps the HUD layers of Fabric API. A layer is moved and scaled around its original drawing, or replaced by a custom one.
 - **Own elements**: Every element is a WeaveUI document. It is built again only when its content or its style changed. A frame without a change only draws it.
+- **Layers**: Without a layer besides 0 every part draws in its own turn. With one they only get in line, and `HudOrder` draws them sorted after the player list.
 - **Stats**: They come from the action bar message in the packet, before another mod can change or remove it. The parts Tapestry shows itself are cut from the text on screen.
 - **Tab list and scoreboard**: They are read again after a packet that changed them, at most once per tick.
 - **SkyBlock**: The location packet of the Hypixel Mod API decides whether the player is in SkyBlock and on which island. Without it the title of the scoreboard does.

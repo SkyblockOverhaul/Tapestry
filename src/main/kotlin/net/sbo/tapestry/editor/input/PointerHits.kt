@@ -38,6 +38,28 @@ internal class PointerHits(private val screen: HudEditorScreen, private val pane
         return null
     }
 
+    /** Whether an element that can be moved lies at a point, no matter what covers it. */
+    fun under(target: EditorTarget, x: Double, y: Double) =
+        target in previews && !target.hidden && screen.active(target) && !(target is VanillaLayer && target.fullScreen) && hit(target, x, y)
+
+    /** The next element below [target] at a point, or the topmost one when there is none. */
+    fun below(target: EditorTarget, x: Double, y: Double): EditorTarget? {
+        for (i in previews.indexOf(target) - 1 downTo 0) if (under(previews[i], x, y)) return previews[i]
+        for (i in previews.indices.reversed()) if (under(previews[i], x, y)) return previews[i]
+        return null
+    }
+
+    /**
+     * What a press grabs. The selected element wins over a larger one that covers it, so it can be dragged out from below. A smaller one on
+     * top of it still wins.
+     */
+    fun grabAt(x: Double, y: Double): EditorTarget? {
+        val top = targetAt(x, y, false)
+        val held = selected ?: return top
+        if (top == null || held.locked || !under(held, x, y)) return top
+        return if (held.drawnWidth * held.drawnHeight <= top.drawnWidth * top.drawnHeight) held else top
+    }
+
     /**
      * The element Copy style picks at a point. The smallest matching one wins, so an element on a frame stays reachable. Without a match
      * it is the topmost element, which only names itself.

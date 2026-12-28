@@ -13,7 +13,6 @@ import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.statbars.Stat
 import net.sbo.tapestry.skyblock.statbars.StatMode
-import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.chat.ChatLook
@@ -35,8 +34,8 @@ internal fun NodeBuilder.tabs(screen: HudEditorScreen, target: EditorTarget, pan
     }
     div(className = "menu-chips style-parts" + if (target.styleParts.size > PARTS_PER_ROW) " wrapped" else "") {
         for (part in target.styleParts) {
-            val edited = if (part.key == Looks.SECTIONS) style.keys.any { it == Looks.ROWS || it.startsWith("section.") || TabList.isWidget(it) }
-            else !style[part.key].isNullOrEmpty()
+            val edited = if (part.key == Looks.SECTIONS) style.keys.any { key -> target.styleParts.none { it.key == key } && StyleChanges.changed(target, key, style) }
+            else StyleChanges.changed(target, part, style)
             chip(part.title, part.key == current, StyleHints.tab(part.key), style = if (edited) "edited" else "") { open(part.key) }
         }
     }
@@ -82,24 +81,20 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
         }
         val simple = screen.settings.simple
         var tucked = 0
-        for ((prop, fallback) in chosen.defaults) {
+        for (prop in chosen.props) {
             val stored = values[prop.key]
             val enabled = on(prop)
             if (!enabled && (simple || prop.hideOff)) continue
             if (simple && SimpleMode.hides(prop)) {
-                if (stored != null) tucked++
+                if (StyleChanges.changed(target, chosen, prop, style)) tucked++
                 continue
             }
             val title = chosen.title(prop)
-            val linkable = prop == StyleProp.WIDTH && chosen.key == Looks.BAR
-            val shown = stored ?: when {
-                linkable -> ((target as? WeaveUIElement)?.look?.track
+            val linkable = StyleChanges.follows(chosen, prop)
+            val base = StyleChanges.base(target, chosen, prop, style)
+            val shown = stored ?: base ?: ((target as? WeaveUIElement)?.look?.track
                     ?: if (target === VanillaHud.experienceBar) ExperienceBar.trackWidth else Looks.TRACK_WIDTH).toString()
-                prop == StyleProp.FILL_END -> fadeEnd(target, current(StyleProp.FILL.key))
-                prop == StyleProp.EDGE -> current(StyleProp.SLICE.key) ?: StyleProp.DEFAULT_SLICE.toString()
-                else -> fallback
-            }
-            row(chosen.key + "/" + prop.key, title, StyleHints.row(chosen, prop), stored != null, enabled, { screen.restyle(target, chosen.key, prop, null, true) }) {
+            row(chosen.key + "/" + prop.key, title, StyleHints.row(chosen, prop), StyleChanges.changed(target, chosen, prop, style), enabled, { screen.restyle(target, chosen.key, prop, null, true) }) {
                 if (linkable) link(screen, target, prop, stored == null, shown)
                 val limit = when {
                     prop == StyleProp.RADIUS && StyleProp.HEIGHT in chosen.props -> ((current(StyleProp.HEIGHT.key)?.toIntOrNull() ?: 0) / 2).coerceIn(1, prop.max)
@@ -108,7 +103,7 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
                     prop == StyleProp.BOX_HEIGHT -> ceil(screen.height / target.scale).toInt().coerceAtMost(prop.max)
                     else -> prop.max
                 }
-                styleControl(screen, target, chosen.key, prop, shown, enabled && !(linkable && stored == null), limit)
+                styleControl(screen, target, chosen.key, prop, shown, base, enabled && !(linkable && stored == null), limit)
             }
             if (prop.kind == StyleKind.IMAGE && screen.menu.picker == chosen.key + "/" + prop.key) picker(screen, target, chosen.key, prop, stored)
         }
@@ -116,9 +111,9 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
             onClick = { screen.configure(screen.settings.copy(simple = false)) }) { +"$tucked more changed. Show all settings" }
     }
     div(className = "menu-footer") {
-        button(className = "menu-link", title = "Sets only this tab back to the default look", disabled = values.isEmpty(),
+        button(className = "menu-link", title = "Sets only this tab back to the default look", disabled = !StyleChanges.changed(target, chosen, style),
             onClick = { screen.restyle(target, chosen.key, null, null, true) }) { +("Reset " + chosen.title) }
-        button(className = "menu-link", title = "Sets every tab back to the default look. The place stays", disabled = style.isEmpty(),
+        button(className = "menu-link", title = "Sets every tab back to the default look. The place stays", disabled = style.keys.none { StyleChanges.changed(target, it, style) },
             onClick = { screen.restyle(target, "", null, null, true) }) { +"Reset all" }
         actions()
     }
@@ -144,9 +139,4 @@ private fun NodeBuilder.link(screen: HudEditorScreen, target: EditorTarget, prop
     menuIcon(if (linked) "link" else "unlink", title, if (linked) "style-link marked" else "style-link") {
         screen.restyle(target, Looks.BAR, prop, if (linked) width else null, true)
     }
-}
-
-private fun fadeEnd(target: EditorTarget, fill: String?): String {
-    val base = fill?.let { StyleProp.argb(it) } ?: automatic(target)
-    return StyleProp.color(Looks.shade(base))
 }

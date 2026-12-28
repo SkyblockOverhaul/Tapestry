@@ -36,7 +36,7 @@ internal fun NodeBuilder.disableLinks(screen: HudEditorScreen, target: EditorTar
             SkyBlockHud.save()
             screen.configure(screen.settings.copy(tabWidgets = screen.settings.tabWidgets - key))
         }
-    } else if (target === SkyBlockHud.inventory || target === SkyBlockHud.armor || target === SkyBlockHud.equipment) {
+    } else if (target === SkyBlockHud.inventory || target === SkyBlockHud.armor || target === SkyBlockHud.equipment || target === SkyBlockHud.pet) {
         endLink("Disable HUD", "Takes this element off the HUD. Its place and look are kept") {
             val prefs = screen.settings
             open(null)
@@ -44,7 +44,8 @@ internal fun NodeBuilder.disableLinks(screen: HudEditorScreen, target: EditorTar
             screen.configure(when (target) {
                 SkyBlockHud.inventory -> prefs.copy(inventoryHud = false)
                 SkyBlockHud.armor -> prefs.copy(armorHud = false)
-                else -> prefs.copy(equipmentHud = false)
+                SkyBlockHud.equipment -> prefs.copy(equipmentHud = false)
+                else -> prefs.copy(petHud = false)
             })
         }
     } else if (target is VanillaLayer && target.replacement != null) {

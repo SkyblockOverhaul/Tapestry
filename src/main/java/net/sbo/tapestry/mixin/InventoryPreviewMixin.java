@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Skip the effect cards only on the inventory drawn inside the HUD editor. */
 @Mixin(InventoryScreen.class)
 abstract class InventoryPreviewMixin {
+    /** Only the very screen of the preview counts, so this compares the object. */
+    @SuppressWarnings("ReferenceEquality")
     @WrapWithCondition(
     //#if MC >= 26.4
     //$$     method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",

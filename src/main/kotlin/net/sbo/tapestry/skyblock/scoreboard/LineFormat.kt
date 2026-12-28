@@ -2,6 +2,7 @@ package net.sbo.tapestry.skyblock.scoreboard
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import net.sbo.tapestry.skyblock.text.ColorCodes
 
 /**
  * Reads and changes single scoreboard lines. A change replaces only the matching part, so icons and labels around it stay intact.
@@ -68,10 +69,11 @@ internal object LineFormat {
 
     fun perk(line: String) = line.startsWith("- ") || line.startsWith("\u2022 ") || line.startsWith("\u2726 ")
 
-    /** Replaces the label in front of the colon. A line without a colon, the party leader and a [perk] stay as they are. */
+    /** Replaces the label in front of the colon. A line without a colon, the party leader and a [perk] stay as they are. Color codes end with the label. */
     fun label(line: String, prefix: String): String {
         if (prefix.isEmpty() || ':' !in line || line.startsWith("Party Leader:", true) || perk(line)) return line
-        return prefix.removeSuffix(":") + ":" + line.substringAfter(':')
+        val end = if (ColorCodes.SIGN in prefix) ":${ColorCodes.SIGN}r" else ":"
+        return prefix.removeSuffix(":") + end + line.substringAfter(':')
     }
 
     fun season(line: String) = when {

@@ -37,21 +37,22 @@ internal object SpotifyLooks {
         )),
         StylePart(LABEL, "Label", linkedMapOf(
             StyleProp.MUSIC_LINE to "true", StyleProp.PREFIX to "", StyleProp.MUSIC_BARS to "true", StyleProp.FONT to Looks.FONT,
-            StyleProp.SIZE to "6", StyleProp.COLOR to LABEL_COLOR, StyleProp.SHADOW to "false"
+            StyleProp.SIZE to "6", StyleProp.COLOR to LABEL_COLOR, StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ), shown + (StyleProp.PREFIX to "Text")),
         StylePart(SONG, "Song", linkedMapOf(
-            StyleProp.MUSIC_LONG to "cut", StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "10", StyleProp.COLOR to "#f2f3f5ff", StyleProp.SHADOW to "false"
+            StyleProp.MUSIC_LONG to "cut", StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "10", StyleProp.COLOR to "#f2f3f5ff", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         )),
         StylePart(ARTIST, "Artist", linkedMapOf(
             StyleProp.MUSIC_LINE to "true", StyleProp.MUSIC_ALBUM to "false", StyleProp.MUSIC_LONG to "cut", StyleProp.FONT to Looks.FONT,
-            StyleProp.SIZE to "8", StyleProp.COLOR to "#bdb8aeff", StyleProp.SHADOW to "false"
+            StyleProp.SIZE to "8", StyleProp.COLOR to "#bdb8aeff", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ), shown),
         StylePart(Looks.BAR, "Bar", linkedMapOf(
             StyleProp.MUSIC_LINE to "true", StyleProp.HEIGHT to "2", StyleProp.RADIUS to "1", StyleProp.BACKGROUND to EMPTY,
-            StyleProp.FILL_MODE to "solid", StyleProp.FILL to FILL, StyleProp.FILL_END to ""
+            StyleProp.FILL_MODE to "solid", StyleProp.FILL to FILL, StyleProp.FILL_END to "",
+            StyleProp.RING_WIDTH to "0", StyleProp.RING_COLOR to Looks.OUTLINE, StyleProp.DROP to "0", StyleProp.DROP_COLOR to "#00000099"
         ), shown + (StyleProp.BACKGROUND to "Empty")),
         StylePart(TIME, "Time", linkedMapOf(
-            StyleProp.MUSIC_TIME to "off", StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "6", StyleProp.COLOR to LABEL_COLOR, StyleProp.SHADOW to "false"
+            StyleProp.MUSIC_TIME to "off", StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "6", StyleProp.COLOR to LABEL_COLOR, StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         )),
         StylePart(BUTTONS, "Buttons", linkedMapOf(
             StyleProp.MUSIC_BUTTONS to "chat", StyleProp.ICON_SIZE to BUTTON_SIZE.toString(), StyleProp.COLOR to "#f2f3f5ff"

@@ -10,7 +10,9 @@ import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.style.ElementLook
+import net.sbo.tapestry.style.IconStyle
 import net.sbo.tapestry.style.Looks
+import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.div
@@ -35,6 +37,9 @@ internal class WeaveUIElement(
     private var shownParts = parts
     override val styleParts get() = shownParts
     private var hud: WeaveUIHud? = null
+
+    /** True from a build until the new size is known. */
+    private var fresh = false
 
     var present = false
         private set
@@ -63,7 +68,7 @@ internal class WeaveUIElement(
         val css = look.css(Looks.TEXT)
         val color = look.value(Looks.TEXT, StyleProp.COLOR)
         val smooth = ServerIcons.smooth(null, look.value(Looks.TEXT, StyleProp.FONT))
-        val shadow = look.value(Looks.TEXT, StyleProp.SHADOW) == "true"
+        val shadow = IconStyle.shades(look.value(Looks.TEXT, StyleProp.SHADOW))
         update {
             div(className = "extra tab-widget", style = frame, key = look.revision) {
                 for (line in lines) div(style = css) { serverText(line, smooth, shadow, color) }
@@ -75,16 +80,22 @@ internal class WeaveUIElement(
     fun update(content: NodeBuilder.() -> Unit) {
         val document = hud ?: WeaveUIHud(Looks.STYLES).also { hud = it }
         document.render(content)
+        fresh = true
         present = true
     }
 
-    /** Draws and measures the document. Runs once per frame after [resolve]. */
+    /** Draws and measures the document. Runs once per frame after [resolve]. A new document is measured first, so it never shows at the place of the old size. */
     fun draw(ctx: GuiGraphicsExtractor) {
         if (!present || hidden) return
         val document = hud ?: return
         if (inactive) {
             val editor = Minecraft.getInstance().gui.screen() as? HudEditorScreen ?: return
             if (!editor.showsInFull(this)) return measure(ctx, document)
+        }
+        if (fresh) {
+            fresh = false
+            VanillaHud.measure(ctx, document, scale)
+            measured(document.width, document.height)
         }
         document.draw(ctx, renderX, renderY, scale)
         measured(document.width, document.height)

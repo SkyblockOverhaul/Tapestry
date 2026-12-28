@@ -12,7 +12,11 @@ import net.sbo.tapestry.element.FreeLayers
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.TextureLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
+import net.sbo.tapestry.skyblock.pet.PetFeed
+import net.sbo.tapestry.skyblock.pet.PetTier
 import net.sbo.tapestry.skyblock.scoreboard.Section
+import net.sbo.tapestry.skyblock.text.CodeChoice
+import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.skyblock.text.Placeholder
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.experience.ExperienceStyle
@@ -30,6 +34,7 @@ import net.sbo.weaveui.core.dsl.span
  * The control for one property, chosen by its [StyleKind]. Sliders, colors and texts preview live, everything else saves at once.
  *
  * @param value The shown value, stored or default. An empty length shows the size of the element.
+ * @param base The default. Choosing it by hand stores nothing, like the reset button.
  * @param limit The largest length. It can be below the one of the property, like for the corners of a flat bar.
  */
 internal fun NodeBuilder.styleControl(
@@ -38,11 +43,12 @@ internal fun NodeBuilder.styleControl(
     part: String,
     prop: StyleProp,
     value: String,
+    base: String?,
     enabled: Boolean,
     limit: Int
 ) {
     fun set(text: String, commit: Boolean) {
-        screen.restyle(target, part, prop, text, commit)
+        screen.restyle(target, part, prop, if (commit && text.equals(base, ignoreCase = true)) null else text, commit)
         if (prop == StyleProp.LABEL) showName(screen, target)
     }
     when (prop.kind) {
@@ -51,7 +57,7 @@ internal fun NodeBuilder.styleControl(
             val hint = when {
                 prop == StyleProp.ELEMENT_NAME -> FreeLayers.kindOf(target)?.defaultName(target).orEmpty()
                 prop == StyleProp.PREFIX -> "Default label"
-                customLines -> "Line 1 | Line 2"
+                customLines -> "Line 1 | &aLine 2"
                 else -> "Server text"
             }
             val limitChars = when {
@@ -60,14 +66,24 @@ internal fun NodeBuilder.styleControl(
                 customLines -> 240
                 else -> 80
             }
-            input(className = "search section-text", placeholder = hint, value = value,
+            fun NodeBuilder.field() = input(className = "search section-text", placeholder = hint, value = value,
                 onInput = { screen.restyle(target, part, prop, it.value.limited(limitChars).ifEmpty { null }, false) })
-            if (prop == StyleProp.CUSTOM_TEXT) select(value = null, placeholder = "+ Value", className = "widget-select value-select", searchable = true,
-                searchPlaceholder = "Find a value", onChange = { event ->
-                    val text = (value.trimEnd() + " " + event.value).trimStart()
-                    if (text.length <= limitChars) set(text, true)
-                }) {
-                for (entry in Placeholder.entries) option(entry.token, entry.title, title = entry.token)
+            if (prop != StyleProp.CUSTOM_TEXT) return field()
+            div(className = "text-edit") {
+                field()
+                div(className = "text-adds") {
+                    select(value = null, placeholder = "+ Value", className = "widget-select value-select", searchable = true,
+                        searchPlaceholder = "Find a value", onChange = { event ->
+                            val text = (if (ColorCodes.endsWithCode(value)) value + event.value else value.trimEnd() + " " + event.value).trimStart()
+                            if (text.length <= limitChars) set(text, true)
+                        }) {
+                        for (entry in Placeholder.entries) option(entry.token, entry.title, title = entry.token)
+                    }
+                    select(value = null, placeholder = "+ Color", className = "widget-select value-select",
+                        onChange = { if (value.length + it.value.length <= limitChars) set(value + it.value, true) }) {
+                        for (entry in CodeChoice.entries) option(entry.code, entry.label, title = entry.code)
+                    }
+                }
             }
         }
         StyleKind.LENGTH -> {
@@ -126,6 +142,7 @@ internal fun automatic(target: EditorTarget): Int {
     val tint = when {
         target === VanillaHud.experienceBar -> ExperienceStyle.XP_COLOR
         target === VanillaHud.experienceLevel -> ExperienceStyle.LEVEL_COLOR
+        target === SkyBlockHud.pet -> (PetFeed.tracker.current?.shownTier ?: PetTier.LEGENDARY).color
         else -> SkyBlockHud.statFor(target)?.color ?: return -1
     }
     return StyleProp.argb(tint) ?: -1

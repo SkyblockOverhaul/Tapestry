@@ -13,6 +13,9 @@ import net.sbo.tapestry.library.LibraryFiles
 /** Turns stored values into inline CSS for WeaveUI. A value that does not parse is skipped, so a broken save never breaks an element. */
 internal object StyleCss {
     private const val RING_RADIUS = 2
+    private const val SMOOTH_EDGE = 0.08f
+    private const val PIXEL_EDGE = 0.125f
+    private val EDGES = listOf(-1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f, -0.7f to -0.7f, 0.7f to -0.7f, -0.7f to 0.7f, 0.7f to 0.7f)
     private val SIDES = listOf(BORDER_TOP to "top", BORDER_RIGHT to "right", BORDER_BOTTOM to "bottom", BORDER_LEFT to "left")
 
     private val byKey = StyleProp.entries.associateBy { it.key }
@@ -46,17 +49,34 @@ internal object StyleCss {
             }
         }
         StyleKind.TOGGLE -> when (prop) {
-            SHADOW -> if (value == "true") "text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);" else "text-shadow: none;"
             SMOOTH -> if (value == "true") "image-rendering: smooth;" else ""
             else -> ""
         }
         StyleKind.IMAGE, StyleKind.TEXT -> ""
-        StyleKind.CHOICE -> if (prop == FONT) font(value) else if (prop != ALIGN) "" else when (value) {
-            "left" -> "text-align: left; align-items: flex-start;"
-            "right" -> "text-align: right; align-items: flex-end;"
-            "center" -> "text-align: center; align-items: center;"
+        StyleKind.CHOICE -> when (prop) {
+            FONT -> font(value)
+            SHADOW -> textShadow(value, emptyMap())
+            ALIGN -> align(value)
             else -> ""
         }
+    }
+
+    private fun align(value: String) = when (value) {
+        "left" -> "text-align: left; align-items: flex-start;"
+        "right" -> "text-align: right; align-items: flex-end;"
+        "center" -> "text-align: center; align-items: center;"
+        else -> ""
+    }
+
+    /** An outline is the text once more in eight directions. Its width follows the font size, for the Minecraft font one of its pixels. */
+    private fun textShadow(value: String, values: Map<String, String>) = when (value) {
+        "true" -> "text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);"
+        "outline" -> {
+            val color = rgba(values[TEXT_EDGE.key] ?: StyleProp.EDGE_COLOR) ?: "#000000"
+            val width = if (values[FONT.key] == "minecraft") PIXEL_EDGE else SMOOTH_EDGE
+            EDGES.joinToString(", ", "text-shadow: ", ";") { (x, y) -> "${x * width}em ${y * width}em 0 $color" }
+        }
+        else -> "text-shadow: none;"
     }
 
     /** An outline width without a color gets a soft default color. Unknown keys, for example of a newer version, are skipped. */
@@ -66,6 +86,7 @@ internal object StyleCss {
         for ((key, value) in values) byKey[key]?.let { of(it, value) }?.let { if (it.isNotEmpty()) out.append(it).append(' ') }
         if (BORDER_WIDTH.key in values && BORDER_COLOR.key !in values) out.append("border-color: rgba(255, 255, 255, 0.35);")
         if (values[BORDER_SIDES.key] == "true") sideBorders(values, out)
+        if (values[SHADOW.key] == "outline") out.append(textShadow("outline", values)).append(' ')
         shadows(values, out)
         background(values, out)
         return out.toString()

@@ -2,6 +2,7 @@ package net.sbo.tapestry.vanilla.chat
 
 import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
+import net.minecraft.util.FormattedCharSequence
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.tablist.ServerPalette
@@ -17,6 +18,7 @@ import net.sbo.weaveui.core.dsl.span
 internal object ChatContent {
     /**
      * Every row keeps the height and the gap Minecraft gave it. The elements are stored back into [shown].
+     * All empty messages of Minecraft are the same object, so their rows go by the place and not by the line.
      * @param own The name of the player. Lines with it get their own ground when the user chose a color for that.
      * @param ticks The current HUD tick. It decides which lines still count as arriving.
      */
@@ -38,7 +40,7 @@ internal object ChatContent {
                 val row = rows[i]
                 val line = row.line ?: continue
                 val gap = if (i == 0) 0 else (row.top - rows[i - 1].bottom).coerceAtLeast(0)
-                div(className = "chat-row", key = line, ref = shown.nodes[i],
+                div(className = "chat-row", key = if (line.source === FormattedCharSequence.EMPTY) i else line, ref = shown.nodes[i],
                     style = "height: ${row.bottom - row.top}px; margin-top: ${gap}px; opacity: ${percent(row.alpha)}; $width") {
                     if (!panel) div(className = "chat-box chat-line", style = box)
                     if (mention != null && TabContent.mentions(line.text, own)) div(className = "chat-box chat-line", style = "background-color: $mention;")

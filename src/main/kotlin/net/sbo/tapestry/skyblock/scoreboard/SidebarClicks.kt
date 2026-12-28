@@ -22,7 +22,7 @@ internal object SidebarClicks {
         if (text.isEmpty()) return false
         val mc = Minecraft.getInstance()
         if (shift) {
-            mc.keyboardHandler.clipboard = text
+            mc.keyboardHandler.clipboard = LineFormat.stripFormatting(text)
             return true
         }
         val command = command(section) ?: return false

@@ -164,6 +164,8 @@ open class HudEditorScreen private constructor(
 
     internal fun lock(target: EditorTarget) = edits.lock(target)
 
+    internal fun layer(target: EditorTarget, value: Int) = edits.layer(target, value)
+
     internal fun ownIn(target: EditorTarget, mode: HudContext) = edits.ownIn(target, mode)
 
     internal fun followGame(targets: List<EditorTarget>) = edits.followGame(targets)
@@ -186,7 +188,8 @@ open class HudEditorScreen private constructor(
         val focus = selected
         if (previous.statBars && !value.statBars || previous.customScoreboard && !value.customScoreboard ||
             previous.inventoryHud && !value.inventoryHud || previous.armorHud && !value.armorHud ||
-            previous.spotifyHud && !value.spotifyHud || previous.equipmentHud && !value.equipmentHud || previous.frames.size > value.frames.size || previous.texts.size > value.texts.size ||
+            previous.spotifyHud && !value.spotifyHud || previous.equipmentHud && !value.equipmentHud || previous.petHud && !value.petHud ||
+            previous.frames.size > value.frames.size || previous.texts.size > value.texts.size ||
             previous.tabWidgets.size > value.tabWidgets.size
         ) {
             history.clear()
@@ -279,6 +282,7 @@ open class HudEditorScreen private constructor(
         grid.draw(ctx)
         elements.collect(ctx, mouseX, mouseY)
         if (settings.sbo) renderHost(ctx)
+        elements.order()
         selected?.let { if (it !in elements.items) select(null) }
         val hovered = hits.hovered(mouseX, mouseY)
         panel.hover(hovered?.takeUnless { it === selected }, mouseX, mouseY)

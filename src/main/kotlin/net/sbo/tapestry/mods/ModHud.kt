@@ -14,6 +14,7 @@ import net.sbo.tapestry.api.plugin.TapestryElement
 import net.sbo.tapestry.api.plugin.TapestryHud
 import net.sbo.tapestry.api.plugin.TapestryPlugin
 import net.sbo.tapestry.api.style.ElementStyle
+import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.vanilla.hudElement
 
@@ -39,7 +40,10 @@ internal object ModHud {
     /** Call it once during client initialization. The plugins are asked once every mod started. */
     fun install() {
         HudElementRegistry.addLast(Identifier.parse("tapestry:mods"), hudElement { ctx, _ ->
-            if (active && (elements.isNotEmpty() || waiting.isNotEmpty())) draw(ctx)
+            if (!HudOrder.drawn) {
+                draw(ctx)
+                dropBroken()
+            }
         })
         ClientLifecycleEvents.CLIENT_STARTED.register { load() }
     }
@@ -96,7 +100,7 @@ internal object ModHud {
     fun activate(restore: Boolean) {
         active = true
         waiting.clear()
-        for (spec in specs.values) add(spec, restore)
+        for (spec in specs.values.toList()) if (specs[spec.id] === spec) add(spec, restore)
     }
 
     private fun add(spec: ModSpec, restore: Boolean) {
@@ -133,7 +137,7 @@ internal object ModHud {
      */
     fun save() {
         val changes = LinkedHashMap<String, HudLayout>()
-        for (element in elements) when (element) {
+        for (element in elements.toList()) when (element) {
             is DrawnElement -> if (element.dirty) {
                 changes[element.id] = element.snapshot()
                 element.saved()
@@ -153,22 +157,27 @@ internal object ModHud {
         styles = emptyMap()
     }
 
-    private fun draw(ctx: GuiGraphicsExtractor) {
+    /** A mod can add and remove elements while its own one draws, so the size counts new in every step. */
+    fun draw(ctx: GuiGraphicsExtractor) {
+        if (!active) return
         if (waiting.isNotEmpty()) {
             val added = waiting.toList()
             waiting.clear()
             for (spec in added) add(spec, restore = false)
         }
+        var i = 0
+        while (i < elements.size) (elements[i++] as? DrawnElement)?.let { HudOrder.show(ctx, it) }
+    }
+
+    fun frame(ctx: GuiGraphicsExtractor, element: DrawnElement) {
         val mc = Minecraft.getInstance()
         val screen = mc.gui.screen()
-        val editor = screen as? HudEditorScreen
-        val context = HudContext.of(screen)
-        val window = mc.window
+        element.frame(ctx, HudContext.of(screen), mc.window.guiScaledWidth, mc.window.guiScaledHeight, screen as? HudEditorScreen)
+    }
+
+    /** Takes elements off the HUD whose mod failed. Runs once per frame after drawing. */
+    fun dropBroken() {
         var i = 0
-        while (i < elements.size) {
-            val element = elements[i]
-            if (element is DrawnElement) element.frame(ctx, context, window.guiScaledWidth, window.guiScaledHeight, editor)
-            if (element.spec.broken) release(element) else i++
-        }
+        while (i < elements.size) if (elements[i].spec.broken) release(elements[i]) else i++
     }
 }

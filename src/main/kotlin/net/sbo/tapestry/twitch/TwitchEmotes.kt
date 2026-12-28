@@ -1,6 +1,5 @@
 package net.sbo.tapestry.twitch
 
-import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import net.minecraft.client.Minecraft
@@ -78,11 +77,11 @@ internal object TwitchEmotes {
         Thread.ofVirtual().name("Tapestry emotes").start {
             val names = try {
                 Files.createDirectories(dir)
-                val files = Files.list(dir).use { it.toList() }.filter { path -> KINDS.any { path.toString().endsWith(it) } }
-                    .sortedByDescending { Files.getLastModifiedTime(it) }
+                val files = Files.list(dir).use { it.toList() }.asSequence().filter { path -> KINDS.any { path.toString().endsWith(it) } }
+                    .map { it to Files.getLastModifiedTime(it) }.sortedByDescending { it.second }.map { it.first }.toList()
                 files.drop(MAX_FILES).forEach(Files::deleteIfExists)
                 files.take(MAX_FILES).map { it.fileName.toString().substringBeforeLast('.') }
-            } catch (error: IOException) {
+            } catch (error: Exception) {
                 logger.warn("Cannot read the emote folder", error)
                 emptyList()
             }

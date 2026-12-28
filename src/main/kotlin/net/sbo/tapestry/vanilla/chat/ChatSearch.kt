@@ -134,7 +134,7 @@ internal object ChatSearch {
 
     /** Returns true when the key belongs to the search. An open field takes all of them, only the arrow and page keys go on to scroll the chat. */
     private fun key(event: KeyEvent): Boolean {
-        if (event.key == InputConstants.KEY_F && event.hasControlDown() && enabled()) {
+        if (event.key == InputConstants.KEY_F && (event.hasControlDown() || event.hasControlDownWithQuirk()) && enabled()) {
             if (box == null) enter() else leave()
             return true
         }

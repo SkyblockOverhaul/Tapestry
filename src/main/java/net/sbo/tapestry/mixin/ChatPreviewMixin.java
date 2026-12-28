@@ -17,8 +17,8 @@ abstract class ChatPreviewMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;isChatFocused()Z")
     )
     private boolean tapestry$previewHeight(boolean focused) {
-        return focused || Tapestry.INSTANCE.getEnabled()
+        return focused || (Tapestry.INSTANCE.getEnabled()
             && Minecraft.getInstance().gui.screen() instanceof HudEditorScreen editor
-            && editor.getContext() == HudContext.CHAT;
+            && editor.getContext() == HudContext.CHAT);
     }
 }

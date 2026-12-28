@@ -7,6 +7,7 @@ import java.util.zip.CRC32
 import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.spotify.debug.SpotifyDebug
+import net.sbo.tapestry.time.GameClock
 
 /**
  * The covers of the last songs as files in `.cache/tapestry/covers`, because WeaveUI loads pictures from there. It belongs to the thread
@@ -15,7 +16,7 @@ import net.sbo.tapestry.spotify.debug.SpotifyDebug
 internal class SpotifyCovers {
     private var track: Track? = null
     private var name: String? = null
-    private var looks = 0
+    private val looks = CoverLooks()
     private val kept = ArrayDeque<String>()
 
     init {
@@ -23,15 +24,16 @@ internal class SpotifyCovers {
         Files.list(dir).use { files -> files.toList() }.forEach(::remove)
     }
 
-    /** Spotify can still have the old picture, or none, right after a song change. So it looks a few more times. */
     fun of(next: Track, load: () -> ByteArray?): String? {
+        val now = GameClock.now()
         if (!next.same(track)) {
             track = next
-            looks = 0
+            name = null
+            looks.start(now)
         }
-        if (looks < LOOKS) {
-            looks++
-            name = picture(load) ?: name.takeIf { looks > 1 }
+        if (looks.due(now)) {
+            name = picture(load) ?: name
+            looks.done(now, name != null)
         }
         return name
     }
@@ -64,7 +66,6 @@ internal class SpotifyCovers {
     }
 
     companion object {
-        private const val LOOKS = 6
         private const val KEEP = 20
         val dir: Path by lazy { TapestryFiles.cache("covers") }
     }

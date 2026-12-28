@@ -23,9 +23,6 @@ internal object Crosshair : DocumentLayer(emptyList()) {
     private const val DEFAULT_ARM = 5
     private const val DEFAULT_THICKNESS = 1
 
-    /** Far outside of the screen. An image draws there once, because its size is only known after a draw. */
-    private const val OFF_SCREEN = -10_000f
-
     override val parts = listOf(StylePart(PART, "Crosshair", linkedMapOf(
         StyleProp.SHAPE to "cross", StyleProp.CROSS_COLOR to DEFAULT_COLOR, StyleProp.ARM to DEFAULT_ARM.toString(),
         StyleProp.THICKNESS to DEFAULT_THICKNESS.toString(), StyleProp.CROSS_GAP to "0", StyleProp.DOT to "false",
@@ -56,7 +53,7 @@ internal object Crosshair : DocumentLayer(emptyList()) {
         val document = document()
         if (fresh) {
             textureRevision = TextureLibrary.revision
-            if (edge == 0) VanillaHud.unmeasured { document.draw(ctx, OFF_SCREEN, OFF_SCREEN) }
+            if (edge == 0) VanillaHud.measure(ctx, document)
         }
         val pose = ctx.pose()
         val scaleX = pose.m00().takeIf { it > 0f } ?: 1f
@@ -76,15 +73,16 @@ internal object Crosshair : DocumentLayer(emptyList()) {
         div(style = "position: absolute; left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; background-color: $color;$extra")
     }
 
-    /** Arms reach [StyleProp.ARM] px past the [StyleProp.CROSS_GAP] around the center block. */
+    /** Arms reach [StyleProp.ARM] px past the [StyleProp.CROSS_GAP] around the center block. Without its image the shape Image is a cross. */
     private fun NodeBuilder.shape() {
-        val kind = look.value(PART, StyleProp.SHAPE) ?: "cross"
-        if (kind == "image") {
+        val chosen = look.value(PART, StyleProp.SHAPE) ?: "cross"
+        val image = if (chosen == "image") StyleProp.image(look.source[PART], StyleProp.CROSS_IMAGE)?.takeIf(TextureLibrary::exists) else null
+        if (image != null) {
             edge = 0
-            val name = StyleProp.image(look.source[PART], StyleProp.CROSS_IMAGE) ?: return
-            div(style = "display: flex;") { img(TextureLibrary.src(name), style = look.css(PART)) }
+            div(style = "display: flex;") { img(TextureLibrary.src(image), style = look.css(PART)) }
             return
         }
+        val kind = if (chosen == "image") "cross" else chosen
         val fill = color(StyleProp.CROSS_COLOR, DEFAULT_COLOR)
         val outline = number(StyleProp.CROSS_OUTLINE, 0)
         val outlineColor = color(StyleProp.CROSS_OUTLINE_COLOR, DEFAULT_OUTLINE)

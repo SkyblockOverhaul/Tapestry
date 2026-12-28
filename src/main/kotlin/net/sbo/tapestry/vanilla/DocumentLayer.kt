@@ -13,16 +13,15 @@ internal abstract class DocumentLayer(private val styles: List<String> = Looks.S
     final override var enabled = false
         private set
     private val drawn = hudElement { ctx, _ -> render(ctx) }
+
+    /** Null in the crosshair, which draws at another place. */
+    @Suppress("CanBeNonNullable")
     override val element: HudElement? get() = drawn
     protected abstract val layer: VanillaLayer
     protected val look by lazy(LazyThreadSafetyMode.NONE) { ElementLook(parts) }
     protected var hud: WeaveUIHud? = null
         private set
     protected var built = false
-
-    /** Computed from the style. They count in the frame of a build, when the document has no new size yet. */
-    protected var expectedWidth = 0f
-    protected var expectedHeight = 0f
 
     protected abstract fun switched(settings: EditorSettings): Boolean
 
@@ -57,8 +56,9 @@ internal abstract class DocumentLayer(private val styles: List<String> = Looks.S
     /** Draws the document in the middle of the screen, with its center [middle] pixels above the lower edge or right on the edge for null. [fresh] means it was built in this frame. */
     protected fun drawCentered(ctx: GuiGraphicsExtractor, fresh: Boolean, middle: Float?) {
         val document = document()
-        val w = if (!fresh && document.width > 0f) document.width else expectedWidth
-        val h = if (!fresh && document.height > 0f) document.height else expectedHeight
+        if (fresh) VanillaHud.measure(ctx, document)
+        val w = document.width
+        val h = document.height
         val x = (ctx.guiWidth() / 2f - w / 2f).toInt().toFloat()
         val y = if (middle == null) ctx.guiHeight() - h else (ctx.guiHeight() - middle - h / 2f).toInt().toFloat()
         document.draw(ctx, x, y)

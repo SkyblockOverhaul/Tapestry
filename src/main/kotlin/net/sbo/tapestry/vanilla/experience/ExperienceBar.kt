@@ -22,7 +22,6 @@ internal object ExperienceBar : DocumentLayer() {
     private const val DEFAULT_WIDTH = 182
     private const val DEFAULT_PADDING = 2
     private const val DEFAULT_GAP = 3
-    private const val DEFAULT_HEIGHT = 5
     private const val DEFAULT_TEXT_SIZE = 7
     private const val PREVIEW_FILL = 680
 
@@ -36,7 +35,7 @@ internal object ExperienceBar : DocumentLayer() {
             StyleProp.XP_LABEL to "off", StyleProp.ICON_SIZE to Looks.ICON_SIZE.toString(),
             StyleProp.TEXT_ALIGN to "center", StyleProp.ICON_OUTLINE to "false", StyleProp.FONT to Looks.FONT,
             StyleProp.COLOR to ExperienceStyle.XP_COLOR, StyleProp.SIZE to DEFAULT_TEXT_SIZE.toString(),
-            StyleProp.SHADOW to "false"
+            StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ))
     )
 
@@ -84,9 +83,6 @@ internal object ExperienceBar : DocumentLayer() {
         val room = (padding + border) * 2 + beside
         look.track = look.length(Looks.BAR, StyleProp.WIDTH) ?: (frameWidth - room).coerceAtLeast(StyleProp.WIDTH.min)
         val totalWidth = maxOf(frameWidth, look.track + room)
-        val barHeight = look.length(Looks.BAR, StyleProp.HEIGHT) ?: DEFAULT_HEIGHT
-        expectedWidth = totalWidth.toFloat()
-        expectedHeight = (barHeight + (padding + border) * 2).toFloat()
         val frameCss = "color: ${ExperienceStyle.XP_COLOR}; padding: ${padding}px; gap: ${gap}px; " +
             look.css(Looks.FRAME) + "width: ${totalWidth}px;"
         val labelCss = "color: ${ExperienceStyle.XP_COLOR}; " + look.css(Looks.NAME)

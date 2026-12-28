@@ -33,6 +33,8 @@ internal enum class Feature(
         { it.customTabList }, { settings, on -> settings.copy(customTabList = on) }, { VanillaHud.playerList }),
     EQUIPMENT(Group.SKYBLOCK, "Equipment", "Necklace, cloak, belt and gloves. Open /equipment once", "gear",
         { it.equipmentHud }, { settings, on -> settings.copy(equipmentHud = on) }, { SkyBlockHud.equipment }),
+    PET(Group.SKYBLOCK, "Pet", "Your active pet with its XP and item", "griffin xp level ring exp share autopet",
+        { it.petHud }, { settings, on -> settings.copy(petHud = on) }, { SkyBlockHud.pet }),
     HOTBAR(Group.MINECRAFT, "Hotbar", "Own slots, frame and highlight", "items", { VanillaHud.hotbar }),
     EXPERIENCE_BAR(Group.MINECRAFT, "Experience bar", "Own bar with label and icon", "xp", { VanillaHud.experienceBar }),
     EXPERIENCE_LEVEL(Group.MINECRAFT, "Experience level", "The level number in an own font", "xp", { VanillaHud.experienceLevel }),

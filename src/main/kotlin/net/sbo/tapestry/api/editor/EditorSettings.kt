@@ -6,8 +6,8 @@ import net.sbo.tapestry.api.style.ElementStyle
 /**
  * Everything the user set in the editor besides the places of the elements. It is stored per account and every profile has its own copy.
  *
- * The class is immutable. Change it with [copy] and hand the result to [net.sbo.tapestry.api.Tapestry.updateSettings]. A host creates its
- * start settings with [of].
+ * The class is immutable. A host creates its start settings with [of]. Only Tapestry itself uses the constructor and [copy], because their
+ * signatures change with every new setting. A host that calls them breaks with the next version.
  */
 data class EditorSettings(
     val grid: Boolean = false,
@@ -20,6 +20,8 @@ data class EditorSettings(
     val drawInactive: Boolean = false,
     val simple: Boolean = false,
     val elementList: Boolean = false,
+    /** True once the user saw the tour or skipped it. */
+    val toured: Boolean = false,
     val context: HudContext = HudContext.GAME,
     /** Where the panel lies in the free room of the screen. 0 is the left edge, 1 the right edge. */
     val panelX: Float = 1f,
@@ -30,6 +32,7 @@ data class EditorSettings(
     val inventoryHud: Boolean = false,
     val armorHud: Boolean = false,
     val equipmentHud: Boolean = false,
+    val petHud: Boolean = false,
     val spotifyHud: Boolean = false,
     val combineMana: Boolean = false,
     /** What every stat shows, as the name of the stat to the name of its mode, like `HEALTH` to `BOTH`. Without an entry only the value. */
@@ -61,7 +64,7 @@ data class EditorSettings(
 ) {
     internal fun withEditorOf(other: EditorSettings) = copy(
         grid = other.grid, snap = other.snap, link = other.link, blur = other.blur, sbo = other.sbo, vanilla = other.vanilla,
-        showInactive = other.showInactive, drawInactive = other.drawInactive, simple = other.simple, elementList = other.elementList,
+        showInactive = other.showInactive, drawInactive = other.drawInactive, simple = other.simple, elementList = other.elementList, toured = other.toured,
         hiddenMods = other.hiddenMods, context = other.context,
         panelX = other.panelX, panelY = other.panelY, panelWidth = other.panelWidth, panelHeight = other.panelHeight
     )

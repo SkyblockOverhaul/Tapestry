@@ -23,6 +23,7 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
     private var last: Playback? = null
     private var pictureLink: String? = null
     private var picture: CompletableFuture<ByteArray?>? = null
+    private var pictureAt = 0L
 
     /** The name stays while Spotify runs. A closed one gives an error, then the next look searches again. */
     private fun find(): String? = target ?: players().firstOrNull { it.startsWith(PLAYERS + app, true) }?.also { target = it }
@@ -70,8 +71,9 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
         val link = pictureLink(url)
         SpotifyDebug.state("Cover link") { "\"$url\", used as $link" }
         if (link == null) return null
-        if (link != pictureLink || picture?.isCompletedExceptionally == true) {
+        if (link != pictureLink || picture?.isCompletedExceptionally == true || refused()) {
             pictureLink = link
+            pictureAt = GameClock.now()
             picture = Web.bytes(link)
                 .thenApply {
                     SpotifyDebug.note { "Cover download: status ${it.statusCode()}, ${it.body().size} bytes" }
@@ -86,6 +88,12 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
             SpotifyDebug.state("Cover download failed") { SpotifyDebug.describe(error) }
             null
         }
+    }
+
+    /** True when the server answered without a picture and enough time went by to ask again. */
+    private fun refused(): Boolean {
+        val answer = picture ?: return false
+        return answer.isDone && !answer.isCompletedExceptionally && answer.join() == null && GameClock.now() - pictureAt >= RETRY_MS
     }
 
     override fun send(action: SpotifyAction) {
@@ -125,6 +133,7 @@ internal class MprisPlayer(private val app: String = "spotify") : MusicPlayer {
         private const val PLAYER = "org.mpris.MediaPlayer2.Player"
         private const val PROPERTIES = "org.freedesktop.DBus.Properties"
         private const val PICTURE_MS = 700L
+        private const val RETRY_MS = 30_000L
         private const val MAX_PICTURE = 8 * 1024 * 1024
         private val picturePattern = Regex("""https?://(?:i\.scdn\.co|open\.spotify\.com)/image/([0-9a-zA-Z]{10,80})""")
 

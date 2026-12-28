@@ -15,7 +15,7 @@ internal class MenuWatch {
 
     /** The screen of the menu when it has something new to read, else null. Runs once per tick. */
     fun next(mc: Minecraft): AbstractContainerScreen<*>? {
-        val screen = mc.gui.screen() as? AbstractContainerScreen<*>
+        val screen = screen(mc)
         if (screen == null) {
             forget()
             return null
@@ -27,6 +27,8 @@ internal class MenuWatch {
         state = current.stateId
         return screen
     }
+
+    fun screen(mc: Minecraft) = mc.gui.screen() as? AbstractContainerScreen<*>
 
     /** The open menu counts as a new one again. */
     fun forget() {

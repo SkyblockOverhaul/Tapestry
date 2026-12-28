@@ -44,7 +44,7 @@ internal object TwitchFrame {
             StyleProp.BOX_WIDTH to WIDTH.toString(), StyleProp.BOX_HEIGHT to HEIGHT.toString(), StyleProp.PADDING to "4", StyleProp.GAP to "2"
         ),
         StylePart(Looks.TEXT, "Text", linkedMapOf(
-            StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8", StyleProp.COLOR to "#f2f3f5ff", StyleProp.SHADOW to "false"
+            StyleProp.FONT to Looks.FONT, StyleProp.SIZE to "8", StyleProp.COLOR to "#f2f3f5ff", StyleProp.SHADOW to "false", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         )),
         StylePart(MESSAGES, "Messages", linkedMapOf(
             StyleProp.TWITCH_NAMES to "twitch", StyleProp.NAME_COLOR to "#a970ffff", StyleProp.TWITCH_BADGES to "true",
@@ -117,7 +117,7 @@ internal object TwitchFrame {
 
     /**
      * Runs every tick. Without news it only compares a few values. With [editor] it shows examples in place of an empty chat and builds
-     * without a limit.
+     * without a limit. An element nobody can see is only built once it shows again.
      */
     fun refresh(editor: Boolean) {
         val element = element ?: return
@@ -132,6 +132,10 @@ internal object TwitchFrame {
             scroll.reset()
             dirty = true
             builtAt = 0L
+        }
+        if (!editor && (element.hidden || element.inactive)) {
+            dirty = true
+            return
         }
         if (element.look.advance()) dirty = true
         if (!dirty && now < expires || !editor && !element.look.moving && now - builtAt < BUILD_MS) return

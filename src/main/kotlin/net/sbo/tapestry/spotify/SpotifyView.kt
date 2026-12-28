@@ -2,7 +2,9 @@ package net.sbo.tapestry.spotify
 
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.element.WeaveUIElement
+import net.sbo.tapestry.skyblock.ServerIcons.tinted
 import net.sbo.tapestry.skyblock.statbars.StatTrack
+import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -130,7 +132,7 @@ internal class SpotifyView {
         div(className = "music-head", style = look.css(SpotifyLooks.LABEL) + if (empty) "" else "min-height: ${size}px;") {
             if (label) {
                 if (look.value(SpotifyLooks.LABEL, StyleProp.MUSIC_BARS) != "false") bars(look, playback.playing)
-                span(className = "music-label") { +(look.value(SpotifyLooks.LABEL, StyleProp.PREFIX)?.ifBlank { null } ?: SpotifyLooks.LABEL_TEXT) }
+                span(className = "music-label") { tinted(look.value(SpotifyLooks.LABEL, StyleProp.PREFIX)?.ifBlank { null }?.let(ColorCodes::paint) ?: SpotifyLooks.LABEL_TEXT, null) }
             }
             if (volume != null) volume(look, volume, number)
             if (mode == "always" || mode == "chat" && chat) {
@@ -202,7 +204,7 @@ internal class SpotifyView {
         val position = playback.position(now)
         div(className = "music-progress", style = look.css(SpotifyLooks.TIME)) {
             if (time == "both" || time == "played") span { +clock(position) }
-            if (bar) div(className = "music-bar", style = look.css(Looks.BAR)) {
+            if (bar) div(className = "music-bar", style = StatTrack.plain(look, SpotifyLooks.EMPTY)) {
                 val part = if (playback.duration > 0L) position * 1000L / playback.duration else 0L
                 div(className = "music-fill", style = "width: ${part / 10}.${part % 10}%; background: ${StatTrack.fillColor(null, SpotifyLooks.FILL, look)};")
             }

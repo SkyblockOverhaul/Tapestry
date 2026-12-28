@@ -99,6 +99,13 @@ internal object StatTrack {
             " 0; background-repeat: no-repeat;"
     }
 
+    /** The style of a simple bar with one fill. The outline would color the empty part too, so that one gets its color back. */
+    fun plain(look: ElementLook, empty: String): String {
+        val css = look.css(Looks.BAR)
+        if (StyleProp.ring(look.source[Looks.BAR]) == 0) return css
+        return css + " background-color: " + StyleProp.rgba(look.color(Looks.BAR, StyleProp.BACKGROUND) ?: empty) + ";"
+    }
+
     fun fillColor(stat: Stat?, tint: String, look: ElementLook): String {
         val base = look.color(Looks.BAR, StyleProp.FILL) ?: stat?.color ?: tint
         if (Rainbow.isRainbow(base)) return Rainbow.gradient(base)

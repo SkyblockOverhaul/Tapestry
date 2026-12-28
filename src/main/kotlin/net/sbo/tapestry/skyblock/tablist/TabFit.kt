@@ -32,7 +32,7 @@ internal class TabFit {
         fitted = room
         fit = 1f
         repeat(FIT_PASSES) {
-            VanillaHud.unmeasured { document.draw(ctx, -OFF_SCREEN, -OFF_SCREEN, fit * scale) }
+            VanillaHud.measure(ctx, document, fit * scale)
             width = document.width
             height = document.height
             if (width <= 0f || height <= 0f) return fit
@@ -50,6 +50,5 @@ internal class TabFit {
 
         /** A new size changes the text width again, so it is measured a few times. */
         private const val FIT_PASSES = 3
-        private const val OFF_SCREEN = 10_000f
     }
 }

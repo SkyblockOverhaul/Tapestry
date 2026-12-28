@@ -7,6 +7,8 @@ import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.move.detach
 import net.sbo.tapestry.editor.move.members
+import net.sbo.tapestry.element.HudOrder
+import net.sbo.tapestry.element.HudPiece
 
 /**
  * Changes the place, the visibility and the lock of elements and undoes every edit. Each action here is one undo step.
@@ -70,6 +72,14 @@ internal class LayoutEdits(private val screen: HudEditorScreen, private val pane
         if (screen.selected === target) screen.select(null)
     }
 
+    /** Several steps right after each other are one undo step. */
+    fun layer(target: EditorTarget, value: Int) {
+        val piece = target as? HudPiece ?: return
+        beginEdit(listOf(target))
+        piece.layerTo(value.coerceIn(HudOrder.RANGE))
+        finish(nudge = true)
+    }
+
     fun ownIn(target: EditorTarget, mode: HudContext) = mode != HudContext.GAME && mode.name in target.snapshot().overrides
 
     private fun withGroup(target: EditorTarget): List<EditorTarget> {
@@ -85,7 +95,7 @@ internal class LayoutEdits(private val screen: HudEditorScreen, private val pane
     /** The placement of the current context becomes the one of every context. The members of the group do the same with their own. */
     fun useEverywhere(target: EditorTarget) {
         val mode = context
-        relayout(withGroup(target)) { it.inContext(mode).copy(overrides = emptyMap()) }
+        relayout(withGroup(target)) { it.inContext(mode).copy(overrides = emptyMap(), layer = it.layer) }
     }
 
     private fun relayout(targets: List<EditorTarget>, change: (HudLayout) -> HudLayout) {

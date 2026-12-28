@@ -11,7 +11,7 @@ internal object SimpleMode {
     private val advanced = EnumSet.of(
         StyleProp.PADDING, StyleProp.GAP, StyleProp.FRAME_HEIGHT, StyleProp.MIN_WIDTH, StyleProp.MIN_HEIGHT, StyleProp.ALIGN, StyleProp.TEXT_ALIGN,
         StyleProp.BORDER_SIDES, StyleProp.BORDER_TOP, StyleProp.BORDER_RIGHT, StyleProp.BORDER_BOTTOM, StyleProp.BORDER_LEFT,
-        StyleProp.RING_WIDTH, StyleProp.RING_COLOR, StyleProp.DROP, StyleProp.DROP_COLOR, StyleProp.ICON_OUTLINE, StyleProp.DETAIL_COLOR,
+        StyleProp.DROP, StyleProp.DROP_COLOR, StyleProp.ICON_OUTLINE, StyleProp.DETAIL_COLOR,
         StyleProp.IMAGE_X, StyleProp.IMAGE_Y, StyleProp.SLICE, StyleProp.EDGE, StyleProp.SLICE_FILL, StyleProp.SMOOTH,
         StyleProp.FILL_IMAGE, StyleProp.TRACK_IMAGE, StyleProp.OVERFLOW_FILL, StyleProp.ABSORB_FILL,
         StyleProp.HEART_ROW, StyleProp.HEART_GAP, StyleProp.PULSE, StyleProp.FLASH,
