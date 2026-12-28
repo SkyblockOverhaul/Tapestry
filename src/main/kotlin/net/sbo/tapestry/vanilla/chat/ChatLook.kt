@@ -10,12 +10,20 @@ import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.io.logger
-import net.sbo.tapestry.mixin.ChatComponentAccessor
+import net.sbo.tapestry.mixin.chat.ChatComponentAccessor
 import net.sbo.tapestry.skyblock.tablist.ServerPalette
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.LayerReplacement
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.chat.ChatContent.chat
+import net.sbo.tapestry.vanilla.chat.hide.ChatHider
+import net.sbo.tapestry.vanilla.chat.input.ChatClicks
+import net.sbo.tapestry.vanilla.chat.input.ChatInput
+import net.sbo.tapestry.vanilla.chat.input.ChatInputPlace
+import net.sbo.tapestry.vanilla.chat.input.ChatSearch
+import net.sbo.tapestry.vanilla.chat.line.ChatLine
+import net.sbo.tapestry.vanilla.chat.line.ChatSink
+import net.sbo.tapestry.vanilla.chat.line.ShownRows
 import net.sbo.weaveui.fabric.WeaveUIHud
 import org.joml.Matrix3x2f
 import org.joml.Vector2f
@@ -71,6 +79,7 @@ internal object ChatLook : LayerReplacement {
         hud?.unmount()
         hud = null
         overlay.release()
+        ChatInputPlace.clear()
         broken = false
         forget()
     }
@@ -112,13 +121,14 @@ internal object ChatLook : LayerReplacement {
         shown.invalidate()
     }
 
-    /** Draws the custom input bar in place of the vanilla one at these edges. Returns false when vanilla draws its own. */
+    /** Draws the custom input bar in place of the vanilla one with these edges, at its own place. Returns false when vanilla draws its own. */
     @JvmStatic
     fun bar(ctx: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
         if (!inputLook() || ChatInput.chat == null || y1 - y0 != ChatInput.HEIGHT) return false
         val right = ChatSearch.inputRight(x1 + x0)
-        val left = if (ChatStyle.value(ChatStyle.INPUT, StyleProp.CHAT_INPUT_WIDTH) == "full") x0 else 0
-        ChatInput.bar(ctx, left, y0, right - left, y1 - y0)
+        val left = ChatSearch.inputLeft()
+        ChatInputPlace.place()
+        ChatInput.bar(ctx, ChatInputPlace.left + left, ChatInputPlace.top, right - left, y1 - y0)
         return true
     }
 

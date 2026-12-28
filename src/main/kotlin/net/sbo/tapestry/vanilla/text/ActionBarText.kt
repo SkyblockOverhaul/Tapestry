@@ -3,7 +3,7 @@ package net.sbo.tapestry.vanilla.text
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.mixin.HudTextAccessor
+import net.sbo.tapestry.mixin.hud.HudTextAccessor
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.vanilla.VanillaHud
 

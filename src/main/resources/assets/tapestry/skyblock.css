@@ -26,6 +26,9 @@
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
 }
 .pet-name { gap: 3px; font-size: 9px; font-weight: bold; align-self: stretch; }
+.pet-star { position: relative; width: 0.95em; height: 0.95em; flex-shrink: 0; }
+.pet-star-face { position: absolute; left: 0; top: 0; width: 0.95em; height: 0.95em; }
+.pet-star-edge { position: absolute; left: -0.158em; top: -0.158em; width: 1.267em; height: 1.267em; }
 .pet-level { margin-left: auto; padding-left: 4px; font-size: 0.9em; color: #f2f3f5; }
 .pet-xp { gap: 6px; color: #d7dbe2; align-self: stretch; }
 .pet-percent { margin-left: auto; }

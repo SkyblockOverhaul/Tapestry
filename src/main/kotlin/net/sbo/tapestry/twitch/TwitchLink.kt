@@ -10,6 +10,8 @@ import kotlin.random.Random
 import net.sbo.tapestry.io.Web
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.time.GameClock
+import net.sbo.tapestry.twitch.message.TwitchEvent
+import net.sbo.tapestry.twitch.message.TwitchParser
 
 /**
  * One connection to the chat of [channel]. It logs in as the anonymous reader every Twitch chat accepts, so it needs no account and no token

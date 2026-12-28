@@ -8,8 +8,8 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons.tinted
-import net.sbo.tapestry.skyblock.statbars.Reading
-import net.sbo.tapestry.skyblock.statbars.StatTrack
+import net.sbo.tapestry.skyblock.statbars.stat.Reading
+import net.sbo.tapestry.skyblock.statbars.view.StatTrack
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.DocumentLayer
 import net.sbo.tapestry.vanilla.VanillaHud

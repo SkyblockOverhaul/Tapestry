@@ -7,9 +7,9 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
-import net.sbo.tapestry.spotify.SpotifyAction
 import net.sbo.tapestry.spotify.SpotifyHud
 import net.sbo.tapestry.spotify.SpotifyLink
+import net.sbo.tapestry.spotify.player.SpotifyAction
 
 /** The text of `/tapestry debug spotify`. It names the song and the system but not the user. */
 internal object SpotifyReport {

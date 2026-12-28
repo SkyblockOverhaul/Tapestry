@@ -8,6 +8,7 @@ import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.chip
 import net.sbo.tapestry.editor.menuIcon
 import net.sbo.tapestry.editor.panel.contextName
+import net.sbo.tapestry.vanilla.chat.input.ChatInputPlace
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.div
@@ -32,7 +33,7 @@ internal fun NodeBuilder.tools(screen: HudEditorScreen, target: EditorTarget, pa
                 panel.changed()
             }
         }
-        div(className = "menu-stepper") {
+        if (target !== ChatInputPlace) div(className = "menu-stepper") {
             button(className = "menu-icon", title = "Smaller", disabled = disabled || target.scale <= 0.5f,
                 onClick = { screen.adjustScale(target, -0.1f) }) { +"-" }
             span(className = "menu-scale") { +((target.scale * 100).roundToInt().toString() + "%") }

@@ -2,10 +2,15 @@ package net.sbo.tapestry.skyblock.statbars
 
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.LivingEntity
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.style.ElementStyle
+import net.sbo.tapestry.skyblock.statbars.stat.ActionStats
+import net.sbo.tapestry.skyblock.statbars.stat.SessionPeaks
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
+import net.sbo.tapestry.skyblock.statbars.view.StatAlarm
 
 /**
  * Creates [StatBars] when the user turns them on and holds the settings for them.
@@ -52,6 +57,7 @@ internal class StatHud {
             for (element in next.elements) element.load()
         }
         bars?.combineMana = settings.combineMana
+        bars?.effectiveHealth = settings.effectiveHealth
     }
 
     fun observe(message: Component?) {
@@ -76,6 +82,11 @@ internal class StatHud {
     fun watch(tick: Int) {
         val active = bars ?: return
         if (alarm.due(tick, active.foundAt)) Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.literal(StatAlarm.TEXT))
+    }
+
+    /** Runs once per tick inside SkyBlock, before [refresh]. */
+    fun follow(rift: Boolean, player: LivingEntity?) {
+        bars?.follow(rift, player)
     }
 
     /** Runs once per tick and after a message. */

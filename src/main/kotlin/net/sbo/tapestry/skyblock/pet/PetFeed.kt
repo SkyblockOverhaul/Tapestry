@@ -6,6 +6,16 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.data.LayoutStore
 import net.sbo.tapestry.skyblock.MenuWatch
+import net.sbo.tapestry.skyblock.pet.data.Pet
+import net.sbo.tapestry.skyblock.pet.data.PetCatalog
+import net.sbo.tapestry.skyblock.pet.data.PetStore
+import net.sbo.tapestry.skyblock.pet.read.PetMenus
+import net.sbo.tapestry.skyblock.pet.read.PetStacks
+import net.sbo.tapestry.skyblock.pet.read.PetTab
+import net.sbo.tapestry.skyblock.pet.read.PetTexts
+import net.sbo.tapestry.skyblock.pet.read.PetWidget
+import net.sbo.tapestry.skyblock.pet.read.Tinted
+import net.sbo.tapestry.skyblock.pet.xp.MayorPerks
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.scoreboard.TabSections

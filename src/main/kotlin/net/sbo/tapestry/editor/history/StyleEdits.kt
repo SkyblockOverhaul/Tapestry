@@ -6,10 +6,10 @@ import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.EditorPanel
-import net.sbo.tapestry.editor.menu.StyleCopy
+import net.sbo.tapestry.editor.menu.style.StyleCopy
 import net.sbo.tapestry.skyblock.SkyBlockHud
-import net.sbo.tapestry.skyblock.statbars.Stat
-import net.sbo.tapestry.skyblock.statbars.StatMode
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
+import net.sbo.tapestry.skyblock.statbars.view.StatMode
 
 /**
  * Changes the look of elements and what the stats show. All changes of one slider or color while it moves are one gesture: the HUD

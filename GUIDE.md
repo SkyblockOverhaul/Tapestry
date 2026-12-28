@@ -60,7 +60,7 @@ Above the list you can switch between Game, Chat and Inventory. An element can h
 
 ## SkyBlock features
 
-**Stats** turns Health, Mana, Defense and more from the action bar into elements of their own. Show them as a number, a bar or both. Health can also show as hearts. When no numbers appear, another mod probably hides them from the action bar, and Tapestry tells you so.
+**Stats** turns Health, Mana, Defense and more from the action bar into elements of their own. Show them as a number, a bar or both. Health can also show as hearts, and **Effective Health** in its settings shows the raw damage you can take: Health × (1 + Defense / 100). When no numbers appear, another mod probably hides them from the action bar, and Tapestry tells you so.
 
 **Scoreboard** sorts, hides and colors every line. The Sections tab has a row for each of them.
 
@@ -85,6 +85,8 @@ Add a **Text** at the end of the Features tab and write what you want.
 | Write | You get |
 |-------|---------|
 | `{purse}`, `{area}`, `{ping}` ... | A live value. **+ Value** lists all of them |
+| `{gummy}`, `{godpot}` | How long the gummy bear or the God Potion still lasts |
+| `{effect:glowy}` | The same for any other effect. A part of its name is enough. Turn on the effects widget in `/tab` first and set its Effect Amount above 0. Hypixel saves that for every island on its own |
 | <code>&#124;</code> | A new line |
 | `&a`, `&6`, `&c` ... | A color. **+ Color** lists all of them |
 | `&l`, `&o`, `&n`, `&m` | Bold, italic, underlined, crossed out |

@@ -3,6 +3,7 @@ package net.sbo.tapestry.skyblock.tablist
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons
+import net.sbo.tapestry.skyblock.tablist.content.TabContent
 import net.sbo.tapestry.style.Looks
 
 /** The style parts of the custom tab list with their defaults. The defaults mirror skyblock.css. */

@@ -1,10 +1,22 @@
 package net.sbo.tapestry.skyblock.statbars
 
+import kotlin.math.ceil
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.LivingEntity
 import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.ElementStyle
 import net.sbo.tapestry.element.WeaveUIElement
+import net.sbo.tapestry.skyblock.statbars.stat.ActionStats
+import net.sbo.tapestry.skyblock.statbars.stat.EffectiveHealth
+import net.sbo.tapestry.skyblock.statbars.stat.Extra
+import net.sbo.tapestry.skyblock.statbars.stat.ManaMerge
+import net.sbo.tapestry.skyblock.statbars.stat.Reading
+import net.sbo.tapestry.skyblock.statbars.stat.SessionPeaks
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
+import net.sbo.tapestry.skyblock.statbars.view.Hearts
+import net.sbo.tapestry.skyblock.statbars.view.StatMode
+import net.sbo.tapestry.skyblock.statbars.view.statView
 import net.sbo.tapestry.style.Looks
 
 /**
@@ -32,9 +44,19 @@ internal class StatBars(peaks: SessionPeaks) {
             field = value
         }
 
+    var effectiveHealth = false
+        set(value) {
+            if (field != value) {
+                changed = true
+                modes.fill(null)
+            }
+            field = value
+        }
+
     var mergedOverflow: WeaveUIElement? = null
         private set
     private val manaMerge = ManaMerge(peaks)
+    private val effective = EffectiveHealth()
     private val extras = ExtraFields(elements)
     private val parser = ActionStats(peaks, extras)
 
@@ -53,13 +75,47 @@ internal class StatBars(peaks: SessionPeaks) {
     var foundAt: Int? = null
         private set
     private var changed = true
+    private var inRift = false
+    private var own: Reading? = null
     private var previewing = false
     private var liveData = false
     private var previousFormats: Map<String, String> = emptyMap()
     private var previousNameless: Set<String> = emptySet()
     private var previousStyles: Map<String, ElementStyle> = emptyMap()
 
-    fun reading(stat: Stat) = last[stat.ordinal] ?: samples[stat.ordinal]
+    /**
+     * In the Rift the action bar has no health, so the hearts of the [player] count there. There is also no Overflow Mana to merge. The values from before the change of the
+     * area must not stay. Runs once per tick.
+     */
+    fun follow(rift: Boolean, player: LivingEntity?) {
+        if (rift != inRift) {
+            inRift = rift
+            parser.reset()
+            original = null
+            own = null
+            changed = true
+        }
+        if (!rift || player == null) return
+        val current = ceil(player.health + player.absorptionAmount)
+        val maximum = ceil(player.maxHealth)
+        if (own?.current == current && own?.maximum == maximum) return
+        own = Reading("${current.toInt()}/${maximum.toInt()}", current, maximum)
+        changed = true
+    }
+
+    /** The Rift has hearts and no Defense, so the hearts stay as they are there. */
+    private fun live(stat: Stat): Reading? {
+        val reading = parser.readings[stat.ordinal]
+        if (stat != Stat.HEALTH) return reading
+        if (reading == null || inRift || !effectiveHealth) return reading ?: own
+        return effective.of(reading, parser.readings[Stat.DEFENSE.ordinal]?.current ?: 0f)
+    }
+
+    private fun sample(stat: Stat) = if (stat == Stat.HEALTH && effectiveHealth) effectiveSample else samples[stat.ordinal]
+
+    private fun title(stat: Stat) = if (stat == Stat.HEALTH && effectiveHealth && !inRift) "Effective Health" else stat.title
+
+    fun reading(stat: Stat) = last[stat.ordinal] ?: sample(stat)
 
     /** Takes a message as the server sent it. The [Extra] parts stay for 60 ticks from [tick]. An equal message is not parsed again. */
     fun receive(message: Component, tick: Int) {
@@ -105,8 +161,10 @@ internal class StatBars(peaks: SessionPeaks) {
         changed = true
         mergedOverflow = null
         manaMerge.clear()
+        effective.clear()
         extras.clear()
         parser.reset()
+        own = null
         Hearts.reset()
         last.fill(null)
         modes.fill(null)
@@ -142,18 +200,18 @@ internal class StatBars(peaks: SessionPeaks) {
         extras.refresh(fresh, preview, styles)
         val liveMana = parser.readings[Stat.MANA.ordinal]
         val mana = liveMana ?: if (preview) samples[Stat.MANA.ordinal] else null
-        val merge = combineMana && mana?.maximum ?: 0f > 0f && StatMode.of(Stat.MANA, formats) != StatMode.TEXT
+        val merge = combineMana && !inRift && mana?.maximum ?: 0f > 0f && StatMode.of(Stat.MANA, formats) != StatMode.TEXT
         mergedOverflow = if (merge) elements[Stat.OVERFLOW.ordinal] else null
         val overflow = parser.readings[Stat.OVERFLOW.ordinal]?.current ?: if (preview) samples[Stat.OVERFLOW.ordinal].current else 0f
         for (i in Stat.entries.indices) {
             val stat = Stat.entries[i]
             val element = elements[i]
-            val live = parser.readings[i]
+            val live = live(stat)
             val reading = when {
                 merge && stat == Stat.MANA -> manaMerge.combine(checkNotNull(mana), overflow)
                 merge && stat == Stat.OVERFLOW -> null
                 live != null -> live
-                preview -> samples[i]
+                preview -> sample(stat)
                 else -> null
             }
             val mode = StatMode.of(stat, formats)
@@ -167,7 +225,7 @@ internal class StatBars(peaks: SessionPeaks) {
                 continue
             }
             if (stat == Stat.HEALTH) element.hiddenPart = if (mode.hearts) Looks.BAR else Looks.HEARTS
-            val label = if (stat.name in nameless) null else stat.title
+            val label = if (stat.name in nameless) null else title(stat)
             element.update { statView(stat, reading, mode, label, look) }
         }
     }
@@ -177,6 +235,7 @@ internal class StatBars(peaks: SessionPeaks) {
 
         /** Hypixel sends the action bar at least every few seconds. */
         const val SERVED_TICKS = 100
+        val effectiveSample = Reading("4,420/5,200", 4420f, 5200f)
         val samples = listOf(
             Reading("850/1,000", 850f, 1000f), Reading("420", 420f, 600f),
             Reading("600/1,000", 600f, 1000f), Reading("120", 120f, 200f), Reading("95/124", 95f, 124f)

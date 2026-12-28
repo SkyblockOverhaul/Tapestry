@@ -21,6 +21,6 @@ class MixinTest {
         val config = checkNotNull(loader.getResourceAsStream("tapestry.mixins.json")).use { JsonParser.parseString(it.readAllBytes().decodeToString()).asJsonObject }
         val mixins = config.getAsJsonArray("client").map { it.asString }
         Assertions.assertTrue(mixins.isNotEmpty())
-        for (mixin in mixins) checkNotNull(loader.getResource("net/sbo/tapestry/mixin/$mixin.class")) { "Mixin $mixin is missing" }
+        for (mixin in mixins) checkNotNull(loader.getResource("net/sbo/tapestry/mixin/${mixin.replace('.', '/')}.class")) { "Mixin $mixin is missing" }
     }
 }

@@ -6,12 +6,14 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.skyblock.debug.HudDebug
 import net.sbo.tapestry.spotify.debug.SpotifyReport
 
 /**
  * `/tapestry` opens the editor, or a window that turns Tapestry on while it is off.
  * `/tapestry profile use <name>` switches to a profile and `/tapestry profile new <name>` creates one.
  * `/tapestry debug spotify` records what Spotify does and gives a report the second time, see [SpotifyReport].
+ * `/tapestry debug hud` does the same for the texts Hypixel sends, see [HudDebug].
  */
 internal object TapestryCommand {
     fun register() {
@@ -28,6 +30,9 @@ internal object TapestryCommand {
             }
             val debug = ClientCommands.literal("debug").then(ClientCommands.literal("spotify").executes {
                 it.source.sendFeedback(Component.literal(SpotifyReport.toggle()))
+                1
+            }).then(ClientCommands.literal("hud").executes {
+                it.source.sendFeedback(Component.literal(HudDebug.toggle()))
                 1
             })
             dispatcher.register(ClientCommands.literal("tapestry").then(profile).then(debug).executes {

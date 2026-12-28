@@ -8,8 +8,10 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.io.logger
-import net.sbo.tapestry.mixin.ChatComponentAccessor
+import net.sbo.tapestry.mixin.chat.ChatComponentAccessor
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
+import net.sbo.tapestry.vanilla.chat.hide.ChatHider
+import net.sbo.tapestry.vanilla.chat.line.ChatLine
 import net.sbo.tapestry.vanilla.text.forEachStyled
 
 /**

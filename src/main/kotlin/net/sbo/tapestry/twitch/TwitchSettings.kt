@@ -8,6 +8,8 @@ import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.library.LibraryFiles
 import net.sbo.tapestry.sound.SoundHandler
+import net.sbo.tapestry.twitch.message.TwitchMessage
+import net.sbo.tapestry.twitch.message.TwitchParser
 
 /**
  * What the user chose for the Twitch chat.

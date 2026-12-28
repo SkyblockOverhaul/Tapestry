@@ -1,5 +1,6 @@
 package net.sbo.tapestry.skyblock.statbars
 
+import net.sbo.tapestry.skyblock.statbars.stat.Extra
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

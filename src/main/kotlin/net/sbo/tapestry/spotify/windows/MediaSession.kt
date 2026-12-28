@@ -1,10 +1,10 @@
 package net.sbo.tapestry.spotify.windows
 
 import java.time.Instant
-import net.sbo.tapestry.spotify.MusicPlayer
-import net.sbo.tapestry.spotify.Playback
-import net.sbo.tapestry.spotify.SpotifyAction
-import net.sbo.tapestry.spotify.Track
+import net.sbo.tapestry.spotify.player.MusicPlayer
+import net.sbo.tapestry.spotify.player.Playback
+import net.sbo.tapestry.spotify.player.SpotifyAction
+import net.sbo.tapestry.spotify.player.Track
 import net.sbo.tapestry.time.GameClock
 
 /**

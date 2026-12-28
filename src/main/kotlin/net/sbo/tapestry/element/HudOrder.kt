@@ -7,12 +7,13 @@ import net.minecraft.client.DeltaTracker
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.resources.Identifier
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.element.free.FreeLayers
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.mods.DrawnElement
 import net.sbo.tapestry.mods.ModHud
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.spotify.SpotifyHud
-import net.sbo.tapestry.twitch.TwitchFrame
+import net.sbo.tapestry.twitch.frame.TwitchFrame
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.VanillaLayer
 import net.sbo.tapestry.vanilla.hudElement

@@ -7,11 +7,11 @@ import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
-import net.sbo.tapestry.mixin.HudTextAccessor
+import net.sbo.tapestry.mixin.hud.HudTextAccessor
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.tablist.ServerPalette
-import net.sbo.tapestry.skyblock.tablist.TabLine
+import net.sbo.tapestry.skyblock.tablist.content.TabLine
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.DocumentLayer
 import net.sbo.tapestry.vanilla.VanillaHud

@@ -1,6 +1,14 @@
 package net.sbo.tapestry.skyblock.pet
 
 import java.util.Locale
+import net.sbo.tapestry.skyblock.pet.data.Pet
+import net.sbo.tapestry.skyblock.pet.data.PetCatalog
+import net.sbo.tapestry.skyblock.pet.data.PetTier
+import net.sbo.tapestry.skyblock.pet.read.PetTab
+import net.sbo.tapestry.skyblock.pet.read.PetWidget
+import net.sbo.tapestry.skyblock.pet.read.Tinted
+import net.sbo.tapestry.skyblock.pet.view.PetLooks
+import net.sbo.tapestry.skyblock.pet.view.PetProgress
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -238,5 +246,15 @@ class PetTrackerTest {
     fun changesTheItem() {
         tracker.chat(Tinted.of("\u00a7aYour pet is now holding \u00a7r\u00a76Tier Boost\u00a7r\u00a7a.")) { emptyList() }
         assertEquals(PetCatalog.TIER_BOOST, tracker.current?.item)
+    }
+
+    @Test
+    fun findsADragonWhoseStarHasAnotherColor() {
+        val dragon = Pet("GOLDEN_DRAGON", PetTier.LEGENDARY, 300_000_000.0, mark = "4", icon = "skin", uuid = "d")
+        tracker.exact(dragon, false)
+        tracker.chat(Tinted.of("\u00a7cAutopet \u00a7eequipped your \u00a77[Lvl 200] \u00a76[122\u2726] Golden Dragon\u00a7e! \u00a7a\u00a7lVIEW RULE")) { emptyList() }
+        assertEquals("d", tracker.current?.uuid)
+        assertEquals("skin", tracker.current?.icon)
+        assertEquals("4", tracker.current?.mark)
     }
 }

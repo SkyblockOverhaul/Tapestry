@@ -2,7 +2,7 @@ package net.sbo.tapestry.editor.move
 
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import net.sbo.tapestry.editor.PixelLines
+import net.sbo.tapestry.editor.canvas.PixelLines
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

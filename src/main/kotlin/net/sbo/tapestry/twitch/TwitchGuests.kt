@@ -5,6 +5,9 @@ import net.minecraft.client.Minecraft
 import net.sbo.tapestry.io.Web
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.time.GameClock
+import net.sbo.tapestry.twitch.emote.TwitchEmotes
+import net.sbo.tapestry.twitch.frame.TwitchFrame
+import net.sbo.tapestry.twitch.message.TwitchParser
 
 /**
  * The other channels of a shared chat. Twitch only sends their ids and tells names to nobody without a login, so a public API is asked once

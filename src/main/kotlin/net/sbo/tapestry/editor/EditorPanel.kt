@@ -21,7 +21,7 @@ import net.sbo.tapestry.editor.tour.tourCard
 import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.library.SoundLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
-import net.sbo.tapestry.skyblock.statbars.Reading
+import net.sbo.tapestry.skyblock.statbars.stat.Reading
 import net.sbo.weaveui.core.dom.VComponent
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.button

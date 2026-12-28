@@ -6,6 +6,14 @@ import net.minecraft.client.Minecraft
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.time.GameClock
+import net.sbo.tapestry.twitch.emote.SevenTv
+import net.sbo.tapestry.twitch.frame.TwitchFrame
+import net.sbo.tapestry.twitch.frame.TwitchLines
+import net.sbo.tapestry.twitch.message.Badge
+import net.sbo.tapestry.twitch.message.TwitchEvent
+import net.sbo.tapestry.twitch.message.TwitchMessage
+import net.sbo.tapestry.twitch.message.TwitchParser
+import net.sbo.tapestry.twitch.message.TwitchPart
 
 /**
  * The Twitch chat of one channel, either as lines in the Minecraft chat or in its own frame. Everything here runs in the client tick.

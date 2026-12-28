@@ -12,16 +12,18 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.HudContext
-import net.sbo.tapestry.element.CustomTexts
-import net.sbo.tapestry.element.FreeLayers
 import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.element.draw
+import net.sbo.tapestry.element.free.CustomTexts
+import net.sbo.tapestry.element.free.FreeLayers
 import net.sbo.tapestry.element.layered
 import net.sbo.tapestry.element.save
 import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.mods.ModHud
+import net.sbo.tapestry.skyblock.area.Area
 import net.sbo.tapestry.skyblock.area.AreaRules
+import net.sbo.tapestry.skyblock.debug.HudDebug
 import net.sbo.tapestry.skyblock.gear.Gear
 import net.sbo.tapestry.skyblock.gear.GearHuds
 import net.sbo.tapestry.skyblock.pet.PetFeed
@@ -32,13 +34,14 @@ import net.sbo.tapestry.skyblock.statbars.StatHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.skyblock.tablist.TabWidgets
 import net.sbo.tapestry.skyblock.text.LiveValues
+import net.sbo.tapestry.skyblock.text.TabEffects
 import net.sbo.tapestry.spotify.SpotifyHud
-import net.sbo.tapestry.twitch.TwitchFrame
+import net.sbo.tapestry.twitch.frame.TwitchFrame
 import net.sbo.tapestry.vanilla.VanillaHud
-import net.sbo.tapestry.vanilla.chat.ChatHider
 import net.sbo.tapestry.vanilla.chat.ChatLook
-import net.sbo.tapestry.vanilla.chat.ChatSearch
-import net.sbo.tapestry.vanilla.chat.onChatClick
+import net.sbo.tapestry.vanilla.chat.hide.ChatHider
+import net.sbo.tapestry.vanilla.chat.input.ChatSearch
+import net.sbo.tapestry.vanilla.chat.input.onChatClick
 
 /**
  * The entry point of every SkyBlock element. It creates them when the user turns them on, feeds them once per tick and draws them.
@@ -94,6 +97,7 @@ object SkyBlockHud {
                 CustomTexts.refresh(mc.gui.screen() is HudEditorScreen)
                 tick(mc)
             }
+            HudDebug.tick(mc)
             ChatLook.follow(mc)
         }
     }
@@ -207,6 +211,7 @@ object SkyBlockHud {
         if (boardLevel != null || editing) sidebar?.refresh(boardLevel, editing) else sidebar?.clear()
         if (current != null) {
             if (BankTracker.onTick(mc)) bankChanged()
+            statHud.follow(AreaRules.current == Area.RIFT, mc.player)
             statHud.watch(mc.gui.hud.guiTicks)
         }
         if (current != null || editing) {
@@ -234,6 +239,7 @@ object SkyBlockHud {
     /** Called by the mixin for every action bar message of the server, before another mod can change or remove it. */
     @JvmStatic
     fun receive(message: Component) {
+        HudDebug.actionBar(message)
         if (!Tapestry.enabled || !VanillaHud.inSkyBlock()) return
         inSession = true
         if (pet != null) PetFeed.actionBar(message)
@@ -277,6 +283,7 @@ object SkyBlockHud {
     fun invalidateTab() {
         AreaRules.invalidateTab()
         TabSections.invalidate()
+        TabEffects.invalidate()
         PetFeed.invalidateTab()
         TabList.invalidate()
         TabWidgets.dirty = true

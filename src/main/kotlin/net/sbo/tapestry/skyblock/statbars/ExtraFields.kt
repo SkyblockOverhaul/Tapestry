@@ -4,6 +4,7 @@ import net.sbo.tapestry.api.style.ElementStyle
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.skyblock.ServerIcons.tinted
+import net.sbo.tapestry.skyblock.statbars.stat.Extra
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dsl.div
 

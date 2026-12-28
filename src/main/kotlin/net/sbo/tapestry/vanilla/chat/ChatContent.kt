@@ -6,9 +6,12 @@ import net.minecraft.util.FormattedCharSequence
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.skyblock.tablist.ServerPalette
-import net.sbo.tapestry.skyblock.tablist.TabContent
-import net.sbo.tapestry.skyblock.tablist.TextPart
+import net.sbo.tapestry.skyblock.tablist.content.TabContent
+import net.sbo.tapestry.skyblock.tablist.content.TextPart
 import net.sbo.tapestry.style.Looks
+import net.sbo.tapestry.vanilla.chat.line.ChatLine
+import net.sbo.tapestry.vanilla.chat.line.ChatRun
+import net.sbo.tapestry.vanilla.chat.line.ShownRows
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dom.Ref
 import net.sbo.weaveui.core.dsl.NodeBuilder

@@ -35,6 +35,8 @@ data class EditorSettings(
     val petHud: Boolean = false,
     val spotifyHud: Boolean = false,
     val combineMana: Boolean = false,
+    /** Health shows the damage the player can take, with Defense counted in. */
+    val effectiveHealth: Boolean = false,
     /** What every stat shows, as the name of the stat to the name of its mode, like `HEALTH` to `BOTH`. Without an entry only the value. */
     val statFormats: Map<String, String> = emptyMap(),
     val hiddenStatNames: Set<String> = emptySet(),

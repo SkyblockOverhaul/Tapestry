@@ -16,6 +16,7 @@ import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
+import net.sbo.tapestry.vanilla.chat.input.ChatInputPlace
 import net.sbo.tapestry.vanilla.experience.ExperienceBar
 import net.sbo.tapestry.vanilla.experience.ExperienceLevel
 import net.sbo.tapestry.vanilla.text.ActionBarText
@@ -155,6 +156,7 @@ internal object VanillaHud {
             it.load()
             Tapestry.register(it)
         }
+        ChatInputPlace.load()
     }
 
     fun clear() {
@@ -164,6 +166,7 @@ internal object VanillaHud {
     }
 
     fun save() {
+        ChatInputPlace.save()
         val changed = layers.filter { it.dirty }
         if (changed.isEmpty()) return
         Tapestry.save(changed.associate { it.id to it.base })

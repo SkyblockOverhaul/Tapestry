@@ -5,13 +5,13 @@ import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
 import net.sbo.tapestry.editor.iconButton
 import net.sbo.tapestry.editor.switch
-import net.sbo.tapestry.element.CustomFrames
-import net.sbo.tapestry.element.CustomTexts
-import net.sbo.tapestry.element.FreeElements
+import net.sbo.tapestry.element.free.CustomFrames
+import net.sbo.tapestry.element.free.CustomTexts
+import net.sbo.tapestry.element.free.FreeElements
 import net.sbo.tapestry.skyblock.tablist.TabWidgets
 import net.sbo.tapestry.twitch.TwitchChat
 import net.sbo.tapestry.twitch.TwitchPlace
-import net.sbo.tapestry.vanilla.chat.ChatHider
+import net.sbo.tapestry.vanilla.chat.hide.ChatHider
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.div

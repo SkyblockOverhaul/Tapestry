@@ -25,7 +25,7 @@ internal enum class Feature(
     private val set: (EditorSettings, Boolean) -> EditorSettings,
     private val element: () -> EditorTarget?
 ) {
-    STATS(Group.SKYBLOCK, "Stats", "Health, Mana and more as bars or numbers", "action bar vitality overflow hearts",
+    STATS(Group.SKYBLOCK, "Stats", "Health, Mana and more as bars or numbers", "action bar vitality overflow hearts ehp effective",
         { it.statBars }, { settings, on -> settings.copy(statBars = on) }, { SkyBlockHud.stats.firstOrNull() }),
     SCOREBOARD(Group.SKYBLOCK, "Scoreboard", "Own order, colors and extra lines", "sidebar purse bits",
         { it.customScoreboard }, { settings, on -> settings.copy(customScoreboard = on) }, { SkyBlockHud.board }),

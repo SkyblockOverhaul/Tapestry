@@ -6,6 +6,10 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.area.AreaRules
+import net.sbo.tapestry.skyblock.tablist.content.TabSource
+import net.sbo.tapestry.skyblock.tablist.view.TabFit
+import net.sbo.tapestry.skyblock.tablist.view.TabOverlay
+import net.sbo.tapestry.skyblock.tablist.view.TabView
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.DocumentLayer
 import net.sbo.tapestry.vanilla.VanillaHud

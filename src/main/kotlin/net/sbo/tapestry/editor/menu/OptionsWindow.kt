@@ -3,6 +3,7 @@ package net.sbo.tapestry.editor.menu
 import java.util.IdentityHashMap
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.editor.menu.options.RowList
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dom.Ref

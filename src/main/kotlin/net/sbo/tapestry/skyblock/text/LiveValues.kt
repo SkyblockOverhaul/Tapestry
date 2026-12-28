@@ -20,6 +20,9 @@ internal object LiveValues {
 
     /** Hypixel puts this letter in front of the areas of the Rift. */
     private const val RIFT_MARK = 'ф'
+
+    /** The effect of a Re-heated Gummy Polar Bear. */
+    private const val GUMMY = "Smoldering Polarization"
     private val lines = HashMap<Section, String>()
     private var changed = true
 
@@ -28,11 +31,11 @@ internal object LiveValues {
     }
 
     /** Fills an own text of the user. Its color codes become real ones first, so a value never adds one. */
-    fun fill(text: String, editing: Boolean): String = Placeholder.fill(ColorCodes.paint(text)) { value ->
-        read(value) ?: if (editing) value.sample else ""
+    fun fill(text: String, editing: Boolean): String = Placeholder.fill(ColorCodes.paint(text)) { value, detail ->
+        read(value, detail) ?: if (editing) value.sample else ""
     }
 
-    private fun read(value: Placeholder): String? {
+    private fun read(value: Placeholder, detail: String): String? {
         val mc = Minecraft.getInstance()
         return when (value) {
             Placeholder.PURSE -> sidebar(Section.PURSE)
@@ -46,6 +49,9 @@ internal object LiveValues {
             Placeholder.PET -> tab(Section.PET)
             Placeholder.POWER -> tab(Section.POWER)
             Placeholder.MAYOR -> tab(Section.MAYOR)
+            Placeholder.GUMMY -> TabEffects.time(GUMMY)
+            Placeholder.GOD_POTION -> TabEffects.time("God Potion")
+            Placeholder.EFFECT -> TabEffects.time(detail)
             Placeholder.ISLAND -> AreaRules.current?.title
             Placeholder.PLAYER -> mc.user.name
             Placeholder.CLOCK -> LocalTime.now().format(clock)

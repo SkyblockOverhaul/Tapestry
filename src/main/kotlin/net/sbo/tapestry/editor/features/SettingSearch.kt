@@ -7,8 +7,8 @@ import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.scoreboard.Section
-import net.sbo.tapestry.skyblock.statbars.Stat
-import net.sbo.tapestry.spotify.SpotifyAction
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
+import net.sbo.tapestry.spotify.player.SpotifyAction
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
@@ -40,6 +40,7 @@ internal object SettingSearch {
                     add("${target.label} > ${part.title}", part.title(prop), hidden) { it.jump(target, part.key) }
                 }
             }
+            if (feature == Feature.STATS) add("Health", "Effective Health", "ehp defense tank") { it.jump(SkyBlockHud.stats[Stat.HEALTH.ordinal], Looks.FRAME) }
             if (feature == Feature.SCOREBOARD) SkyBlockHud.board?.let { board ->
                 for (section in Section.entries) add("${board.label} > Sections", section.title) { it.jump(board, Looks.SECTIONS, section.name) }
                 add("${board.label} > Sections > Purse", "Show coin gains") { it.jump(board, Looks.SECTIONS, Section.PURSE.name) }

@@ -13,13 +13,13 @@ import net.sbo.tapestry.api.TapestryHost
 import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.EditorElements
-import net.sbo.tapestry.editor.EditorGrid
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
-import net.sbo.tapestry.editor.ElementOutlines
 import net.sbo.tapestry.editor.ElementSources
-import net.sbo.tapestry.editor.InventoryBackdrop
-import net.sbo.tapestry.editor.SnapGuides
+import net.sbo.tapestry.editor.canvas.EditorGrid
+import net.sbo.tapestry.editor.canvas.ElementOutlines
+import net.sbo.tapestry.editor.canvas.InventoryBackdrop
+import net.sbo.tapestry.editor.canvas.SnapGuides
 import net.sbo.tapestry.editor.history.EditHistory
 import net.sbo.tapestry.editor.history.LayoutEdits
 import net.sbo.tapestry.editor.history.StyleEdits
@@ -32,9 +32,9 @@ import net.sbo.tapestry.editor.move.Groups
 import net.sbo.tapestry.editor.move.members
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.twitch.TwitchChat
-import net.sbo.tapestry.twitch.TwitchFrame
 import net.sbo.tapestry.twitch.TwitchPlace
 import net.sbo.tapestry.twitch.TwitchSettings
+import net.sbo.tapestry.twitch.frame.TwitchFrame
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.weaveui.fabric.WeaveUIScreen
 

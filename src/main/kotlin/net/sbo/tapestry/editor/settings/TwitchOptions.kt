@@ -5,10 +5,10 @@ import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
 import net.sbo.tapestry.editor.chip
 import net.sbo.tapestry.twitch.TwitchChat
-import net.sbo.tapestry.twitch.TwitchFrame
-import net.sbo.tapestry.twitch.TwitchParser
 import net.sbo.tapestry.twitch.TwitchPlace
 import net.sbo.tapestry.twitch.TwitchSettings
+import net.sbo.tapestry.twitch.frame.TwitchFrame
+import net.sbo.tapestry.twitch.message.TwitchParser
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button

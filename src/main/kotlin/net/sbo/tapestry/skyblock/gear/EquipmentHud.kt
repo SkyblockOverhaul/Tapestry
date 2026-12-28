@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.skyblock.MenuWatch
+import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.style.Looks
 
@@ -26,6 +27,7 @@ internal class EquipmentHud : GearHud("tapestry:equipment", "Equipment HUD", Hud
 
     override fun read(mc: Minecraft, player: LocalPlayer) {
         if (EquipmentStore.ensureLoaded(mc)) dirty = true
+        if (EquipmentStore.enter(AreaRules.current)) dirty = true
         scanMenu(mc)
     }
 

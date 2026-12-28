@@ -7,7 +7,7 @@ import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.VanillaLayer
 
 /**
- * Applies the place of the chat in the layout to the open chat screen, which draws separately from the Fabric HUD. The input field stays.
+ * Applies the place of the chat in the layout to the open chat screen, which draws separately from the Fabric HUD. The custom input field has its own place.
  *
  * A host that draws at the messages asks [hidden], [scale], [x] and [y]. Everything returns the values of Minecraft while Tapestry is off
  * or the player is outside of SkyBlock. Use it on the client thread.

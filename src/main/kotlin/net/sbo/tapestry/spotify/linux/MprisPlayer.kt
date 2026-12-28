@@ -5,11 +5,11 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import net.sbo.tapestry.io.Web
-import net.sbo.tapestry.spotify.MusicPlayer
-import net.sbo.tapestry.spotify.Playback
-import net.sbo.tapestry.spotify.SpotifyAction
-import net.sbo.tapestry.spotify.Track
 import net.sbo.tapestry.spotify.debug.SpotifyDebug
+import net.sbo.tapestry.spotify.player.MusicPlayer
+import net.sbo.tapestry.spotify.player.Playback
+import net.sbo.tapestry.spotify.player.SpotifyAction
+import net.sbo.tapestry.spotify.player.Track
 import net.sbo.tapestry.time.GameClock
 
 /**

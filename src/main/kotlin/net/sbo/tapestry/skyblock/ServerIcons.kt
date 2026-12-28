@@ -1,7 +1,7 @@
 package net.sbo.tapestry.skyblock
 
 import net.minecraft.network.chat.Component
-import net.sbo.tapestry.skyblock.tablist.TabLine
+import net.sbo.tapestry.skyblock.tablist.content.TabLine
 import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.style.IconStyle
 import net.sbo.tapestry.style.Rainbow

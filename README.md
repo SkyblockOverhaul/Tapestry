@@ -85,7 +85,7 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 
 | Feature | Description |
 |---------|-------------|
-| **Stats** | Health, Mana, Overflow Mana and Vitality as bars or numbers, health also as hearts, and Defense as a number. Skill XP and Rift time get elements of their own |
+| **Stats** | Health, Mana, Overflow Mana and Vitality as bars or numbers, health also as hearts, and Defense as a number. Health can also show your Effective Health. Skill XP and Rift time get elements of their own |
 | **Scoreboard** | Order, hide and color every section, with short numbers and extra lines like bank or pet |
 | **Tab List** | Players and widgets as cards, sorted by level or name |
 | **Pet** | Your active pet with its level, XP bar, held item and Exp Share pets, also with overflow levels. Open the Pets menu once so Tapestry knows your pets |
@@ -97,7 +97,7 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 |---------|-------------|
 | **Hotbar** | Own slots, frame and highlight |
 | **Experience Bar and Level** | Own bar with label and icon, the level in an own font |
-| **Chat** | Own font, stacked repeats, search with Ctrl+F, copy with right click, slide animations |
+| **Chat** | Own font, a movable input, stacked repeats, search with Ctrl+F, copy with right click, slide animations |
 | **Crosshair** | Own shape, color and size |
 | **Held Item Name, Action Bar Text** | Own font and color |
 | **Armor, Inventory** | The pieces you wear and your inventory rows on the HUD |

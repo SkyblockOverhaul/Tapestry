@@ -2,7 +2,7 @@ package net.sbo.tapestry.skyblock.scoreboard
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
-import net.sbo.tapestry.mixin.TabOverlayAccessor
+import net.sbo.tapestry.mixin.hud.TabOverlayAccessor
 
 /** Finds the lines of the tab list that can stand on the scoreboard or in an own element. Reads them once after a change. */
 internal object TabSections {

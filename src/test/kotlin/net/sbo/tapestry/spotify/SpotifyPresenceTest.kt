@@ -1,6 +1,7 @@
 package net.sbo.tapestry.spotify
 
 import net.sbo.tapestry.spotify.SpotifyPresence.Phase
+import net.sbo.tapestry.spotify.view.SpotifyView
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test

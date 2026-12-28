@@ -4,19 +4,22 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
-import net.sbo.tapestry.element.CustomFrames
-import net.sbo.tapestry.element.FreeLayers
+import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.element.HudPiece
 import net.sbo.tapestry.element.PlacedElement
 import net.sbo.tapestry.element.WeaveUIElement
+import net.sbo.tapestry.element.free.CustomFrames
+import net.sbo.tapestry.element.free.FreeLayers
 import net.sbo.tapestry.element.layered
 import net.sbo.tapestry.mods.DrawnElement
 import net.sbo.tapestry.mods.ModHud
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabWidgets
 import net.sbo.tapestry.spotify.SpotifyHud
-import net.sbo.tapestry.twitch.TwitchFrame
+import net.sbo.tapestry.twitch.frame.TwitchFrame
 import net.sbo.tapestry.vanilla.VanillaHud
+import net.sbo.tapestry.vanilla.chat.ChatLook
+import net.sbo.tapestry.vanilla.chat.input.ChatInputPlace
 
 /**
  * The elements the editor works with in the current frame. [collect] fills both lists again in every frame, then the host adds its own.
@@ -48,7 +51,10 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
      */
     fun collect(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         clear()
-        if (Tapestry.enabled) collectVanilla(ctx, mouseX, mouseY)
+        if (Tapestry.enabled) {
+            collectVanilla(ctx, mouseX, mouseY)
+            if (ChatLook.inputLook()) collectInput(ctx, mouseX, mouseY)
+        }
         collectSkyBlock()
         collectFree()
         TwitchFrame.element?.let(::place)
@@ -84,6 +90,16 @@ internal class EditorElements(private val screen: HudEditorScreen, private val p
                 else -> items.add(layer)
             }
         }
+    }
+
+    /** The input shows only while the chat is open, so beside the Chat context it shows together with the selected chat. */
+    private fun collectInput(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        val input = ChatInputPlace
+        input.place(context)
+        val shows = context == HudContext.CHAT || selected === input || selected === VanillaHud.chat
+        if (!shows || !screen.active(input)) return listHidden(input)
+        input.render(ctx, input.snapshot(), mouseX.toDouble(), mouseY.toDouble())
+        preview(input)
     }
 
     /** Puts the previews in the order they lie on the screen, frames at the bottom. Runs after the host added its own. */

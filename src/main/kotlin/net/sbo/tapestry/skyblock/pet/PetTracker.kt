@@ -1,6 +1,18 @@
 package net.sbo.tapestry.skyblock.pet
 
 import kotlin.math.abs
+import net.sbo.tapestry.skyblock.pet.data.Pet
+import net.sbo.tapestry.skyblock.pet.data.PetBox
+import net.sbo.tapestry.skyblock.pet.data.PetCatalog
+import net.sbo.tapestry.skyblock.pet.data.Shard
+import net.sbo.tapestry.skyblock.pet.read.PetRead
+import net.sbo.tapestry.skyblock.pet.read.PetTexts
+import net.sbo.tapestry.skyblock.pet.read.Tinted
+import net.sbo.tapestry.skyblock.pet.xp.PetBoosts
+import net.sbo.tapestry.skyblock.pet.xp.PetXp
+import net.sbo.tapestry.skyblock.pet.xp.RecentGains
+import net.sbo.tapestry.skyblock.pet.xp.SkillGain
+import net.sbo.tapestry.skyblock.pet.xp.SkillGains
 
 /**
  * Knows the active pet and its XP. Menus tell everything exactly, the player list and the chat only a part. Between two reads the XP grows
@@ -164,7 +176,7 @@ internal class PetTracker(private val now: () -> Long) {
         }
         val amount = if (total == null) known.xp else settled(known, total, xp)
         recent.shift(known, amount - known.xp)
-        show(known.copy(xp = amount.coerceAtLeast(start), item = item ?: known.item, mark = read.mark ?: known.mark))
+        show(known.copy(xp = amount.coerceAtLeast(start), item = item ?: known.item, mark = known.mark ?: read.mark))
         return total != null && total + tolerance(xp) < amount
     }
 
@@ -216,7 +228,7 @@ internal class PetTracker(private val now: () -> Long) {
         val itemKnown = item != null || hover.isNotEmpty() && held == null
         val found = box.find(read, item, itemKnown) ?: box.behind(read, item, itemKnown, read.mark != null) ?: Pet.seen(read.id, tier, start, item, read.mark)
         val before = current?.uuid
-        show(found.copy(xp = found.xp.coerceAtLeast(start), item = item ?: found.item, mark = read.mark ?: found.mark))
+        show(found.copy(xp = found.xp.coerceAtLeast(start), item = item ?: found.item, mark = found.mark ?: read.mark))
         hold()
         spawn = if (before != null && "spawn" in trigger.lowercase()) SpawnSwap(before, current?.uuid, now() + HOLD_MS) else null
     }

@@ -1,7 +1,7 @@
 package net.sbo.tapestry.spotify.windows
 
 import kotlin.math.roundToInt
-import net.sbo.tapestry.spotify.MusicMixer
+import net.sbo.tapestry.spotify.player.MusicMixer
 
 /**
  * The entry of one app in the Windows volume mixer. Spotify does not offer its own slider to other programs, so that one stays where it is.

@@ -10,9 +10,9 @@ import net.sbo.tapestry.skyblock.scoreboard.BankTracker
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
-import net.sbo.tapestry.skyblock.statbars.ActionStats
-import net.sbo.tapestry.skyblock.statbars.SessionPeaks
-import net.sbo.tapestry.skyblock.statbars.Stat
+import net.sbo.tapestry.skyblock.statbars.stat.ActionStats
+import net.sbo.tapestry.skyblock.statbars.stat.SessionPeaks
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
 import org.junit.jupiter.api.Assertions.assertEquals

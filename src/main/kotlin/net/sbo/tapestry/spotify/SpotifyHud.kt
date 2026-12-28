@@ -1,5 +1,6 @@
 package net.sbo.tapestry.spotify
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
@@ -11,12 +12,19 @@ import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.element.ServerWideElement
 import net.sbo.tapestry.spotify.debug.SpotifyDebug
+import net.sbo.tapestry.spotify.player.Playback
+import net.sbo.tapestry.spotify.player.SpotifyAction
+import net.sbo.tapestry.spotify.view.SpotifyCovers
+import net.sbo.tapestry.spotify.view.SpotifyLooks
+import net.sbo.tapestry.spotify.view.SpotifyView
+import net.sbo.tapestry.spotify.volume.SpotifyVolume
+import net.sbo.tapestry.spotify.volume.VolumeGrip
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.time.GameClock
-import net.sbo.tapestry.vanilla.chat.onChatClick
-import net.sbo.tapestry.vanilla.chat.onChatRelease
-import net.sbo.tapestry.vanilla.chat.onChatScroll
+import net.sbo.tapestry.vanilla.chat.input.onChatClick
+import net.sbo.tapestry.vanilla.chat.input.onChatRelease
+import net.sbo.tapestry.vanilla.chat.input.onChatScroll
 import net.sbo.weaveui.fabric.image.Images
 
 /**
@@ -61,6 +69,7 @@ internal object SpotifyHud {
             grip.drop(now)
         }
         ClientTickEvents.END_CLIENT_TICK.register(::tick)
+        ClientLifecycleEvents.CLIENT_STOPPING.register { SpotifyLink.close() }
     }
 
     private fun tick(mc: Minecraft) {

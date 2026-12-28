@@ -1,7 +1,7 @@
 package net.sbo.tapestry.skyblock.gear
 
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.skyblock.pet.PetHud
+import net.sbo.tapestry.skyblock.pet.view.PetHud
 
 /**
  * The item HUDs in the order in which they are configured, saved and drawn.

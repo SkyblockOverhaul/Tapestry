@@ -3,16 +3,28 @@ package net.sbo.tapestry.editor.menu
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.editor.EditorPanel
+import net.sbo.tapestry.editor.menu.options.actionBar
+import net.sbo.tapestry.editor.menu.options.areaOptions
+import net.sbo.tapestry.editor.menu.options.disableLinks
+import net.sbo.tapestry.editor.menu.options.formats
+import net.sbo.tapestry.editor.menu.options.offer
+import net.sbo.tapestry.editor.menu.options.sections
+import net.sbo.tapestry.editor.menu.options.tabWidgets
+import net.sbo.tapestry.editor.menu.options.vanillaLink
+import net.sbo.tapestry.editor.menu.style.copyStyle
+import net.sbo.tapestry.editor.menu.style.customize
+import net.sbo.tapestry.editor.menu.style.tabs
 import net.sbo.tapestry.element.WeaveUIElement
-import net.sbo.tapestry.element.FreeLayers
+import net.sbo.tapestry.element.free.FreeLayers
 import net.sbo.tapestry.skyblock.SkyBlockHud
-import net.sbo.tapestry.skyblock.statbars.Stat
-import net.sbo.tapestry.skyblock.tablist.TabContent
+import net.sbo.tapestry.skyblock.statbars.stat.Stat
 import net.sbo.tapestry.skyblock.tablist.TabList
+import net.sbo.tapestry.skyblock.tablist.content.TabContent
 import net.sbo.tapestry.spotify.SpotifyHud
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.vanilla.VanillaHud
 import net.sbo.tapestry.vanilla.VanillaLayer
+import net.sbo.tapestry.vanilla.chat.input.ChatInputPlace
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button
 import net.sbo.weaveui.core.dsl.div
@@ -62,7 +74,7 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
             return@div
         }
         tools(screen, target, panel)
-        areaOptions(screen, target, panel)
+        if (target !== ChatInputPlace) areaOptions(screen, target, panel)
         if (screen.menu.areasOf == target.editorId) return@div
         if (target === VanillaHud.actionBar) actionBar(screen, open)
         if (chosen == null) {

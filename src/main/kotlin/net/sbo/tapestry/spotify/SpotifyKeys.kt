@@ -2,6 +2,7 @@ package net.sbo.tapestry.spotify
 
 import net.minecraft.client.KeyMapping
 import net.sbo.tapestry.keys.HudKeys
+import net.sbo.tapestry.spotify.player.SpotifyAction
 
 /** The keys for Spotify. */
 internal object SpotifyKeys {

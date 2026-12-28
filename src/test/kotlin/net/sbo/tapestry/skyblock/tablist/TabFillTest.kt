@@ -1,6 +1,7 @@
 package net.sbo.tapestry.skyblock.tablist
 
-import net.sbo.tapestry.skyblock.tablist.TabLayout.Fill
+import net.sbo.tapestry.skyblock.tablist.view.TabLayout
+import net.sbo.tapestry.skyblock.tablist.view.TabLayout.Fill
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

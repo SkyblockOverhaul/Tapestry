@@ -4,8 +4,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.util.ARGB
 import net.sbo.tapestry.api.Tapestry
-import net.sbo.tapestry.element.LiveTexts
+import net.sbo.tapestry.element.free.LiveTexts
 import net.sbo.tapestry.vanilla.chat.ChatContent.runs
+import net.sbo.tapestry.vanilla.chat.line.ChatSink
+import net.sbo.tapestry.vanilla.chat.line.ShownRows
 import net.sbo.weaveui.core.dsl.div
 
 /**

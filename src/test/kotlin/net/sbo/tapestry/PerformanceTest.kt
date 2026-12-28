@@ -8,9 +8,9 @@ import net.sbo.tapestry.editor.move.SnapAxis
 import net.sbo.tapestry.io.logger
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
-import net.sbo.tapestry.skyblock.statbars.ActionStats
 import net.sbo.tapestry.skyblock.statbars.ExtraFields
-import net.sbo.tapestry.skyblock.statbars.SessionPeaks
+import net.sbo.tapestry.skyblock.statbars.stat.ActionStats
+import net.sbo.tapestry.skyblock.statbars.stat.SessionPeaks
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 

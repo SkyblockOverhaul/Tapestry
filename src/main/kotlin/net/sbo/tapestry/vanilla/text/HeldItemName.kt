@@ -6,7 +6,7 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.mixin.HudTextAccessor
+import net.sbo.tapestry.mixin.hud.HudTextAccessor
 import net.sbo.tapestry.vanilla.VanillaHud
 
 internal object HeldItemName : TextLayer(Component.literal("Held item name").withStyle(ChatFormatting.GOLD)) {

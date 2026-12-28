@@ -12,10 +12,11 @@ import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.data.LayoutStore
 import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
+import net.sbo.tapestry.skyblock.area.Area
 
 /**
  * The last known equipment pieces per account, kept as `config/tapestry/equipment/<account>.nbt`.
- * Hypixel sends them only while one of its menus is open.
+ * Hypixel sends them only while one of its menus is open. Every [EquipmentPlace] has its own pieces.
  */
 internal object EquipmentStore {
     private const val MAX_FILE_BYTES = 2L * 1024L * 1024L
@@ -23,7 +24,19 @@ internal object EquipmentStore {
 
     private val dir: Path by lazy { TapestryFiles.config("equipment") }
     private var loadedAccount: String? = null
-    val pieces = arrayOfNulls<ItemStack>(PIECES)
+    private val sets = EquipmentPlace.entries.map { arrayOfNulls<ItemStack>(PIECES) }
+    private var place = EquipmentPlace.USUAL
+
+    /** The pieces of the current place. */
+    val pieces get() = sets[place.ordinal]
+
+    /** Returns true when other pieces count now. */
+    fun enter(area: Area?): Boolean {
+        val next = EquipmentPlace.of(area)
+        if (next == place) return false
+        place = next
+        return true
+    }
 
     /** Reads the file of the current account once. Returns true when at least one piece was read. */
     fun ensureLoaded(mc: Minecraft): Boolean {
@@ -31,7 +44,7 @@ internal object EquipmentStore {
         val account = LayoutStore.accountOf(mc)
         if (loadedAccount == account) return false
         loadedAccount = account
-        pieces.fill(null)
+        for (set in sets) set.fill(null)
         val file = fileFor(account)
         if (!Files.isRegularFile(file)) return false
         val root = runCatching { NbtIo.readCompressed(file, NbtAccounter.create(MAX_FILE_BYTES)) }.onFailure {
@@ -40,11 +53,11 @@ internal object EquipmentStore {
         }.getOrNull() ?: return false
         val ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
         var any = false
-        for (i in pieces.indices) {
-            val tag = root.get(i.toString()) ?: continue
+        for (from in EquipmentPlace.entries) for (i in 0 until PIECES) {
+            val tag = root.get(from.key(i)) ?: continue
             val stack = ItemStack.CODEC.parse(ops, tag).result().orElse(null) ?: continue
             if (!stack.isEmpty) {
-                pieces[i] = stack
+                sets[from.ordinal][i] = stack
                 any = true
             }
         }
@@ -57,10 +70,10 @@ internal object EquipmentStore {
         loadedAccount = account
         val ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
         val root = CompoundTag()
-        for (i in pieces.indices) {
-            val stack = pieces[i] ?: continue
+        for (from in EquipmentPlace.entries) for (i in 0 until PIECES) {
+            val stack = sets[from.ordinal][i] ?: continue
             if (stack.isEmpty) continue
-            ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent { root.put(i.toString(), it) }
+            ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent { root.put(from.key(i), it) }
         }
         LayoutStore.run { write(root, account) }
     }

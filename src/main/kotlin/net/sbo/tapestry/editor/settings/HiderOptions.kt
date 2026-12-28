@@ -5,8 +5,8 @@ import net.sbo.tapestry.editor.chip
 import net.sbo.tapestry.editor.menu.limited
 import net.sbo.tapestry.editor.menuIcon
 import net.sbo.tapestry.editor.switch
-import net.sbo.tapestry.vanilla.chat.ChatHider
-import net.sbo.tapestry.vanilla.chat.HiddenMessage
+import net.sbo.tapestry.vanilla.chat.hide.ChatHider
+import net.sbo.tapestry.vanilla.chat.hide.HiddenMessage
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.button

@@ -2,9 +2,9 @@ package net.sbo.tapestry.editor.settings
 
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.keys.HudKeys
-import net.sbo.tapestry.spotify.SpotifyAction
 import net.sbo.tapestry.spotify.SpotifyHud
 import net.sbo.tapestry.spotify.SpotifyKeys
+import net.sbo.tapestry.spotify.player.SpotifyAction
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.div
 

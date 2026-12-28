@@ -3,8 +3,8 @@ package net.sbo.tapestry.spotify.linux
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import net.sbo.tapestry.spotify.MusicMixer
 import net.sbo.tapestry.spotify.debug.SpotifyDebug
+import net.sbo.tapestry.spotify.player.MusicMixer
 import net.sbo.tapestry.time.GameClock
 
 /**
