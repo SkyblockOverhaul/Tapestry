@@ -35,7 +35,8 @@ internal object StyleChanges {
     /** The same for a stored part by its key, also for the rows of the scoreboard and the tab list. A key without a part counts as unchanged. */
     fun changed(target: EditorTarget, key: String, style: ElementStyle) = key in style && part(target, key, style)?.let { changed(target, it, style) } == true
 
-    private fun part(target: EditorTarget, key: String, style: ElementStyle): StylePart? = when {
+    /** The stored part with this key, also a row of the scoreboard or the tab list. Null when the element does not offer it. */
+    fun part(target: EditorTarget, key: String, style: ElementStyle): StylePart? = when {
         key == Looks.ROWS -> Looks.sectionPart(null, emptyMap())
         TabList.isWidget(key) -> TabList.partOf(key, style[TabList.WIDGETS].orEmpty())
         else -> target.styleParts.firstOrNull { it.key == key }

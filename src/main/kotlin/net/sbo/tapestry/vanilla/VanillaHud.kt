@@ -1,18 +1,15 @@
 package net.sbo.tapestry.vanilla
 
-import kotlin.math.ceil
-import kotlin.math.floor
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements as Layers
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.resources.Identifier
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.element.HudOrder
+import net.sbo.tapestry.element.effect.touchedPixels
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.vanilla.chat.ChatLook
@@ -55,14 +52,14 @@ internal object VanillaHud {
     fun inSkyBlock() = skyBlock()
 
     /** Whether the own versions of the layers show: inside SkyBlock and in the editor. */
-    fun inUse() = skyBlock() || Minecraft.getInstance().gui.screen() is HudEditorScreen
+    fun inUse() = skyBlock() || currentEditor != null
 
     /** Runs once before Fabric closes the HUD registry. [inSkyBlock] is asked several times per frame, so it has to be cheap. */
     fun install(inSkyBlock: () -> Boolean) {
         skyBlock = inSkyBlock
         HudElementRegistry.attachElementBefore(Layers.MISC_OVERLAYS, Identifier.parse("tapestry:backdrop"), hudElement { ctx, _ ->
             HudOrder.begin()
-            if (Tapestry.enabled) (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.drawBackdrop(ctx)
+            if (Tapestry.enabled) currentEditor?.drawBackdrop(ctx)
         })
         effects = add(Layers.MISC_OVERLAYS, "Screen effects", Anchor.TOP_LEFT, 0, 0, 0, 0)
         crosshair = add(Layers.CROSSHAIR, "Crosshair", Anchor.CENTER, -7, -7, 15, 15).also { it.replacement = Crosshair }
@@ -132,9 +129,7 @@ internal object VanillaHud {
     fun cover(ctx: GuiGraphicsExtractor, x: Float, y: Float, width: Float, height: Float) {
         val layer = measuring ?: return
         if (width <= 0f || height <= 0f) return
-        val left = floor(x).toInt()
-        val top = floor(y).toInt()
-        layer.include(ScreenRectangle(left, top, ceil(x + width).toInt() - left, ceil(y + height).toInt() - top).transformMaxBounds(ctx.pose()))
+        layer.include(touchedPixels(ctx.pose(), x, y, width, height))
     }
 
     /** Draws something without counting it for the editor box of the current layer. */

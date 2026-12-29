@@ -60,6 +60,15 @@ data class EditorSettings(
     val tabSections: Set<String> = emptySet(),
     val tabWidgets: Set<String> = emptySet(),
     val showCoinGains: Boolean = false,
+    /** The order of the event kinds on the scoreboard. Without one the events sort by what comes next. */
+    val eventOrder: List<String> = emptyList(),
+    val hiddenEvents: Set<String> = emptySet(),
+    /** The values the scoreboard can show together in one line. */
+    val boardStats: List<String> = emptyList(),
+    /** The widgets of the player list that show on the scoreboard, by their key. */
+    val boardWidgets: List<String> = emptyList(),
+    /** Single places whose color is left out of the list of all colors and never changes together with others. */
+    val hiddenColors: Set<String> = emptySet(),
     /** The groups per context, as the name of the [HudContext] to a list of groups. A group is a list of element ids. */
     val groups: Map<String, List<List<String>>> = emptyMap(),
     val styles: Map<String, ElementStyle> = emptyMap()

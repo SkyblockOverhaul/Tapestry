@@ -44,7 +44,7 @@ internal fun NodeBuilder.elementList(panel: EditorPanel, enabled: Boolean, list:
 
 private fun NodeBuilder.entry(panel: EditorPanel, target: EditorTarget, enabled: Boolean, inactive: Boolean) {
     val screen = panel.screen
-    val selected = screen.selected === target
+    val selected = screen.selected === target || target in screen.area.targets
     val state = if (selected) " selected" else ""
     val status = if (inactive) " missing" else if (target.hidden) " hidden-row" else ""
     div(className = "row$state$status", key = target.editorId, id = target.editorId,

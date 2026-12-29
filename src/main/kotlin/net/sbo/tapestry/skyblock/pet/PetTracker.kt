@@ -195,7 +195,7 @@ internal class PetTracker(private val now: () -> Long) {
         val known = box.find(read, item, markKnown = marked, xp = total) ?: current?.takeIf { pet ->
             PetCatalog.matches(pet.kind, read.name) && pet.shownTier.code == tier.code && (read.level == null || pet.level <= read.level + 1) &&
                 (read.mark == null || pet.mark == read.mark || read.level != null && abs(pet.level - read.level) <= 1 && !box.starred(read)) && (item == null || pet.item == null || pet.item == item)
-        } ?: box.behind(read, item, item != null, marked)
+        } ?: box.behind(read, item, item != null, marked) ?: box.findLoose(read, item, item != null)
         if (known == null) {
             val next = fresh.copy(xp = total ?: start, icon = box.icon(read))
             if (total != null) box.putLoose(next)

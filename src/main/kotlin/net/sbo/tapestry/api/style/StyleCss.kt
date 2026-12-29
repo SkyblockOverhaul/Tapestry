@@ -13,6 +13,9 @@ import net.sbo.tapestry.library.LibraryFiles
 /** Turns stored values into inline CSS for WeaveUI. A value that does not parse is skipped, so a broken save never breaks an element. */
 internal object StyleCss {
     private const val RING_RADIUS = 2
+
+    /** The corners of the scoreboard in skyblock.css. */
+    private const val LAYER_RADIUS = 5
     private const val SMOOTH_EDGE = 0.08f
     private const val PIXEL_EDGE = 0.125f
     private val EDGES = listOf(-1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f, -0.7f to -0.7f, 0.7f to -0.7f, -0.7f to 0.7f, 0.7f to 0.7f)
@@ -29,14 +32,14 @@ internal object StyleCss {
                 MIN_HEIGHT -> "min-height: ${px}px;"
                 WIDTH, BOX_WIDTH -> "width: ${px}px;"
                 HEIGHT, BOX_HEIGHT -> "height: ${px}px;"
+                FRAME_WIDTH -> "width: ${px}px; overflow: hidden;"
                 FRAME_HEIGHT -> "height: ${px}px; display: flex; flex-direction: column; justify-content: center; overflow: hidden;"
                 PADDING -> "padding: ${px}px;"
                 GAP -> "gap: ${px}px;"
                 RADIUS -> "border-radius: ${px}px;"
                 BORDER_WIDTH -> "border-width: ${px}px; border-style: solid;"
-                RING_WIDTH, DROP, ICON_SIZE, SLICE, EDGE, IMAGE_X, IMAGE_Y, ARM, THICKNESS, CROSS_GAP, CROSS_OUTLINE, SLOT_SIZE, HEART_COUNT, HEART_ROW, HEART_SIZE, HEART_GAP, TAB_ROWS, TAB_PER_ROW, TAB_LIMIT, CHAT_HISTORY,
-                TWITCH_OUT_TIME, COVER_SIZE, VOLUME_SIZE -> ""
-                else -> "font-size: ${px}px;"
+                SIZE -> "font-size: ${px}px;"
+                else -> ""
             }
         }
         StyleKind.COLOR -> {
@@ -85,15 +88,34 @@ internal object StyleCss {
         val out = StringBuilder()
         for ((key, value) in values) byKey[key]?.let { of(it, value) }?.let { if (it.isNotEmpty()) out.append(it).append(' ') }
         if (BORDER_WIDTH.key in values && BORDER_COLOR.key !in values) out.append("border-color: rgba(255, 255, 255, 0.35);")
-        if (values[BORDER_SIDES.key] == "true") sideBorders(values, out)
+        when (values[BORDER_SIDES.key]) {
+            "true" -> sideBorders(values, out)
+            StyleProp.CORNERS -> out.append("border-color: transparent; ")
+        }
         if (values[SHADOW.key] == "outline") out.append(textShadow("outline", values)).append(' ')
         shadows(values, out)
-        background(values, out)
+        if (!faded(values)) background(values, out)
         return out.toString()
     }
 
     private fun sideBorders(values: Map<String, String>, out: StringBuilder) {
         for ((prop, side) in SIDES) values[prop.key]?.let(::rgba)?.let { out.append("border-$side-color: $it; ") }
+    }
+
+    /** True when the image needs a layer of its own, because CSS has no opacity for a background. */
+    private fun faded(values: Map<String, String>) = IMAGE_ALPHA.number(values)?.let { it < IMAGE_ALPHA.max } == true
+
+    fun layerRadius(values: Map<String, String>) = ((RADIUS.number(values) ?: LAYER_RADIUS) - (BORDER_WIDTH.number(values) ?: 0)).coerceAtLeast(0)
+
+    /** The look of the layer with a see through image, or null when the image is part of the frame. It lies inside of the outline. */
+    fun imageLayer(values: Map<String, String>?): String? {
+        val percent = IMAGE_ALPHA.number(values) ?: return null
+        if (values == null || !faded(values) || image(values, IMAGE) == null) return null
+        val out = StringBuilder("opacity: ${percent / 100f}; ")
+        out.append("border-radius: ").append(layerRadius(values)).append("px; ")
+        if (values[SMOOTH.key] == "true") out.append("image-rendering: smooth; ")
+        background(values, out)
+        return out.toString()
     }
 
     /** A missing file gives its family too. Until the file is there the text shows in Inter. */
@@ -131,6 +153,11 @@ internal object StyleCss {
 
     /** The ring is a border around the content. The shadow then follows the whole box including the ring. */
     private fun shadows(values: Map<String, String>, out: StringBuilder) {
+        val soft = FRAME_SHADOW.number(values) ?: 0
+        if (soft > 0) {
+            val color = values[FRAME_SHADOW_COLOR.key]?.let(::rgba) ?: "rgba(0, 0, 0, 0.6)"
+            out.append("box-shadow: 0 ").append((soft + 2) / 4).append("px ").append(soft).append("px ").append(color).append("; ")
+        }
         val ring = ring(values)
         val drop = DROP.number(values) ?: 0
         if (ring > 0) {

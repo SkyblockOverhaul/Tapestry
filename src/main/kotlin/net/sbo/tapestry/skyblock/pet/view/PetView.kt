@@ -40,7 +40,6 @@ internal class PetView(private val look: ElementLook) {
     /** @param hint A line that tells what the player has to turn on, or null. */
     fun build(element: WeaveUIElement, pet: Pet, shared: List<Pet>, hint: String?) {
         val place = look.value(PetLooks.ICON, StyleProp.COVER_PLACE) ?: "left"
-        val direction = when (place) { "right" -> "row-reverse"; "top" -> "column"; else -> "row" }
         val align = look.value(Looks.FRAME, StyleProp.ALIGN) ?: "left"
         val gap = look.length(Looks.FRAME, StyleProp.GAP) ?: PetLooks.GAP
         val now = PetProgress(pet, endless)
@@ -48,9 +47,9 @@ internal class PetView(private val look: ElementLook) {
         look.track = look.length(Looks.BAR, StyleProp.WIDTH) ?: PetLooks.BAR_WIDTH
         element.update {
             div(className = "pet-hud pet-$align", style = look.css(Looks.FRAME), key = look.revision) {
-                div(className = "pet-body", style = "flex-direction: $direction; gap: ${gap}px;") {
+                div(className = "pet-body", style = "flex-direction: ${Looks.direction(place)}; gap: ${gap}px;") {
                     if (place != "off") icon(pet, now, look.length(PetLooks.ICON, StyleProp.COVER_SIZE) ?: PetLooks.ICON_SIZE, on(PetLooks.ICON, StyleProp.PET_BADGE, false))
-                    div(className = "pet-text") {
+                    div(className = "pet-text", style = if (look.value(Looks.FRAME, StyleProp.FRAME_WIDTH) == null) null else "flex-grow: 1; min-width: 0;") {
                         name(pet, now)
                         if (bar) bar(pet, now)
                         if (on(PetLooks.ITEM)) held(pet)
@@ -138,9 +137,9 @@ internal class PetView(private val look: ElementLook) {
     }
 
     private fun NodeBuilder.held(pet: Pet) {
-        val name = pet.item?.let(PetCatalog::item)?.name ?: return
+        val name = PetLooks.held(pet.item, on(PetLooks.ITEM, StyleProp.PET_NO_ITEM, false)) ?: return
         val color = look.value(PetLooks.ITEM, StyleProp.COLOR)
-        val tint = if (color == "") PetTier.of(name[1])?.color else null
+        val tint = if (color != "") null else if (pet.item == null) PetLooks.MUTED else PetTier.of(name[1])?.color
         val css = tint?.let { "color: ${StyleProp.rgba(it)}; " }.orEmpty() + look.css(PetLooks.ITEM)
         div(className = "pet-line pet-item", style = css) { tinted(name.drop(2), color) }
     }

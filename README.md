@@ -68,12 +68,13 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 | Feature | Description |
 |---------|-------------|
 | **Move and Scale** | Drag every element, scale it from 50 % to 500 %, lock or hide it |
+| **Select several** | Drag an area over elements and move all of them at once |
 | **Snapping** | Elements stick to each other, to the screen center and to equal gaps, with an optional grid |
 | **Groups** | Elements that snap together stay together and move as one |
 | **Layers** | Choose which element lies on top where two overlap |
 | **Undo and Redo** | Every step can be taken back |
 | **Styles** | Colors, fonts, sizes, corners, outlines, text shadows and text outlines, images and moving RGB colors for each part of an element |
-| **Peek** | An element can hide until you hold a key, for example your inventory |
+| **Peek** | Hold a key to show an element or press it to toggle visibility. Each element has its own shortcut |
 | **Copy Style** | Copies the look of one element to others |
 | **Own Places** | An element can have another place while the chat or the inventory is open |
 | **Islands** | An element can show only on the islands you choose, or everywhere except there |
@@ -86,7 +87,7 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 | Feature | Description |
 |---------|-------------|
 | **Stats** | Health, Mana, Overflow Mana and Vitality as bars or numbers, health also as hearts, and Defense as a number. Health can also show your Effective Health. Skill XP and Rift time get elements of their own |
-| **Scoreboard** | Order, hide and color every section, with short numbers and extra lines like bank or pet |
+| **Scoreboard** | Order, hide and color every section, with short numbers and extra lines like bank, party, soulflow or mayor. Takes over your settings from Custom Scoreboard |
 | **Tab List** | Players and widgets as cards, sorted by level or name |
 | **Pet** | Your active pet with its level, XP bar, held item and Exp Share pets, also with overflow levels. Open the Pets menu once so Tapestry knows your pets |
 | **Equipment** | Necklace, cloak, belt and gloves. Open `/equipment` or `/stats` once so Tapestry knows them |
@@ -97,10 +98,11 @@ WeaveUI is bundled with the Tapestry jar. SBO is not needed. When it is installe
 |---------|-------------|
 | **Hotbar** | Own slots, frame and highlight |
 | **Experience Bar and Level** | Own bar with label and icon, the level in an own font |
-| **Chat** | Own font, a movable input, stacked repeats, search with Ctrl+F, copy with right click, slide animations |
+| **Chat** | Own font and width, a movable input, stacked repeats, search with Ctrl+F, copy with right click, slide animations |
 | **Crosshair** | Own shape, color and size |
 | **Held Item Name, Action Bar Text** | Own font and color |
 | **Armor, Inventory** | The pieces you wear and your inventory rows on the HUD |
+| **Minecraft Font** | Inter or your own font for all texts of Minecraft, with an option for the fonts of other mods |
 
 ### Spotify
 
@@ -144,7 +146,7 @@ Drop files onto the editor or put them into the folders below `config/tapestry/`
 |---------|-------------|
 | **Layout Profiles** | Several layouts per account, also one that loads by itself on an island |
 | **Share** | Send a layout to a friend as a code or a ZIP with its images and fonts |
-| **Ready Looks** | Start with Swift or Classic (close to Minecraft) instead of an empty layout |
+| **Ready Looks** | Start with Minimal or Classic (close to Minecraft) instead of an empty layout |
 | **Backup** | Keeps the last working layout and offers to restore it when the file is damaged |
 
 ---
@@ -177,11 +179,12 @@ Drop files onto the editor or put them into the folders below `config/tapestry/`
 
 ## Keybinds
 
-Set them in the Minecraft controls or in the Spotify settings of the editor. All are unbound by default.
+Open **Tapestry settings → Keybinds** or click **Keybinds** on the Spotify widget. Click a shortcut and press a key or mouse button. Esc clears it. An amber key also has another use. Hover to see the conflicts.
 
 | Keybind | Description |
 |---------|-------------|
-| **Hold to show hidden elements** | Shows the elements that hide until you hold a key |
+| **Show or hide scoreboard** | Toggle the custom scoreboard |
+| **Element visibility** | Set **Hold** or **Toggle** under **Shows** on each element |
 | **Play/Pause**, **Next**, **Previous** | Control the song |
 | **Forward**, **Back** | Jump 10 seconds |
 | **Shuffle**, **Repeat** | Change the play mode |
@@ -206,6 +209,7 @@ All settings are in the editor.
 Tapestry connects to other servers only for features you turn on:
 
 - **Pet**: `api.hypixel.net` for the perks of the mayor, because some of them change pet XP
+- **SkyBlock Scoreboard**: `api.hypixel.net` for the mayor, the minister and the votes of an election, while a line shows them
 - **Twitch Chat**: the chat of Twitch, the emote servers of Twitch and 7TV, and `api.ivr.fi` for the names in a shared chat
 - **Spotify on Linux**: `i.scdn.co` for the cover of the song
 

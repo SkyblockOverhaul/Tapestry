@@ -16,6 +16,7 @@ internal class ElementLook(private val parts: List<StylePart> = emptyList()) {
         private set
     private val cache = HashMap<String, String>()
 
+    /** The colors of the corners do not count, [net.sbo.tapestry.element.effect.FrameEffects] draws them without the document. */
     var moving = false
         private set
 
@@ -39,7 +40,7 @@ internal class ElementLook(private val parts: List<StylePart> = emptyList()) {
         source = next
         if (changed) {
             cache.clear()
-            moving = Rainbow.moves(next)
+            moving = next.values.any { part -> part.any { (key, value) -> key !in cornerKeys && Rainbow.isRainbow(value) && StyleProp.validColor(value) } }
             revision++
         }
         return changed
@@ -57,9 +58,26 @@ internal class ElementLook(private val parts: List<StylePart> = emptyList()) {
         return values.filterKeys { key -> known.props.any { it.key == key } }
     }
 
+    /** Comes after the CSS of the frame. A fixed size leaves room, so the content sits in its middle. */
+    fun centered(direction: String): String {
+        val fixed = value(Looks.FRAME, StyleProp.FRAME_WIDTH) != null || value(Looks.FRAME, StyleProp.FRAME_HEIGHT) != null
+        return if (fixed) "flex-direction: $direction; align-items: center; justify-content: center;" else ""
+    }
+
     fun color(part: String, prop: StyleProp): String? = source[part]?.get(prop.key)?.takeIf { StyleProp.validColor(it) }
 
     fun value(part: String, prop: StyleProp): String? = source[part]?.get(prop.key)
 
+    /** The stored value or the default. Null when the part does not offer [prop]. */
+    fun shown(part: String, prop: StyleProp): String? {
+        val known = parts.firstOrNull { it.key == part } ?: return value(part, prop)
+        return if (prop in known.props) value(part, prop) ?: known.defaults[prop] else null
+    }
+
     fun length(part: String, prop: StyleProp): Int? = prop.number(source[part])
+
+    companion object {
+        val corners = listOf(StyleProp.BORDER_TOP_LEFT, StyleProp.BORDER_BOTTOM_LEFT, StyleProp.BORDER_BOTTOM_RIGHT, StyleProp.BORDER_TOP_RIGHT)
+        private val cornerKeys = corners.mapTo(HashSet()) { it.key }
+    }
 }

@@ -4,6 +4,8 @@ import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.EditorPanel
+import net.sbo.tapestry.editor.menu.color.ColorSpread
+import net.sbo.tapestry.editor.menu.color.StyleColors
 import net.sbo.tapestry.editor.menu.style.StyleChanges
 import net.sbo.tapestry.editor.menu.style.StyleRow
 import net.sbo.tapestry.editor.menu.style.customize
@@ -26,6 +28,7 @@ internal fun NodeBuilder.tabWidgets(screen: HudEditorScreen, target: EditorTarge
     }
     styleRows(panel, "widgets", "Style every widget at once", StyleChanges.changed(target, TabList.WIDGETS, style), rows,
         { key, color, done -> screen.restyle(target, TabList.part(key), StyleProp.TITLE_COLOR, color, done) },
+        { key -> ColorSpread(screen, StyleColors.Place(target.editorId, TabList.part(key), StyleProp.TITLE_COLOR)) },
         { key -> screen.configure(screen.settings.copy(hiddenTabWidgets = screen.settings.hiddenTabWidgets.toggled(key))) }) {
         customize(screen, target, TabList.widgetPart(panel.menu.section?.takeIf { it in keys }, shared.orEmpty()))
     }

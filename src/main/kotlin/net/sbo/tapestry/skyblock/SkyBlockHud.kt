@@ -10,8 +10,9 @@ import net.minecraft.network.chat.Component
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.EditorTarget
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.HudContext
+import net.sbo.tapestry.data.LayoutStore
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.element.HudOrder
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.element.draw
@@ -28,8 +29,13 @@ import net.sbo.tapestry.skyblock.gear.Gear
 import net.sbo.tapestry.skyblock.gear.GearHuds
 import net.sbo.tapestry.skyblock.pet.PetFeed
 import net.sbo.tapestry.skyblock.scoreboard.BankTracker
+import net.sbo.tapestry.skyblock.scoreboard.LineFormat
+import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.scoreboard.Sidebar
+import net.sbo.tapestry.skyblock.scoreboard.SidebarHints
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
+import net.sbo.tapestry.skyblock.scoreboard.source.BoardStore
+import net.sbo.tapestry.skyblock.scoreboard.source.Party
 import net.sbo.tapestry.skyblock.statbars.StatHud
 import net.sbo.tapestry.skyblock.tablist.TabList
 import net.sbo.tapestry.skyblock.tablist.TabWidgets
@@ -55,6 +61,10 @@ object SkyBlockHud {
     private val statHud = StatHud()
     private val gear = GearHuds()
     private var sidebar: Sidebar? = null
+
+    /** The scoreboard was hidden with its key. It comes back with the next start of the game. */
+    internal var boardOff = false
+        private set
     internal val inventory get() = gear[Gear.INVENTORY]?.element
     internal val armor get() = gear[Gear.ARMOR]?.element
     internal val equipment get() = gear[Gear.EQUIPMENT]?.element
@@ -67,8 +77,7 @@ object SkyBlockHud {
     private var staged = false
 
     /** Whether the custom scoreboard takes the place of the vanilla one. Outside SkyBlock it only does while the editor shows it in full. */
-    internal val replacingSidebar get() = sidebar?.let { it.replacing && (sidebarActive || editor?.showsInFull(it.element) == true) } == true
-    private val editor get() = Minecraft.getInstance().gui.screen() as? HudEditorScreen
+    internal val replacingSidebar get() = sidebar?.let { it.replacing && (sidebarActive || currentEditor?.showsInFull(it.element) == true) } == true
     internal val sidebarActive get() = VanillaHud.inSkyBlock() || sidebar?.outsideSkyBlock == true
 
     internal fun statFor(target: EditorTarget) = statHud.statFor(target)
@@ -82,24 +91,44 @@ object SkyBlockHud {
         ModHud.install()
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> endSession() }
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->
-            if (!overlay && Tapestry.enabled && VanillaHud.inSkyBlock()) {
-                if (BankTracker.onChat(message.string)) bankChanged()
-                if (pet != null) PetFeed.chat(message)
-            }
+            if (!overlay && Tapestry.enabled && (HypixelLocation.skyBlock != null || VanillaHud.inSkyBlock())) chat(message)
             true
         }
+        SidebarHints { x, y -> sidebar?.takeIf { Tapestry.enabled }?.hovered(x, y) }.install()
         ChatHider.install()
         ChatSearch.install()
         onChatClick { Tapestry.enabled && sidebar?.handleClick(it.x, it.y, it.hasShiftDown()) == true }
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
+            while (HudKeys.board.consumeClick()) if (sidebar != null) boardOff = !boardOff
             if (Tapestry.enabled) {
                 AreaRules.refresh(VanillaHud.inSkyBlock())
-                CustomTexts.refresh(mc.gui.screen() is HudEditorScreen)
+                CustomTexts.refresh(currentEditor != null)
                 tick(mc)
             }
             HudDebug.tick(mc)
             ChatLook.follow(mc)
         }
+    }
+
+    /** Runs on the whole of Hypixel, because a party also changes in lobbies. */
+    private fun chat(message: Component) {
+        val line = LineFormat.stripFormatting(message.string)
+        followAccount(Minecraft.getInstance())
+        SkyBlockProfile.chat(line)
+        sidebar?.let { if (Party.chat(line)) it.dirty = true }
+        if (!VanillaHud.inSkyBlock()) return
+        followBank()
+        if (BankTracker.onChat(message.string)) bankChanged()
+        if (pet != null) PetFeed.chat(message)
+        if (sidebar != null) BoardStore.chat(line)
+    }
+
+    private fun followAccount(mc: Minecraft) {
+        if (SkyBlockProfile.follow(LayoutStore.accountOf(mc))) Party.clear()
+    }
+
+    private fun followBank() {
+        if (BankTracker.follow(SkyBlockProfile.name)) bankChanged()
     }
 
     /** Runs when the layout is loaded and after every change in the editor. An element that goes away saves its place first. */
@@ -116,7 +145,7 @@ object SkyBlockHud {
         configureSidebar(settings)
         statHud.configure(settings, ::save)
         val mc = Minecraft.getInstance()
-        if (mc.gui.screen() is HudEditorScreen) tick(mc)
+        if (currentEditor != null) tick(mc)
     }
 
     private fun configureSidebar(settings: EditorSettings) {
@@ -162,6 +191,7 @@ object SkyBlockHud {
         TabWidgets.reset()
         BankTracker.reset()
         PetFeed.endSession()
+        BoardStore.endSession()
         clearContent()
     }
 
@@ -172,6 +202,7 @@ object SkyBlockHud {
     }
 
     private fun releaseElements() {
+        HudKeys.reset()
         FreeLayers.clear()
         ModHud.clear()
         TwitchFrame.clear()
@@ -203,11 +234,17 @@ object SkyBlockHud {
             if (boardLevel == null) sidebar?.clear()
             level = current
         }
-        val editing = mc.gui.screen() is HudEditorScreen
+        val editing = currentEditor != null
         board?.offstage = boardLevel == null
         stage(stats, current == null)
         stage(gear.elements, current == null)
         stage(TabWidgets.elements, current == null)
+        if (current != null) {
+            followAccount(mc)
+            TabSections.read()[Section.PROFILE]?.firstOrNull()?.let { SkyBlockProfile.tab(it.substringAfter(':')) }
+            followBank()
+            if (sidebar != null) BoardStore.tick(mc)
+        }
         if (boardLevel != null || editing) sidebar?.refresh(boardLevel, editing) else sidebar?.clear()
         if (current != null) {
             if (BankTracker.onTick(mc)) bankChanged()
@@ -246,7 +283,7 @@ object SkyBlockHud {
         if (!statHud.on) return statHud.observe(message)
         followLevel()
         val mc = Minecraft.getInstance()
-        statHud.receive(message, mc.gui.hud.guiTicks, mc.gui.screen() is HudEditorScreen)
+        statHud.receive(message, mc.gui.hud.guiTicks, currentEditor != null)
     }
 
     /** Called by the mixin for every text that reaches the action bar. Null means the action bar was emptied. */
@@ -257,7 +294,7 @@ object SkyBlockHud {
         if (!statHud.on) return statHud.observe(message)
         if (message != null) followLevel()
         val mc = Minecraft.getInstance()
-        statHud.show(message, mc.gui.hud.guiTicks, mc.gui.screen() is HudEditorScreen)
+        statHud.show(message, mc.gui.hud.guiTicks, currentEditor != null)
     }
 
     /** The first message of a new level can come before its first tick. */

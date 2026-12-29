@@ -4,9 +4,9 @@ import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.skyblock.ServerIcons.tinted
 import net.sbo.tapestry.skyblock.statbars.stat.Reading
 import net.sbo.tapestry.skyblock.statbars.view.StatTrack
@@ -57,7 +57,7 @@ internal object ExperienceBar : DocumentLayer() {
     override fun render(ctx: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        val inEditor = mc.gui.screen() is HudEditorScreen
+        val inEditor = currentEditor != null
         if (!inEditor && player.isSpectator) return
         val raw = (player.experienceProgress * SCALE).roundToInt().coerceIn(0, SCALE)
         val fill = if (inEditor && raw == 0 && player.experienceLevel == 0) PREVIEW_FILL else raw

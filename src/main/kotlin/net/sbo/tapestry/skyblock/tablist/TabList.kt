@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.tablist.content.TabSource
 import net.sbo.tapestry.skyblock.tablist.view.TabFit
@@ -69,6 +70,8 @@ internal object TabList : DocumentLayer() {
 
     fun part(key: String) = TabListStyle.part(key)
 
+    fun keyOf(part: String) = TabListStyle.keyOf(part)
+
     fun isWidget(part: String) = TabListStyle.isWidget(part)
 
     fun widgetPart(key: String?, all: Map<String, String>) = TabListStyle.widgetPart(key, all) { serverColor(key, it) }
@@ -107,7 +110,7 @@ internal object TabList : DocumentLayer() {
     /** Runs once per frame. The pose already has the place and the scale of the player list layer. */
     override fun render(ctx: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
-        val editor = mc.gui.screen() as? HudEditorScreen
+        val editor = currentEditor
         val show = if (editor != null) previewed(editor) else pressed(mc)
         mc.gui.hud.tabList.setVisible(show && editor == null)
         if (!show) {
@@ -148,10 +151,12 @@ internal object TabList : DocumentLayer() {
         pose.pushMatrix()
         pose.translate(left, top)
         try {
-            pose.pushMatrix()
-            pose.scale(1f / scale, 1f / scale)
-            document.draw(ctx, 0f, 0f, shrink * scale)
-            pose.popMatrix()
+            effects.around(ctx, 0f, 0f, document, shrink) {
+                pose.pushMatrix()
+                pose.scale(1f / scale, 1f / scale)
+                document.draw(ctx, 0f, 0f, shrink * scale)
+                pose.popMatrix()
+            }
             overlay.draw(ctx, mc, scale, shrink)
         } finally {
             pose.popMatrix()

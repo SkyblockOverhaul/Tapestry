@@ -34,12 +34,15 @@ internal object PixelLines {
     }
 
     /** Draws the box of an element with an inner border of one GUI pixel. A color of 0 draws nothing. */
-    fun box(ctx: GuiGraphicsExtractor, target: EditorTarget, fill: Int, stroke: Int) {
+    fun box(ctx: GuiGraphicsExtractor, target: EditorTarget, fill: Int, stroke: Int) =
+        box(ctx, target.renderX, target.renderY, target.renderX + target.drawnWidth, target.renderY + target.drawnHeight, fill, stroke)
+
+    fun box(ctx: GuiGraphicsExtractor, x0: Float, y0: Float, x1: Float, y1: Float, fill: Int, stroke: Int) {
         val unit = unit
-        val x = (target.renderX * unit).roundToInt()
-        val y = (target.renderY * unit).roundToInt()
-        val right = ((target.renderX + target.drawnWidth) * unit).roundToInt()
-        val bottom = ((target.renderY + target.drawnHeight) * unit).roundToInt()
+        val x = (x0 * unit).roundToInt()
+        val y = (y0 * unit).roundToInt()
+        val right = (x1 * unit).roundToInt()
+        val bottom = (y1 * unit).roundToInt()
         begin(ctx, unit)
         if (fill != 0) ctx.fill(x, y, right, bottom, fill)
         if (stroke != 0) {

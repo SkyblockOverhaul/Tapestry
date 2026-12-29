@@ -57,7 +57,10 @@ internal val templateControls = component<HudEditorScreen>("HudTemplates") { scr
     }
 
     setting("Share or import", "Send your HUD to a friend as a code or ZIP, or add theirs as a profile.") {
-        button(className = "help-close", onClick = { expanded = !expanded }) { +if (expanded) "Close" else "Open" }
+        button(className = "help-close", onClick = {
+            expanded = !expanded
+            if (expanded) screen.revealTemplate()
+        }) { +if (expanded) "Close" else "Open" }
     }
     if (!expanded) return@component
     val current = Tapestry.snapshot()

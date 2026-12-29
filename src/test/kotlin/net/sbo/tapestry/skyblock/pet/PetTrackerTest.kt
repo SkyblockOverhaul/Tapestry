@@ -2,6 +2,7 @@ package net.sbo.tapestry.skyblock.pet
 
 import java.util.Locale
 import net.sbo.tapestry.skyblock.pet.data.Pet
+import net.sbo.tapestry.skyblock.pet.data.PetBox
 import net.sbo.tapestry.skyblock.pet.data.PetCatalog
 import net.sbo.tapestry.skyblock.pet.data.PetTier
 import net.sbo.tapestry.skyblock.pet.read.PetTab
@@ -336,5 +337,20 @@ class PetTrackerTest {
             tab("\u00a77[Lvl ${griffin.level}] \u00a76Griffin", "5 XP")
             assertEquals("GOLDEN_DRAGON", tracker.current?.id)
         }
+    }
+
+    @Test
+    fun aPetNoMenuShowedKeepsItsXp() {
+        tracker.load(PetBox().apply { putLoose(Pet("GRIFFIN", PetTier.LEGENDARY, 25_400_000.0)) })
+        tab("\u00a77[Lvl 100] \u00a76Griffin", "MAX LEVEL")
+        assertEquals(25_400_000.0, tracker.current!!.xp, 0.01)
+    }
+
+    @Test
+    fun aPetWithoutAnItemCanKeepItsLine() {
+        assertNull(PetLooks.held(null, false))
+        assertTrue(PetLooks.held(null, true)!!.endsWith("No pet item"))
+        assertTrue(PetLooks.held("FOUR_EYED_FISH", true)!!.endsWith("Four-Eyed Fish"))
+        assertNull(PetLooks.held("NOT_IN_THE_CATALOG", true))
     }
 }

@@ -12,7 +12,8 @@ import net.sbo.tapestry.editor.move.ElementDrag
 
 /**
  * Decides whether the mouse belongs to an element, to the element menu or to the panel. A left press selects an element and may drag it,
- * a release without movement opens its menu and so does a right click.
+ * a release without movement opens its menu and so does a right click. A press beside every element draws an area that selects several, with
+ * Ctrl also a press on one.
  *
  * Every function returns null when WeaveUI should handle the event, else the result for Minecraft.
  */
@@ -70,9 +71,12 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
         pressed = if (Tapestry.enabled) hits.targetAt(click.x, click.y, true) else null
         pressX = click.x
         pressY = click.y
-        val target = hits.grabAt(click.x, click.y)
+        val target = if (Minecraft.getInstance().hasControlDown()) null else hits.grabAt(click.x, click.y)
         screen.select(target ?: pressed)
-        if (target == null) return true
+        if (target == null) {
+            screen.area.press(click.x, click.y)
+            return true
+        }
         panel.reveal(target)
         drag.grab(target, click.x, click.y)
         return true
@@ -80,6 +84,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
 
     fun dragged(click: MouseButtonEvent): Boolean? {
         if (panel.menu.drag(screen, click.x, click.y) || panel.drag(click.x, click.y)) return true
+        if (screen.area.drag(click.x, click.y, screen.elements.previews, hits::movable)) return true
         val target = screen.selected
         if (!drag.draggingElement || target == null) return null
         if (!drag.moved && pressed != null && near(click)) return true
@@ -97,6 +102,14 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
             return true
         }
         if (primary(click) && panel.drag(click.x, click.y)) return panel.release()
+        if (primary(click) && screen.area.release()) {
+            pressed = null
+            val found = screen.area.targets.toList()
+            screen.select(found.singleOrNull())
+            if (found.size > 1) screen.area.targets += found
+            panel.changed()
+            return true
+        }
         val clicked = pressed?.takeIf { primary(click) && !drag.moved && near(click) }?.let { top ->
             before?.let { hits.below(it, click.x, click.y) } ?: top
         }
@@ -104,6 +117,7 @@ internal class EditorMouse(private val screen: HudEditorScreen, private val pane
         val dragged = drag.draggingElement && primary(click)
         if (dragged) drag.release(click.x, click.y)
         if (clicked != null) {
+            screen.area.clear()
             if (clicked !== panel.menu.target) panel.options(clicked, click.x.toInt(), click.y.toInt())
             else if (clicked !== screen.selected) screen.select(clicked)
         }

@@ -3,6 +3,7 @@ package net.sbo.tapestry.skyblock.scoreboard
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
 import net.sbo.tapestry.skyblock.MenuWatch
+import net.sbo.tapestry.skyblock.ownSlots
 
 /**
  * Caches the bank balance from the bank menus, from the chat after a deposit or withdrawal and from the tab list.
@@ -18,8 +19,6 @@ internal object BankTracker {
         """(?:There's now|You now have)\s+([\d,.]+[kKmMbBtT]?)\s+coins in (?:the|your) account""",
         RegexOption.IGNORE_CASE
     )
-
-    private val profileName = Regex("""(?:You are playing on profile|Your profile was changed to):\s*(\S+)""")
 
     /** It stays through [reset]. */
     private var profile: String? = null
@@ -50,19 +49,18 @@ internal object BankTracker {
         return changed()
     }
 
-    /** Another SkyBlock profile has another bank. The server says the profile after every join and every switch. */
-    private fun followProfile(raw: String): Boolean {
-        val name = profileName.find(LineFormat.stripFormatting(raw))?.groupValues?.get(1) ?: return false
-        val switched = profile != null && profile != name
+    /** Another SkyBlock profile has another bank. An empty [name] is not known yet. */
+    fun follow(name: String): Boolean {
+        if (name.isEmpty() || name == profile) return false
+        val switched = profile != null
         profile = name
         if (!switched) return false
         reset()
         return true
     }
 
-    /** Messages without a balance or a profile end after a few cheap searches. */
+    /** Messages without a balance end after two cheap searches. */
     fun onChat(raw: String): Boolean {
-        if ("profile" in raw && followProfile(raw)) return true
         if ("in the account" !in raw && "in your account" !in raw) return false
         val clean = LineFormat.stripFormatting(raw)
         val amount = chatBalance.find(clean)?.groupValues?.get(1) ?: return false
@@ -100,8 +98,7 @@ internal object BankTracker {
         val title = LineFormat.stripFormatting(screen.title.string)
         if (title.contains("Personal", true)) lastAccount = Account.PERSONAL
         else if (title.contains("Co-op", true)) lastAccount = Account.COOP
-        val limit = (menu.slots.size - 36).coerceAtLeast(0)
-        for (i in 0 until limit) {
+        for (i in 0 until menu.ownSlots) {
             val stack = menu.slots[i].item
             if (stack.isEmpty) continue
             val lore = stack.get(DataComponents.LORE)?.lines ?: continue

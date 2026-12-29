@@ -1,12 +1,9 @@
 package net.sbo.tapestry.element.free
 
-import kotlin.math.roundToInt
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.fabric.WeaveUIHud
-import org.joml.Vector2f
 
 /**
  * Lines that move many times per second, each in its own small document. The large document around them only keeps their place, so it
@@ -29,7 +26,7 @@ internal class LiveTexts {
     }
 
     /**
-     * Draws one line. It starts on a whole pixel of the screen, else its letters would blur.
+     * Draws one line.
      *
      * @param layer The scale the pose already has.
      * @param text Stands for the content. The line is built again only when this is another object.
@@ -44,13 +41,8 @@ internal class LiveTexts {
             entry.document.render(content)
         }
         val pose = ctx.pose()
-        val pixels = Minecraft.getInstance().window.guiScale.toFloat()
-        val left = x - ROOM * size
-        val top = y - ROOM * size
-        val place = pose.transformPosition(Vector2f(left, top))
-        fun snap(value: Float) = (value * pixels).roundToInt() / pixels - value
         pose.pushMatrix()
-        pose.translate(left + snap(place.x) / layer, top + snap(place.y) / layer)
+        pose.translate(x - ROOM * size, y - ROOM * size)
         pose.scale(1f / layer, 1f / layer)
         entry.document.draw(ctx, 0f, 0f, size * layer)
         pose.popMatrix()

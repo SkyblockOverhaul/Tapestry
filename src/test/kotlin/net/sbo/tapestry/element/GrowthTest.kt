@@ -1,5 +1,7 @@
 package net.sbo.tapestry.element
 
+import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.skyblock.gear.EquipmentMenus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -62,5 +64,26 @@ class GrowthTest {
         assertFalse(EquipmentMenus.loaded(List(45) { "air" }::get))
         assertTrue(EquipmentMenus.placeholder("black_stained_glass_pane", "Slot 2 Necklace"))
         assertFalse(EquipmentMenus.placeholder("player_head", "Molten Necklace"))
+    }
+
+    @Test
+    fun anotherSideKeepsTheRenderedPlace() {
+        val base = HudLayout(Anchor.TOP_LEFT, 500f, 100f, width = 100f, height = 100f)
+        for (side in listOf("center", "left", "right")) {
+            val next = Growth.rebase(base, 140f, 60f, 640, 360, null, null)
+            assertEquals(460f to 100f, next.x(640) to next.y(360))
+            assertEquals(460f, Growth.left(next.x(640), next.width, 140f, 640, side))
+            assertTrue(next.overrides.isEmpty())
+        }
+        val own = Growth.rebase(base.copy(overrides = mapOf("CHAT" to base.copy(offsetX = 10f))), 140f, 60f, 640, 360, null, null)
+        assertEquals(setOf("CHAT"), own.overrides.keys)
+        assertEquals(10f, own.overrides.getValue("CHAT").x(640))
+    }
+
+    @Test
+    fun aDraftSizeStaysCentered() {
+        val draft = HudLayout(Anchor.CENTER, -50f, -50f, width = 100f, height = 100f)
+        val next = Growth.rebase(draft, 80f, 170f, 640, 360, "center", "center")
+        assertEquals(280f to 95f, next.x(640) to next.y(360))
     }
 }

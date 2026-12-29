@@ -65,6 +65,16 @@ internal class LayoutEdits(private val screen: HudEditorScreen, private val pane
         if (screen.selected === target) screen.select(null)
     }
 
+    /** All of them at once, as one undo step. */
+    fun hide(targets: List<EditorTarget>) {
+        val wanted = targets.filter { it.hideable && !it.hidden }
+        if (wanted.isEmpty()) return
+        beginEdit(wanted)
+        for (target in wanted) target.visibility(true)
+        finish()
+        screen.select(null)
+    }
+
     fun lock(target: EditorTarget) {
         beginEdit(listOf(target))
         target.lock(!target.locked)

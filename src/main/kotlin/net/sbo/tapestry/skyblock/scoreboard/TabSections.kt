@@ -3,6 +3,7 @@ package net.sbo.tapestry.skyblock.scoreboard
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.sbo.tapestry.mixin.hud.TabOverlayAccessor
+import net.sbo.tapestry.skyblock.scoreboard.source.ServerText
 
 /** Finds the lines of the tab list that can stand on the scoreboard or in an own element. Reads them once after a change. */
 internal object TabSections {
@@ -17,19 +18,35 @@ internal object TabSections {
 
     private var cached: Map<Section, List<String>>? = null
 
+    private var texts: List<String>? = null
+    private var colors: Map<String, String>? = null
+
     fun invalidate() {
         cached = null
+        texts = null
+        colors = null
     }
 
     /** The player list in the order it shows. Minecraft can only sort it while there is a player. */
     fun entries(mc: Minecraft): List<PlayerInfo> =
         if (mc.player == null) emptyList() else (mc.gui.hud.tabList as TabOverlayAccessor).`tapestry$players`()
 
+    /** The same lines without codes. A space in front stays. */
+    fun plain(): List<String> {
+        texts?.let { return it }
+        val mc = Minecraft.getInstance()
+        if (mc.player == null) return emptyList()
+        return entries(mc).map { LineFormat.stripFormatting(it.tabListDisplayName?.string.orEmpty()).trimEnd() }.also { texts = it }
+    }
+
+    /** The lines with their color codes by their plain text. */
+    fun colored(): Map<String, String> =
+        colors ?: ServerText.byPlain(entries(Minecraft.getInstance()).mapNotNull { it.tabListDisplayName }).also { colors = it }
+
     fun read(): Map<Section, List<String>> {
         cached?.let { return it }
-        val mc = Minecraft.getInstance()
-        if (mc.player == null) return emptyMap()
-        return parse(entries(mc).map { it.tabListDisplayName?.string.orEmpty() }).also { cached = it }
+        if (Minecraft.getInstance().player == null) return emptyMap()
+        return parse(plain()).also { cached = it }
     }
 
     /** Gives lines like `Pet: Griffin`. A value below its label joins it to one line and perks follow their mayor. */

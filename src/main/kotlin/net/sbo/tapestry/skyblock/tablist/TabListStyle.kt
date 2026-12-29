@@ -34,7 +34,7 @@ internal object TabListStyle {
         Looks.frame(
             StyleProp.DIRECTION to "vertical", StyleProp.TAB_PER_ROW to DEFAULT_PER_ROW.toString(), StyleProp.TAB_ROWS to DEFAULT_ROWS.toString(),
             StyleProp.PADDING to "6", StyleProp.GAP to DEFAULT_GAP.toString(),
-            radius = "6", background = PANEL, titles = mapOf(StyleProp.DIRECTION to "Cards in a")
+            radius = "6", background = PANEL, titles = mapOf(StyleProp.DIRECTION to "Cards in a"), blurs = true
         ),
         Looks.frame(
             StyleProp.MIN_WIDTH to "90", StyleProp.PADDING to "4", StyleProp.GAP to "1",

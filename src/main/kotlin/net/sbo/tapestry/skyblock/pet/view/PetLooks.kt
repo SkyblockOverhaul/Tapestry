@@ -4,6 +4,7 @@ import kotlin.math.roundToInt
 import net.sbo.tapestry.api.style.ElementStyle
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.skyblock.pet.data.PetCatalog
 import net.sbo.tapestry.skyblock.pet.data.PetTier
 import net.sbo.tapestry.style.Looks
 
@@ -22,6 +23,10 @@ internal object PetLooks {
     const val GAP = 4
     const val BAR_WIDTH = 90
     const val EMPTY = "#ffffff26"
+
+    /** The color of a missing item, which has no rarity to follow. */
+    const val MUTED = "#a7abb2ff"
+    private const val NO_ITEM = "\u00a77No pet item"
     private const val LEVEL_COLOR = "#f2f3f5ff"
     private const val LEVEL_SCALE = 0.9f
 
@@ -51,10 +56,13 @@ internal object PetLooks {
         return StyleProp.css(base.toMap() + own)
     }
 
+    /** The name of the held item with its color code. Without an item it is null, or a text that keeps the line when [keep] is on. */
+    fun held(item: String?, keep: Boolean): String? = if (item == null) NO_ITEM.takeIf { keep } else PetCatalog.item(item)?.name
+
     fun disc(tier: PetTier) = tier.color.dropLast(2) + DISC_ALPHA
 
     val parts = listOf(
-        Looks.frame(StyleProp.PADDING to "5", StyleProp.GAP to GAP.toString(), align = "left", grows = true),
+        Looks.frame(StyleProp.FRAME_WIDTH to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "5", StyleProp.GAP to GAP.toString(), align = "left", grows = true, blurs = true),
         StylePart(ICON, "Icon", linkedMapOf(
             StyleProp.COVER_PLACE to "left", StyleProp.COVER_SIZE to ICON_SIZE.toString(), StyleProp.PET_DISC to "false", StyleProp.PET_DISC_COLOR to "",
             StyleProp.PET_BADGE to "false"
@@ -72,7 +80,7 @@ internal object PetLooks {
             StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ), shown),
         StylePart(ITEM, "Held item", linkedMapOf(
-            StyleProp.MUSIC_LINE to "true", StyleProp.FONT to Looks.FONT, StyleProp.COLOR to "#e8e9ecff", StyleProp.SIZE to "8", StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
+            StyleProp.MUSIC_LINE to "true", StyleProp.PET_NO_ITEM to "false", StyleProp.FONT to Looks.FONT, StyleProp.COLOR to "#e8e9ecff", StyleProp.SIZE to "8", StyleProp.SHADOW to "true", StyleProp.TEXT_EDGE to StyleProp.EDGE_COLOR
         ), shown),
         StylePart(XP, "XP", linkedMapOf(
             StyleProp.MUSIC_LINE to "true", StyleProp.PET_PERCENT to "true", StyleProp.PET_TOTAL to "false", StyleProp.PET_OVERFLOW to "false",

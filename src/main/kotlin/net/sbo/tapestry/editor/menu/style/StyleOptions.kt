@@ -15,6 +15,7 @@ import net.sbo.tapestry.editor.menu.placed
 import net.sbo.tapestry.editor.menuIcon
 import net.sbo.tapestry.element.WeaveUIElement
 import net.sbo.tapestry.skyblock.SkyBlockHud
+import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.statbars.stat.Stat
 import net.sbo.tapestry.skyblock.statbars.view.StatMode
 import net.sbo.tapestry.style.Looks
@@ -68,7 +69,7 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
             "max-height: min(62vh, ${screen.menu.room(screen, rows + note)}px);"
         }
         chosen.key == Looks.FRAME || chosen.key == Looks.DISPLAY -> "max-height: ${screen.menu.room(screen, 118 + note)}px;"
-        else -> "max-height: ${screen.menu.room(screen, 202).coerceAtMost(132)}px;"
+        else -> "max-height: ${screen.menu.room(screen, 260 + contentHeight(chosen)).coerceAtMost(132)}px;"
     }
     div(className = "style-list", style = limitHeight) {
         fun on(prop: StyleProp): Boolean {
@@ -87,9 +88,11 @@ internal fun NodeBuilder.customize(screen: HudEditorScreen, target: EditorTarget
         val simple = screen.settings.simple
         var tucked = 0
         for (prop in chosen.props) {
+            if (prop == StyleProp.CHAT_WIDTH) continue
             val stored = values[prop.key]
             val enabled = on(prop)
             if (!enabled && (simple || prop.hideOff)) continue
+            if (prop == StyleProp.BORDER_COLOR && current(StyleProp.BORDER_SIDES.key) == StyleProp.CORNERS) continue
             if (simple && SimpleMode.hides(prop)) {
                 if (StyleChanges.changed(target, chosen, prop, style)) tucked++
                 continue
@@ -130,6 +133,13 @@ private fun NodeBuilder.row(key: String, title: String, hint: String, set: Boole
         div(className = "style-control") { control() }
         menuIcon("reset", "Reset $title", "style-reset", !set, reset)
     }
+}
+
+/** The room of the extra lists above the style of some sections of the scoreboard. */
+private fun contentHeight(chosen: StylePart) = when (chosen.key) {
+    Section.EVENT.part -> 70
+    Section.STATS.part, Section.WIDGETS.part -> 40
+    else -> 0
 }
 
 /** Mana with a bar has one more row above the list, see [formats]. */

@@ -338,6 +338,9 @@ dependencies {
     def weaveUiProject = mcProject == "26.4.1-fabric" ? "26.4-fabric" : mcProject
     implementation(include("net.sbo:weaveui-$weaveUiProject:$weaveUiVersion"))
 
+    // WeaveUI ships it. The Minecraft font draws the icons with it.
+    compileOnly("com.github.weisj:jsvg:${project.property('jsvg.version')}")
+
     implementation(include("com.github.trilarion:java-vorbis-support:${project.property('vorbis.version')}"))
     implementation(include("com.googlecode.soundlibs:jlayer:${project.property('jlayer.version')}"))
 

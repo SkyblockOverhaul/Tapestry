@@ -2,6 +2,7 @@ package net.sbo.tapestry.data
 
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -19,7 +20,9 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StyleKind
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.library.LibraryFiles
+import net.sbo.tapestry.style.HiddenColors
 
 /**
  * A portable layout without the account identifier, profile collection or island assignments. It travels as a text code or as a ZIP with the
@@ -40,8 +43,9 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         val groups = prefs?.groups.orEmpty().mapValues { (_, groups) ->
             groups.map { members -> members.filter { it in ids } }.filter { it.size > 1 }
         }
+        val hidden = HiddenColors.filter(prefs?.hiddenColors.orEmpty()) { styles && it in ids }
         val base = if (settings) prefs else null
-        return HudTemplate(VERSION, (base ?: EditorSettings()).copy(styles = selected, frames = frames, texts = texts, areas = areas, groups = groups),
+        return HudTemplate(VERSION, (base ?: EditorSettings()).copy(styles = selected, hiddenColors = hidden, frames = frames, texts = texts, areas = areas, groups = groups),
             elements.filterKeys { it in ids })
     }
 
@@ -69,7 +73,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         fun name(id: String) = names[id] ?: id
         return copy(elements = elements.mapKeys { name(it.key) }, editor = prefs.copy(
             frames = prefs.frames.map(::name), texts = prefs.texts.map(::name),
-            styles = prefs.styles.mapKeys { name(it.key) }, areas = prefs.areas.mapKeys { name(it.key) },
+            styles = prefs.styles.mapKeys { name(it.key) }, hiddenColors = HiddenColors.rename(prefs.hiddenColors, ::name), areas = prefs.areas.mapKeys { name(it.key) },
             groups = prefs.groups.mapValues { (_, groups) -> groups.map { it.map(::name) } }
         ))
     }
@@ -79,16 +83,23 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         val current = base.editor
         val next = if (settings) prefs else current
         val layouts = if (complete) elements else base.elements + elements
+        val ids = ids()
         val merged = when {
             !styles -> current.styles
             complete -> prefs.styles
-            else -> current.styles - ids() + prefs.styles
+            else -> current.styles - ids + prefs.styles
+        }
+        val hidden = when {
+            !styles -> current.hiddenColors
+            complete -> prefs.hiddenColors
+            else -> HiddenColors.filter(current.hiddenColors) { it !in ids } + prefs.hiddenColors
         }
         return SavedProfile(next.copy(
             frames = if (complete) prefs.frames else (current.frames + prefs.frames).distinct(),
             texts = if (complete) prefs.texts else (current.texts + prefs.texts).distinct(),
-            areas = if (complete) prefs.areas else current.areas - ids() + prefs.areas,
+            areas = if (complete) prefs.areas else current.areas - ids + prefs.areas,
             styles = merged,
+            hiddenColors = hidden,
             groups = if (complete) prefs.groups else joined(current.groups, prefs.groups)
         ), layouts)
     }
@@ -230,6 +241,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
         fun read(bytes: ByteArray): HudTemplate {
             val root = JsonParser.parseString(bytes.decodeToString(throwOnInvalidSequence = true))
             checkTree(root, 0)
+            (root.asJsonObject.get("editor") as? JsonObject)?.let(BoardUpgrade::apply)
             val template = gson.fromJson(root, HudTemplate::class.java)
             require(template.version == VERSION)
             val editor = requireNotNull(template.editor)
@@ -242,7 +254,7 @@ internal data class HudTemplate(val version: Int, val editor: EditorSettings?, v
             require(editor.areas.size <= 4096)
             require(template.elements.size <= 4096 && editor.styles.size <= 4096)
             template.elements.values.forEach(HudLayout::check)
-            return template.copy(editor = editor.copy(styles = StyleUpgrade.of(editor.styles)))
+            return template.copy(editor = editor.copy(styles = StyleUpgrade.of(editor.styles), areas = HudKeys.adopt(editor.areas)))
         }
     }
 }

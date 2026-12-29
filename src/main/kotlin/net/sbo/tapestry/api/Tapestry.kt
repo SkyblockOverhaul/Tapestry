@@ -19,11 +19,13 @@ import net.sbo.tapestry.data.ProfileIndex
 import net.sbo.tapestry.data.SavedProfile
 import net.sbo.tapestry.data.StandaloneSwitch
 import net.sbo.tapestry.data.fitted
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.editor.screens.BrokenScreen
 import net.sbo.tapestry.editor.screens.EnableScreen
 import net.sbo.tapestry.editor.screens.NoticeScreen
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.TextureLibrary
+import net.sbo.tapestry.library.font.GameFont
 import net.sbo.tapestry.mods.ModHud
 import net.sbo.tapestry.skyblock.HypixelLocation
 import net.sbo.tapestry.skyblock.SkyBlockCheck
@@ -79,8 +81,9 @@ object Tapestry {
         TapestryCommand.register()
         TextureLibrary.install()
         FontLibrary.install()
+        GameFont.install()
         SoundHandler.init()
-        val refresh = { (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.refreshMenu() ?: Unit }
+        val refresh = { currentEditor?.refreshMenu() ?: Unit }
         TextureLibrary.onChange(refresh)
         FontLibrary.onChange(refresh)
         ClientPlayConnectionEvents.JOIN.register { _, _, mc ->
@@ -164,6 +167,7 @@ object Tapestry {
         previousIsland = null
         account = accountId
         broken = false
+        GameFont.enable(enabled)
         if (!enabled) return
         opened = true
         val generation = MasterToggle.generation
@@ -228,7 +232,7 @@ object Tapestry {
     private fun checkIsland(mc: Minecraft) {
         val current = active ?: return
         val state = current.profiles ?: return
-        if (state.islands.isEmpty() || mc.level == null || mc.gui.screen() is HudEditorScreen) return
+        if (state.islands.isEmpty() || mc.level == null || currentEditor != null) return
         val mode = HypixelLocation.island ?: return
         if (mode == previousIsland) return
         previousIsland = mode
@@ -258,7 +262,7 @@ object Tapestry {
     internal fun switchProfile(name: String, create: Boolean = false, automatic: Boolean = false, imported: SavedProfile? = null): Boolean {
         val current = active ?: return false
         if (!ProfileIndex.valid(name) || name == current.index.current || create == name in current.index.others) return false
-        val screen = Minecraft.getInstance().gui.screen() as? HudEditorScreen
+        val screen = currentEditor
         if (screen?.draggingElement == true) return false
         val preferences = screen?.preferencesOpen == true
         screen?.onClose()
@@ -317,13 +321,13 @@ object Tapestry {
     internal fun openEditor(preferences: Boolean = false) {
         val mc = Minecraft.getInstance()
         mc.gui.setScreen(createEditor() ?: return)
-        if (preferences) (mc.gui.screen() as? HudEditorScreen)?.openPreferences()
+        if (preferences) currentEditor?.openPreferences()
     }
 
     /** Changes the settings through the open editor when there is one, so its next save keeps them. Does nothing while no layout is loaded. */
     fun updateSettings(update: (EditorSettings) -> EditorSettings) {
         val prefs = editor ?: return
-        val screen = Minecraft.getInstance().gui.screen() as? HudEditorScreen
+        val screen = currentEditor
         if (screen != null) screen.configure(update(screen.settings)) else save(settings = update(prefs))
     }
 
@@ -332,7 +336,7 @@ object Tapestry {
         TextureLibrary.close()
         FontLibrary.close()
         if (enabled) {
-            (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.flush()
+            currentEditor?.flush()
             VanillaHud.save()
             SkyBlockHud.save()
         }

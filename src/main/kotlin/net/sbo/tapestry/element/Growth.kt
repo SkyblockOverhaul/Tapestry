@@ -1,5 +1,8 @@
 package net.sbo.tapestry.element
 
+import net.sbo.tapestry.api.hud.Anchor
+import net.sbo.tapestry.api.hud.HudLayout
+
 /**
  * Which edge of an element stays in place when its content gets larger or smaller. All positions and sizes are in GUI pixels.
  * The user can choose the edge. Without a choice, so for null or `auto`, the place on the screen decides.
@@ -45,6 +48,27 @@ internal object Growth {
         if (placed <= 0f || now <= 0f || screen <= 0) return top
         kept(top, placed - now, side)?.let { return it }
         return if ((top + placed / 2f) / screen > LOWER) top + placed - now else top
+    }
+
+    /**
+     * The same places on the screen for another choice of sides, for Game and every own place. They then belong to the current size.
+     *
+     * @param width The current width without the scale.
+     * @param sideX The side that counted until now.
+     */
+    fun rebase(base: HudLayout, width: Float, height: Float, screenWidth: Int, screenHeight: Int, sideX: String?, sideY: String?): HudLayout {
+        fun convert(place: HudLayout): HudLayout {
+            val scale = place.scale
+            val drawnWidth = width * scale
+            val drawnHeight = height * scale
+            val x = left(place.x(screenWidth), (if (place.width > 0f) place.width else width) * scale, drawnWidth, screenWidth, sideX)
+                .coerceIn(0f, (screenWidth - drawnWidth).coerceAtLeast(0f))
+            val y = top(place.y(screenHeight), (if (place.height > 0f) place.height else height) * scale, drawnHeight, screenHeight, sideY)
+                .coerceIn(0f, (screenHeight - drawnHeight).coerceAtLeast(0f))
+            val anchor = Anchor.around(x, y, drawnWidth, drawnHeight, screenWidth, screenHeight)
+            return place.moved(anchor, x, y, scale, screenWidth, screenHeight).copy(width = width, height = height)
+        }
+        return convert(base).copy(overrides = base.overrides.mapValues { convert(it.value) })
     }
 
     /** The edge at [start] after the size got smaller by [less], or null when the user chose nothing. */

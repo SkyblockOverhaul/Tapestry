@@ -240,6 +240,7 @@ The jar for 26.4.1 also runs on 26.4.
 - **Layers**: Without a layer besides 0 every part draws in its own turn. With one they only get in line, and `HudOrder` draws them sorted after the player list.
 - **Stats**: They come from the action bar message in the packet, before another mod can change or remove it. The parts Tapestry shows itself are cut from the text on screen.
 - **Tab list and scoreboard**: They are read again after a packet that changed them, at most once per tick.
+- **Blur**: `WorldBlur` takes one copy of the world with a quarter of the width and height right before the GUI draws. All frames share it, and without a frame that wants it nothing runs.
 - **SkyBlock**: The location packet of the Hypixel Mod API decides whether the player is in SkyBlock and on which island. Without it the title of the scoreboard does.
 
 Keep work out of the frame. Cache what does not change, compare references first and do not allocate while drawing.

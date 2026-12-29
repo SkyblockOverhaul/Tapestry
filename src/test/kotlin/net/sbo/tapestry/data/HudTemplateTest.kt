@@ -12,6 +12,7 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.hud.HudLayout
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -69,6 +70,27 @@ class HudTemplateTest {
         assertEquals(sample.elements, full.elements)
         assertEquals(true, full.editor.grid)
         assertEquals(listOf("tapestry:frame-1"), full.editor.frames)
+    }
+
+    @Test
+    fun hiddenColorsFollowTheStyles() {
+        val frame = "tapestry:frame-1|frame|bgColor"
+        val loot = "sbo:diana_loot|frame|bgColor"
+        val template = sample.copy(editor = sample.editor?.copy(hiddenColors = setOf(frame, loot, "broken")))
+        val one = setOf("tapestry:frame-1")
+        assertEquals(setOf(frame), template.subset(one, styles = true, settings = false).editor?.hiddenColors)
+        assertEquals(setOf(frame), template.subset(one, styles = true, settings = true).editor?.hiddenColors)
+        assertEquals(emptySet<String>(), template.subset(one, styles = false, settings = true).editor?.hiddenColors)
+
+        val own = setOf(frame, "sbo:diana_loot|title|color", "sbo:other|frame|bgColor")
+        val base = SavedProfile(EditorSettings(frames = listOf("tapestry:frame-1"), hiddenColors = own), mapOf("tapestry:frame-1" to HudLayout()))
+        val beside = template.merge(base, settings = false, styles = true, complete = false).editor
+        assertEquals(listOf("tapestry:frame-1", "tapestry:frame-2"), beside.frames)
+        assertEquals(setOf(frame, "sbo:other|frame|bgColor", "tapestry:frame-2|frame|bgColor", loot, "broken"), beside.hiddenColors)
+        for (complete in listOf(true, false)) assertEquals(own, template.merge(base, settings = true, styles = false, complete = complete).editor.hiddenColors)
+        for (settings in listOf(true, false)) {
+            assertEquals(setOf(frame, loot, "broken"), template.merge(base, settings, styles = true, complete = true).editor.hiddenColors)
+        }
     }
 
     @Test
@@ -153,6 +175,14 @@ class HudTemplateTest {
         val editor = shared.merge(SavedProfile(own, emptyMap()), settings = true, styles = true, complete = true).inEditorOf(own).editor
         assertEquals(EditorSettings(petHud = true).withEditorOf(own).copy(sbo = true, vanilla = true), editor)
         assertTrue(editor.toured && editor.panelX == 0f && !editor.grid && !editor.simple)
+    }
+
+    @Test
+    fun anOldHeldElementGetsAKey() {
+        val json = """{"version": 1, "editor": {"areas": {"a:1": {"held": true}, "a:2": {"held": true, "key": "key.keyboard.k"}}}, "elements": {}}"""
+        val areas = requireNotNull(HudTemplate.read(json.toByteArray()).editor).areas
+        assertNotNull(areas.getValue("a:1").key)
+        assertEquals("key.keyboard.k", areas.getValue("a:2").key)
     }
 
     @Test

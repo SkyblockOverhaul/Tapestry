@@ -49,7 +49,7 @@ internal class ExtraFields(private val elements: MutableList<WeaveUIElement>?) {
             if (text == slot.displayed && !restyled) continue
             slot.displayed = text
             if (text == null) slot.target.clear()
-            else slot.target.update { div(className = "extra", style = look.css(Looks.FRAME) + look.css(Looks.TEXT), key = look.revision) { tinted(text, look.value(Looks.TEXT, StyleProp.COLOR)) } }
+            else slot.target.update { div(className = "extra", style = look.css(Looks.FRAME) + look.centered("column") + look.css(Looks.TEXT), key = look.revision) { tinted(text, look.value(Looks.TEXT, StyleProp.COLOR)) } }
         }
     }
 

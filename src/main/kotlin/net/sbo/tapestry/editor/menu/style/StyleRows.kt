@@ -2,6 +2,7 @@ package net.sbo.tapestry.editor.menu.style
 
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.glyph
+import net.sbo.tapestry.editor.menu.color.ColorSpread
 import net.sbo.tapestry.editor.menu.color.colorChoice
 import net.sbo.tapestry.editor.menu.options.RowList
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -17,6 +18,7 @@ import net.sbo.weaveui.core.dsl.span
  * @param all What the rows are called together, like sections.
  * @param shared Whether that first line has values.
  * @param paint Gets a new color for a row. Its last argument is false while the color is still being dragged.
+ * @param spread Changes the color of a row everywhere.
  * @param style The settings below the list.
  */
 internal fun NodeBuilder.styleRows(
@@ -26,6 +28,7 @@ internal fun NodeBuilder.styleRows(
     shared: Boolean,
     rows: List<StyleRow>,
     paint: (key: String, color: String, done: Boolean) -> Unit,
+    spread: (key: String) -> ColorSpread,
     toggle: (key: String) -> Unit,
     style: NodeBuilder.() -> Unit
 ) {
@@ -42,7 +45,7 @@ internal fun NodeBuilder.styleRows(
             div(className = "section-row$state", id = "section-$key", key = key, title = "Drag to reorder. Click to style") {
                 span(className = "section-handle") { +"::" }
                 span(className = "section-name" + if (row.styled) " set" else "") { +row.title }
-                colorChoice(row.color, className = "section-color") { picked, done -> paint(key, picked, done) }
+                colorChoice(row.color, className = "section-color", spread = spread(key)) { picked, done -> paint(key, picked, done) }
                 val action = (if (row.shown) "Hide " else "Show ") + row.title
                 button(className = "section-eye" + if (row.shown) " on" else "", title = action, onClick = { toggle(key) }) {
                     glyph(if (row.shown) "eye" else "eye-off", action)

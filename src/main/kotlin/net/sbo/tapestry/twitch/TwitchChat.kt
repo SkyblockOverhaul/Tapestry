@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.sbo.tapestry.api.Tapestry
-import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.time.GameClock
 import net.sbo.tapestry.twitch.emote.SevenTv
 import net.sbo.tapestry.twitch.frame.TwitchFrame
@@ -86,7 +86,7 @@ internal object TwitchChat {
     }
 
     private fun changed() {
-        (Minecraft.getInstance().gui.screen() as? HudEditorScreen)?.refreshMenu()
+        currentEditor?.refreshMenu()
     }
 
     private fun enter(next: State) {
@@ -100,7 +100,7 @@ internal object TwitchChat {
         val active = settings.place != TwitchPlace.OFF && settings.channel.isNotEmpty() && Tapestry.wanted
         if (active || channel != null) follow(mc, if (active && (channel != null || mc.level != null)) settings.channel else null)
         if (active && TwitchFrame.sevenTv) room?.let(SevenTv::follow)
-        TwitchFrame.refresh(mc.gui.screen() is HudEditorScreen)
+        TwitchFrame.refresh(currentEditor != null)
     }
 
     /** Keeps the connection to [next] alive and tries again after it was lost. Null disconnects. */

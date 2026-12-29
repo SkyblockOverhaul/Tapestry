@@ -6,6 +6,7 @@ import net.sbo.tapestry.api.style.StyleKind
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
+import net.sbo.tapestry.editor.settings.SettingsTab
 import net.sbo.tapestry.library.FontLibrary
 import net.sbo.tapestry.library.LibraryFiles
 import net.sbo.tapestry.library.SoundLibrary
@@ -33,7 +34,8 @@ internal class FileDrops(private val screen: HudEditorScreen, private val panel:
         if (archives.isNotEmpty()) {
             template = archives.first()
             panel.options(null)
-            panel.show(EditorWindow.SETTINGS)
+            panel.listScroll.revealTemplate = true
+            panel.settings(SettingsTab.PROFILES)
         }
         val (sounds, others) = files.partition { SoundHandler.supported(it.fileName?.toString().orEmpty()) }
         if (sounds.isNotEmpty()) {
@@ -47,7 +49,7 @@ internal class FileDrops(private val screen: HudEditorScreen, private val panel:
 
     private fun fontsAdded(refused: List<String>) {
         fontNotice = LibraryFiles.notice(refused)
-        if (refused.isEmpty()) panel.changed() else panel.show(EditorWindow.SETTINGS)
+        if (refused.isEmpty()) panel.changed() else panel.settings(SettingsTab.LOOK)
     }
 
     /** Runs on the client thread after an import. The first new sound becomes the message sound and plays once. */

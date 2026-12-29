@@ -27,11 +27,12 @@ class BankTrackerTest {
     @Test
     fun anotherProfileHasAnotherBank() {
         BankTracker.reset()
-        BankTracker.onChat("You are playing on profile: Apple")
+        BankTracker.follow("Apple")
         BankTracker.onChat("You now have 5,000 coins in your account!")
         assertEquals("Bank: 5,000", BankTracker.line())
-        assertFalse(BankTracker.onChat("You are playing on profile: Apple"))
-        assertTrue(BankTracker.onChat("§aYour profile was changed to: §eKiwi"))
+        assertFalse(BankTracker.follow("Apple"))
+        assertFalse(BankTracker.follow(""))
+        assertTrue(BankTracker.follow("Kiwi"))
         assertNull(BankTracker.line())
         BankTracker.reset()
     }

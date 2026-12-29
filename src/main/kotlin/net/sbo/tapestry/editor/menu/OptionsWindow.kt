@@ -36,6 +36,7 @@ internal class OptionsWindow {
 
     private var reordered = false
     var areasOf: String? = null
+    var choosingAreas = false
     var section: String? = null
     var picker: String? = null
     var showPicker = false

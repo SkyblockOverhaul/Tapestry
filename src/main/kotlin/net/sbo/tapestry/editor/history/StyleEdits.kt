@@ -6,6 +6,7 @@ import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.EditorPanel
+import net.sbo.tapestry.editor.menu.color.StyleColors
 import net.sbo.tapestry.editor.menu.style.StyleCopy
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.statbars.stat.Stat
@@ -55,9 +56,40 @@ internal class StyleEdits(private val screen: HudEditorScreen, private val panel
         if (commit) finishStyle()
     }
 
+    private class Recolor(val base: Styles, val tone: String) {
+        var last = tone
+    }
+
+    private var recolor: Recolor? = null
+
+    /**
+     * Changes a color in every place that has it. While it moves the start of the gesture stays the base, so running over another used color does not
+     * catch that one too.
+     *
+     * @param from The color as the picker shows it now.
+     * @param place Where the user picked it, or null outside of an element.
+     * @param fresh True for the first change of a gesture.
+     */
+    fun recolor(from: String, to: String, place: StyleColors.Place?, fresh: Boolean, commit: Boolean) {
+        val tone = StyleColors.tone(from) ?: return
+        val next = StyleColors.tone(to) ?: return
+        val running = recolor?.takeIf { !fresh && styleGesture == RECOLOR && it.last == tone }
+        val step = running ?: Recolor(settings.styles, tone).also {
+            finishStyle()
+            history.beginStyle(context, groups, settings.styles)
+            styleGesture = RECOLOR
+            recolor = it
+        }
+        step.last = next
+        val styles = StyleColors.swap(step.base, step.tone, to, place, settings.hiddenColors)
+        if (styles != settings.styles) screen.configure(settings.copy(styles = styles), persist = commit)
+        if (commit) finishStyle()
+    }
+
     fun finishStyle() {
         if (styleGesture == null) return
         styleGesture = null
+        recolor = null
         history.finish(groups, settings.styles)
         if (Tapestry.enabled && settings != Tapestry.editor) Tapestry.save(settings = settings)
         panel.changed()
@@ -106,5 +138,9 @@ internal class StyleEdits(private val screen: HudEditorScreen, private val panel
         screen.configure(change(settings))
         history.finish(groups, settings.styles, statShow(stat))
         panel.changed()
+    }
+
+    private companion object {
+        const val RECOLOR = "recolor"
     }
 }

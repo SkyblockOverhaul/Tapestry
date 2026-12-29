@@ -37,6 +37,16 @@ class LineFormatTest {
     }
 
     @Test
+    fun removesChangesTheServerCutOff() {
+        for (cut in listOf(" (+1,839,", " (+183,9", " (+", " (", " (+1,839)")) {
+            assertEquals("Purse: 28,612,345", LineFormat.withoutGain("Purse: 28,612,345$cut"))
+            val rows = SidebarReader.sort("SKYBLOCK", listOf("Purse: 28,612,345$cut"), null).rows
+            assertEquals(listOf("Purse: 28,612,345"), rows[Section.PURSE])
+        }
+        assertEquals("Bank: 58.8M / 1.6M", LineFormat.withoutGain("Bank: 58.8M / 1.6M"))
+    }
+
+    @Test
     fun changesOnlyValidTimes() {
         assertEquals("00:05 12:30 21:15", LineFormat.clock("12:05am 12:30 PM 9:15pm"))
         assertEquals("13:00pm 3:72am", LineFormat.clock("13:00pm 3:72am"))

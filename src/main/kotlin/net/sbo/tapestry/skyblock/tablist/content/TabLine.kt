@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
 import net.minecraft.network.chat.Style
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.skyblock.text.ServerColors
 import net.sbo.tapestry.vanilla.text.forEachStyled
 
 /**
@@ -46,8 +47,6 @@ internal class TabLine(val parts: List<TextPart>, val profile: GameProfile? = nu
     override fun hashCode() = raw.hashCode()
 
     companion object {
-        private const val COLOR_CODES = "0123456789abcdef"
-
         fun of(component: Component, profile: GameProfile? = null, moving: PlayerInfo? = null): TabLine {
             val parts = ArrayList<TextPart>()
             component.forEachStyled { style, text -> if (text.isNotEmpty()) split(style, text, parts) }
@@ -64,7 +63,7 @@ internal class TabLine(val parts: List<TextPart>, val profile: GameProfile? = nu
                 val format = ChatFormatting.getByCode(text[i + 1])
                 if (format != null) style = when {
                     format == ChatFormatting.RESET -> base
-                    text[i + 1].lowercaseChar() in COLOR_CODES -> Style.EMPTY.withColor(format)
+                    text[i + 1].lowercaseChar() in ServerColors.CODES -> Style.EMPTY.withColor(format)
                     else -> style.applyFormat(format)
                 }
                 from = i + 2

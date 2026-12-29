@@ -25,8 +25,8 @@ internal object Hotbar : DocumentLayer(emptyList()) {
 
     override val parts = listOf(
         Looks.frame(
-            StyleProp.DIRECTION to "horizontal", StyleProp.OFFHAND to "true", StyleProp.PADDING to "1", StyleProp.GAP to "1",
-            titles = mapOf(StyleProp.GAP to "Spacing")
+            StyleProp.DIRECTION to "horizontal", StyleProp.OFFHAND to "true", StyleProp.FRAME_WIDTH to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "1", StyleProp.GAP to "1",
+            titles = mapOf(StyleProp.GAP to "Spacing"), blurs = true
         ),
         StylePart(Looks.SLOTS, "Slots", linkedMapOf(
             StyleProp.SLOT_SIZE to DEFAULT_SLOT.toString(), StyleProp.SELECTED to SELECTED_COLOR, StyleProp.BACKGROUND to SLOT_COLOR,
@@ -99,7 +99,7 @@ internal object Hotbar : DocumentLayer(emptyList()) {
         val marked = " border: ${ring}px solid $selectedColor;"
         val direction = if (vertical) "column" else "row"
         val frameCss = "display: flex; flex-direction: $direction; align-items: center; padding: ${padding}px; gap: ${gap}px; " +
-            "border-radius: 4px; background-color: ${StyleProp.rgba(Looks.PANEL)}; " + look.css(Looks.FRAME)
+            "border-radius: 4px; background-color: ${StyleProp.rgba(Looks.PANEL)}; " + look.css(Looks.FRAME) + look.centered(direction)
         val itemStyle = "width: ${itemSize}px; height: ${itemSize}px;"
         div(style = frameCss) {
             fun slot(index: Int, highlight: Boolean) {

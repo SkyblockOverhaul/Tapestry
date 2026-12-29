@@ -3,6 +3,7 @@ package net.sbo.tapestry.vanilla
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.editor.EditorSettings
+import net.sbo.tapestry.element.effect.FrameEffects
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
 import net.sbo.weaveui.core.dsl.NodeBuilder
@@ -19,6 +20,7 @@ internal abstract class DocumentLayer(private val styles: List<String> = Looks.S
     override val element: HudElement? get() = drawn
     protected abstract val layer: VanillaLayer
     protected val look by lazy(LazyThreadSafetyMode.NONE) { ElementLook(parts) }
+    protected val effects by lazy(LazyThreadSafetyMode.NONE) { FrameEffects(look) }
     protected var hud: WeaveUIHud? = null
         private set
     protected var built = false
@@ -61,7 +63,7 @@ internal abstract class DocumentLayer(private val styles: List<String> = Looks.S
         val h = document.height
         val x = (ctx.guiWidth() / 2f - w / 2f).toInt().toFloat()
         val y = if (middle == null) ctx.guiHeight() - h else (ctx.guiHeight() - middle - h / 2f).toInt().toFloat()
-        document.draw(ctx, x, y)
+        effects.around(ctx, x, y, w, h, 1f) { document.draw(ctx, x, y) }
         VanillaHud.cover(ctx, x, y, w, h)
     }
 }

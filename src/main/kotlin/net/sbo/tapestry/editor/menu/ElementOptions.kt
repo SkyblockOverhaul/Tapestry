@@ -5,6 +5,8 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.menu.options.actionBar
 import net.sbo.tapestry.editor.menu.options.areaOptions
+import net.sbo.tapestry.editor.menu.options.boardImport
+import net.sbo.tapestry.editor.menu.options.chatWidth
 import net.sbo.tapestry.editor.menu.options.disableLinks
 import net.sbo.tapestry.editor.menu.options.formats
 import net.sbo.tapestry.editor.menu.options.offer
@@ -91,9 +93,11 @@ internal fun NodeBuilder.elementOptions(screen: HudEditorScreen, target: EditorT
                     placement(screen, target)
                     if (shows) formats(screen, target, stat)
                 }
+                if (target === VanillaHud.chat) chatWidth(screen)
                 customize(screen, target, chosen) { disableLinks(screen, target, panel, open) }
             }
             else -> {
+                if (board && chosen.key == Looks.DISPLAY) boardImport(screen)
                 val custom = (target as? VanillaLayer)?.replacement
                 if (custom != null && placed(screen, target)) div(className = "menu-options") { placement(screen, target) }
                 customize(screen, target, chosen) {

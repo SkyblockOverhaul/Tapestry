@@ -87,14 +87,13 @@ internal class SpotifyView {
         val changes = if (phase != null || sample == look.revision) motion("in", chosen, 400L) else ""
         val dim = if (!playback.playing && phase != null && look.value(Looks.DISPLAY, StyleProp.MUSIC_PAUSED) == "dim") "opacity: 0.5; " else ""
         val place = look.value(SpotifyLooks.COVER, StyleProp.COVER_PLACE) ?: "left"
-        val direction = when (place) { "right" -> "row-reverse"; "top" -> "column"; else -> "row" }
         val align = look.value(Looks.FRAME, StyleProp.ALIGN) ?: "left"
         val upright = if (place == "top") "align-items: ${when (align) { "right" -> "flex-end"; "center" -> "center"; else -> "flex-start" }}; " else ""
         val gap = look.length(Looks.FRAME, StyleProp.GAP) ?: SpotifyLooks.GAP
         element.update {
             div(className = "music music-$align", style = look.css(Looks.FRAME) + moves(look, phase), key = look.revision) {
                 if (look.value(Looks.FRAME, StyleProp.COVER_GROUND) == "true" && next.cover != null) img(src(next.cover), className = "music-ground", alt = "")
-                div(className = "music-body cover-$place", style = "${dim}flex-direction: $direction; gap: ${gap}px; $upright$changes", key = next.title + next.artist) {
+                div(className = "music-body cover-$place", style = "${dim}flex-direction: ${Looks.direction(place)}; gap: ${gap}px; $upright$changes", key = next.title + next.artist) {
                     if (place != "off") cover(look, next)
                     div(className = "music-text") {
                         head(look, playback, chat || phase == null, volume, number)

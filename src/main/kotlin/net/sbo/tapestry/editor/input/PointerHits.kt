@@ -15,7 +15,7 @@ internal class PointerHits(private val screen: HudEditorScreen, private val pane
     /** The element to highlight in this frame. There is none during a drag and over the editor windows. */
     fun hovered(mouseX: Int, mouseY: Int): EditorTarget? {
         return when {
-            screen.draggingElement || panel.covers(mouseX, mouseY) -> null
+            screen.draggingElement || screen.area.drawing || panel.covers(mouseX, mouseY) -> null
             panel.menu.copying -> pickAt(mouseX.toDouble(), mouseY.toDouble())
             else -> targetAt(mouseX.toDouble(), mouseY.toDouble(), true)
         }
@@ -42,6 +42,9 @@ internal class PointerHits(private val screen: HudEditorScreen, private val pane
     fun under(target: EditorTarget, x: Double, y: Double) =
         target in previews && !target.hidden && screen.active(target) && !(target is VanillaLayer && target.fullScreen) && hit(target, x, y)
 
+    fun movable(target: EditorTarget) = !target.locked && !target.hidden && !screen.inactive(target) && screen.active(target) &&
+        !(target is VanillaLayer && target.fullScreen)
+
     /** The next element below [target] at a point, or the topmost one when there is none. */
     fun below(target: EditorTarget, x: Double, y: Double): EditorTarget? {
         for (i in previews.indexOf(target) - 1 downTo 0) if (under(previews[i], x, y)) return previews[i]
@@ -50,10 +53,11 @@ internal class PointerHits(private val screen: HudEditorScreen, private val pane
     }
 
     /**
-     * What a press grabs. The selected element wins over a larger one that covers it, so it can be dragged out from below. A smaller one on
+     * What a press grabs. An element of the drawn area comes first, so all of them can be moved. Then the selected element wins over a larger one that covers it, so it can be dragged out from below. A smaller one on
      * top of it still wins.
      */
     fun grabAt(x: Double, y: Double): EditorTarget? {
+        screen.area.targets.lastOrNull { under(it, x, y) }?.let { return it }
         val top = targetAt(x, y, false)
         val held = selected ?: return top
         if (top == null || held.locked || !under(held, x, y)) return top

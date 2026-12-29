@@ -71,12 +71,22 @@ internal object ServerIcons {
         icon("glyph/arrow_down", 0xE063)
         icon("glyph/lock", 0xE066)
         icon("glyph/pin", 0xE067)
+        icon("glyph/upgrade", 0xE068)
+        icon("glyph/combat", 0x2694)
+        icon("glyph/defensive", 0x2624)
+        icon("glyph/universal", 0x2742)
+        icon("glyph/chisel", 0x2765)
+        icon("glyph/shamrock", 0x2618)
+        icon("glyph/petals", 0x2724)
         icon("glyph/tracking", 0xE077)
         icon("glyph/charm", 0x2763)
         icon("glyph/wisdom", 0x262F)
     }
 
     val files get() = icons.values.toSet()
+    val codes get() = icons.keys.map { it.code }
+
+    fun file(codepoint: Int) = if (Character.isBmpCodePoint(codepoint)) icons[codepoint.toChar()] else null
 
     /** True when own SVG icons replace the glyphs of the pack. With [AUTO] the Minecraft font keeps its pixel icons because they fit it. */
     fun smooth(choice: String?, font: String?) = when (choice) {

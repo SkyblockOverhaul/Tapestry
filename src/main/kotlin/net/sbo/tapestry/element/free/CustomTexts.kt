@@ -59,7 +59,14 @@ internal object CustomTexts : FreeElements("tapestry:text-", "Text", 60, 14, Loo
         }
     }
 
-    private fun current(element: WeaveUIElement) = LiveValues.fill(stored(element), editing)
+    /** Without a value a line like `Gummy: {gummy}` can go away. The open editor always shows every line. */
+    private fun wanted(element: WeaveUIElement): String {
+        val text = stored(element)
+        if (editing || element.look.value(Looks.TEXT, StyleProp.HIDE_ZERO) != "true") return text
+        return text.split('|').filterNot(LiveValues::empty).joinToString("|")
+    }
+
+    private fun current(element: WeaveUIElement) = LiveValues.fill(wanted(element), editing)
         .let { text -> if (LineFormat.stripFormatting(text).isBlank()) if (editing) EMPTY else "" else text }
 
     /**
@@ -84,7 +91,7 @@ internal object CustomTexts : FreeElements("tapestry:text-", "Text", 60, 14, Loo
         if (Placeholder.isLive(stored(element))) live += element.id else live -= element.id
         if (text.isBlank()) return element.clear()
         val width = heldWidth(element, text)
-        val frame = element.look.css(Looks.FRAME) + if (width > 0f) "min-width: ${width}px;" else ""
+        val frame = element.look.css(Looks.FRAME) + if (width > 0f && element.look.value(Looks.FRAME, StyleProp.FRAME_WIDTH) == null) "min-width: ${width}px;" else ""
         element.lines(text.split('|').map { it.trim() }, frame)
     }
 }

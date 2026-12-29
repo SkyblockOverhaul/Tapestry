@@ -30,32 +30,42 @@ private const val NAMED = 2
 internal fun NodeBuilder.areaOptions(screen: HudEditorScreen, target: EditorTarget, panel: EditorPanel) {
     if (target is LinkedElement) return
     val id = target.editorId
-    val rule = screen.settings.areas[id]
+    val rule = screen.settings.areas[id] ?: AreaRule()
     val open = screen.menu.areasOf == id
-    fun set(next: AreaRule?) = screen.configure(
-        screen.settings.copy(areas = if (next == null) screen.settings.areas - id else screen.settings.areas + (id to next))
-    )
-    val held = rule?.held == true
-    val everywhere = rule == null || rule == AreaRule(held = true)
-    fun hold(on: Boolean) = set(if (everywhere) AreaRule(held = true).takeIf { on } else rule.copy(held = on))
+    fun set(next: AreaRule) {
+        panel.bind(null)
+        val areas = screen.settings.areas
+        screen.configure(screen.settings.copy(areas = if (next == AreaRule()) areas - id else areas + (id to next)))
+    }
+    val everywhere = rule.only && rule.areas.isEmpty() && !screen.menu.choosingAreas
+    fun mode(on: Boolean, toggle: Boolean = false) {
+        set(rule.copy(held = on, toggle = toggle, key = rule.key.orEmpty()))
+    }
     fun toggle() {
+        panel.bind(null)
         screen.finishStyle()
+        screen.menu.choosingAreas = false
         screen.menu.areasOf = if (open) null else id
         screen.refreshMenu()
     }
     div(className = "menu-section area-row") {
         span(className = "menu-label") { +"Shows" }
-        chip(summary(rule), open, "Choose the islands and instances this element shows in", style = "area-open") { toggle() }
+        val summary = summary(id, rule)
+        chip(summary, open, "$summary. Choose areas and a visibility shortcut", style = "area-open") { toggle() }
         layers(screen, target)
     }
     if (!open) return
     div(className = "area-picker") {
-        div(className = "menu-chips") {
-            chip("Everywhere", everywhere, "Shows on every island and in every game") { set(if (held) AreaRule(held = true) else null) }
-            chip("Only in", !everywhere && rule.only, "Shows only in the places you pick below") { set(AreaRule(true, rule?.areas?.ifEmpty { null } ?: here(), held)) }
-            chip("Not in", rule?.only == false, "Shows everywhere besides the places you pick below") { set(AreaRule(false, rule?.areas?.ifEmpty { null } ?: here(), held)) }
+        fun filter(only: Boolean?) {
+            screen.menu.choosingAreas = only != null
+            set(rule.copy(only = only ?: true, areas = if (only == null) emptySet() else rule.areas.ifEmpty { here() }))
         }
-        if (rule != null && !everywhere) div(className = "area-list") {
+        div(className = "menu-chips") {
+            chip("Everywhere", everywhere, "Shows on every island and in every game") { filter(null) }
+            chip("Only in", !everywhere && rule.only, "Shows only in the places you pick below") { filter(true) }
+            chip("Not in", !rule.only, "Shows everywhere besides the places you pick below") { filter(false) }
+        }
+        if (!everywhere) div(className = "area-list") {
             for (area in Area.entries) {
                 val chosen = area.name in rule.areas
                 val (hint, style) = if (area.instance) "Instance" to "area instance" else "Island" to "area"
@@ -65,13 +75,16 @@ internal fun NodeBuilder.areaOptions(screen: HudEditorScreen, target: EditorTarg
             }
         }
         div(className = "area-peek") {
-            span(className = "menu-label") { +"Only while holding a key" }
-            chip("Off", !held) { hold(false) }
-            chip("On", held, "Hides it until you hold the key. The key is the same for all elements") { hold(true) }
+            span(className = "menu-label") { +"Peek" }
+            chip("Off", !rule.held, "Show without a shortcut") { mode(false) }
+            chip("Hold", rule.held && !rule.toggle, "Show this element while the key is down") { mode(true) }
+            chip("Toggle", rule.held && rule.toggle, "Press once to show this element and again to hide it") { mode(true, true) }
         }
-        if (held) div(className = "area-peek") {
-            span(className = "menu-label") { +(HudKeys.conflict(HudKeys.peek)?.let { "Also used by $it" } ?: "Key") }
-            keyChoice(panel, HudKeys.peek)
+        HudKeys.element(id)?.let { key ->
+            div(className = "area-peek") {
+                span(className = "menu-label") { +"Key" }
+                keyChoice(panel, key)
+            }
         }
     }
     div(className = "menu-footer") {
@@ -83,12 +96,16 @@ internal fun areaHeight(target: EditorTarget): Int = if (target is LinkedElement
 
 private fun here(): Set<String> = AreaRules.current?.let { setOf(it.name) }.orEmpty()
 
-private fun summary(rule: AreaRule?): String {
-    val key = if (rule?.held == true) HudKeys.label(HudKeys.peek) + ": " else ""
-    if (rule == null || rule.areas.isEmpty()) return key + "Everywhere"
+private fun summary(id: String, rule: AreaRule): String {
+    val key = HudKeys.element(id)
+    if (rule.areas.isEmpty()) {
+        if (key == null) return "Everywhere"
+        if (key.name.isEmpty()) return "Set key"
+        return (if (key.toggle) "Toggle " else "Hold ") + HudKeys.label(key)
+    }
     val names = Area.entries.filter { it.name in rule.areas }.map { it.title }
     val rest = names.size - NAMED
-    return key + (if (rule.only) "Only in " else "Not in ") + names.take(NAMED).joinToString(", ") + if (rest > 0) " and $rest more" else ""
+    return key?.let { HudKeys.label(it) + " / " }.orEmpty() + (if (rule.only) "Only in " else "Not in ") + names.take(NAMED).joinToString(", ") + if (rest > 0) " and $rest more" else ""
 }
 
 private fun NodeBuilder.layers(screen: HudEditorScreen, target: EditorTarget) {

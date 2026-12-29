@@ -58,6 +58,7 @@ private fun NodeBuilder.selection(panel: EditorPanel, enabled: Boolean) {
     div(className = "strip info") {
         val readout = when {
             screen.blocked -> "Group blocked. Alt-drag to detach."
+            screen.area.targets.size > 1 -> "${screen.area.targets.size} selected. Drag one to move all."
             current == null && screen.settings.showInactive -> "Select an inactive row to preview it"
             current == null && enabled -> "Click an element for settings"
             current == null -> "Select an element to edit"

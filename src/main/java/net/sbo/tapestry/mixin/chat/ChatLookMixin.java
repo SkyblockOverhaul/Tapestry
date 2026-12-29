@@ -1,6 +1,7 @@
 package net.sbo.tapestry.mixin.chat;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -8,10 +9,13 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.util.FormattedCharSequence;
 import net.sbo.tapestry.vanilla.chat.ChatHistory;
 import net.sbo.tapestry.vanilla.chat.ChatLook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+
+import java.util.List;
 
 /**
  * Swaps only the sink the chat draws its lines into. Messages, wrapping, scrolling, fading and every method stay vanilla,
@@ -50,6 +54,17 @@ abstract class ChatLookMixin {
     @ModifyExpressionValue(method = {"addMessageToDisplayQueue", "addMessageToQueue"}, at = @At(value = "CONSTANT", args = "intValue=100"), require = 0)
     private int tapestry$limit(int original) {
         return ChatLook.limit(original);
+    }
+
+    @ModifyReturnValue(method = "getWidth()I", at = @At("RETURN"), require = 0)
+    private int tapestry$width(int original) {
+        return ChatLook.width(original);
+    }
+
+    @ModifyExpressionValue(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"), require = 0)
+    private List<FormattedCharSequence> tapestry$wrap(List<FormattedCharSequence> lines) {
+        return ChatLook.wrapped(lines);
     }
 
     /** A message on its way to the display lines, after it went into the log and before it is wrapped. The history stays complete. */

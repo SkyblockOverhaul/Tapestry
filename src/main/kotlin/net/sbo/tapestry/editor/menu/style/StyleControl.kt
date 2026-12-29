@@ -6,6 +6,8 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleKind
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.editor.chip
+import net.sbo.tapestry.editor.menu.color.ColorSpread
+import net.sbo.tapestry.editor.menu.color.StyleColors
 import net.sbo.tapestry.editor.menu.color.colorChoice
 import net.sbo.tapestry.editor.menu.limited
 import net.sbo.tapestry.element.free.CustomTexts
@@ -56,22 +58,23 @@ internal fun NodeBuilder.styleControl(
     }
     when (prop.kind) {
         StyleKind.TEXT -> {
-            val customLines = CustomTexts.owns(target) || part == Section.CUSTOM.part && prop == StyleProp.CUSTOM_TEXT
+            val lines = prop == StyleProp.CUSTOM_TEXT || prop == StyleProp.ALPHA_TEXT
+            val customLines = CustomTexts.owns(target) || part == Section.CUSTOM.part && lines
             val hint = when {
                 prop == StyleProp.ELEMENT_NAME -> FreeLayers.kindOf(target)?.defaultName(target).orEmpty()
                 prop == StyleProp.PREFIX -> "Default label"
                 customLines -> "Line 1 | &aLine 2"
+                prop == StyleProp.ALPHA_TEXT -> "Like above"
                 else -> "Server text"
             }
             val limitChars = when {
                 prop == StyleProp.ELEMENT_NAME -> FreeElements.MAX_NAME
                 prop == StyleProp.PREFIX -> 40
-                customLines -> 240
-                else -> 80
+                else -> 240
             }
             fun NodeBuilder.field() = input(className = "search section-text", placeholder = hint, value = value,
                 onInput = { screen.restyle(target, part, prop, it.value.limited(limitChars).ifEmpty { null }, false) })
-            if (prop != StyleProp.CUSTOM_TEXT) return field()
+            if (!lines) return field()
             div(className = "text-edit") {
                 field()
                 div(className = "text-adds") {
@@ -98,7 +101,8 @@ internal fun NodeBuilder.styleControl(
             numberInput(value = shown, min = prop.min, max = limit, className = "style-number", disabled = !enabled,
                 onChange = { set(it.toString(), true) })
         }
-        StyleKind.COLOR -> colorChoice(value, automatic(target, prop), disabled = !enabled, onPick = ::set)
+        StyleKind.COLOR -> colorChoice(value, automatic(target, prop), disabled = !enabled,
+            spread = ColorSpread(screen, StyleColors.Place(target.editorId, part, prop)), onPick = ::set)
         StyleKind.TOGGLE -> div(className = "menu-chips") {
             val on = value == "true"
             chip("Off", !on, disabled = !enabled) { set("false", true) }
@@ -112,6 +116,8 @@ internal fun NodeBuilder.styleControl(
                 for ((key, title) in prop.choices) option(key) { +title }
                 for (file in files) option(file, title = file) { +FontLibrary.title(file) }
             }
+        } else if (prop.choices.size > MAX_CHIPS) select(value = value, className = "font-select", disabled = !enabled, key = "$part/${prop.key}", onChange = { set(it.value, true) }) {
+            for ((key, title) in prop.choices) option(key) { +title }
         } else div(className = "menu-chips") {
             for ((key, title) in prop.choices) {
                 chip(title, value == key, StyleHints.choice(prop, key), !enabled) { set(key, true) }
@@ -139,6 +145,9 @@ private fun showName(screen: HudEditorScreen, target: EditorTarget) {
     val settings = screen.settings
     if (key in settings.hiddenStatNames) screen.configure(settings.copy(hiddenStatNames = settings.hiddenStatNames - key))
 }
+
+/** More choices than this do not fit beside each other. */
+private const val MAX_CHIPS = 6
 
 /** The ARGB color an element shows while none is stored, white for elements without an own one. */
 internal fun automatic(target: EditorTarget, prop: StyleProp? = null): Int {

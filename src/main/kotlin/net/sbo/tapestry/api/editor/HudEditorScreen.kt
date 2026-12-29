@@ -16,9 +16,11 @@ import net.sbo.tapestry.editor.EditorElements
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
 import net.sbo.tapestry.editor.ElementSources
+import net.sbo.tapestry.editor.canvas.EditorColors
 import net.sbo.tapestry.editor.canvas.EditorGrid
 import net.sbo.tapestry.editor.canvas.ElementOutlines
 import net.sbo.tapestry.editor.canvas.InventoryBackdrop
+import net.sbo.tapestry.editor.canvas.PixelLines
 import net.sbo.tapestry.editor.canvas.SnapGuides
 import net.sbo.tapestry.editor.history.EditHistory
 import net.sbo.tapestry.editor.history.LayoutEdits
@@ -27,6 +29,7 @@ import net.sbo.tapestry.editor.input.EditorKeys
 import net.sbo.tapestry.editor.input.EditorMouse
 import net.sbo.tapestry.editor.input.FileDrops
 import net.sbo.tapestry.editor.input.PointerHits
+import net.sbo.tapestry.editor.move.AreaSelect
 import net.sbo.tapestry.editor.move.ElementDrag
 import net.sbo.tapestry.editor.move.Groups
 import net.sbo.tapestry.editor.move.members
@@ -71,6 +74,7 @@ open class HudEditorScreen private constructor(
     internal val elements = EditorElements(this, panel)
     internal val styleEdits = StyleEdits(this, panel, history)
     internal val edits = LayoutEdits(this, panel, history)
+    internal val area = AreaSelect()
     internal val drag = ElementDrag(this, panel)
     internal val hits = PointerHits(this, panel)
     private val mouse = EditorMouse(this, panel)
@@ -211,6 +215,13 @@ open class HudEditorScreen private constructor(
         panel.changed()
     }
 
+    /** For an import that changes everything at once. The older undo steps would bring back parts of the look before it. */
+    internal fun replaceSettings(value: EditorSettings) {
+        finishStyle()
+        history.clear()
+        configure(value)
+    }
+
     /** These settings are no part of [settings]. The frame counts as a Vanilla source element, so choosing it turns that source on. */
     internal fun twitch(value: TwitchSettings) {
         finishStyle()
@@ -226,8 +237,10 @@ open class HudEditorScreen private constructor(
         if (own && !settings.vanilla) configure(settings.copy(vanilla = true)) else panel.changed()
     }
 
+    /** The elements of a drawn area stay together while one of them is selected. */
     internal fun select(target: EditorTarget?) {
         if (draggingElement) drag.endDrag()
+        if (target == null || target !in area.targets) area.clear()
         selected = target
         drag.forget()
         panel.changed()
@@ -288,7 +301,8 @@ open class HudEditorScreen private constructor(
         panel.hover(hovered?.takeUnless { it === selected }, mouseX, mouseY)
         outlines.draw(ctx, hovered)
         guides.draw(ctx)
-        panel.sync(elements.items, selected, draggingElement && drag.moved)
+        if (area.drawing) PixelLines.box(ctx, area.left, area.top, area.right, area.bottom, EditorColors.AREA, EditorColors.GUIDE)
+        panel.sync(elements.items, selected, area.drawing || draggingElement && drag.moved)
     }
 
     override fun mouseClicked(click: MouseButtonEvent, doubled: Boolean): Boolean = mouse.clicked(click) ?: super.mouseClicked(click, doubled)
@@ -315,6 +329,10 @@ open class HudEditorScreen private constructor(
 
     internal fun openPreferences() = panel.show(EditorWindow.SETTINGS)
 
+    internal fun revealTemplate() {
+        panel.listScroll.revealTemplate = true
+    }
+
     internal val templateDrop: Path? get() = drops.template
     internal val fontNotice: String? get() = drops.fontNotice
 
@@ -336,6 +354,7 @@ open class HudEditorScreen private constructor(
         outlines.clear()
         history.clear()
         drag.clear()
+        area.clear()
         elements.clear()
         super.removed()
     }

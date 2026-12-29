@@ -30,7 +30,7 @@ internal class InventoryHud : GearHud("tapestry:inventory", "Inventory HUD", Hud
         val slotCss = slotCss(size)
         val itemCss = itemCss(size)
         element.update {
-            div(className = "inventory-hud", style = look.css(Looks.FRAME), key = look.revision) {
+            div(className = "inventory-hud", style = look.css(Looks.FRAME) + look.centered("column"), key = look.revision) {
                 repeat(ROWS) { row ->
                     div(style = rowCss, key = row) {
                         repeat(COLUMNS) { column -> slot(slots, row * COLUMNS + column, slotCss, itemCss) }

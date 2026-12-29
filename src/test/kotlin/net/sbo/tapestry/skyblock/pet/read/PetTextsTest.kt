@@ -1,7 +1,7 @@
 package net.sbo.tapestry.skyblock.pet.read
 
 import net.sbo.tapestry.skyblock.pet.data.PetTier
-import net.sbo.tapestry.skyblock.pet.xp.MayorPerks
+import net.sbo.tapestry.skyblock.Election
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -53,8 +53,8 @@ class PetTextsTest {
     @Test
     fun readsMayorPerks() {
         val answer = """{"mayor":{"name":"Diana","perks":[{"name":"Pet XP Buff"}],"minister":{"name":"Aatrox","perk":{"name":"SLASHED Pricing"}}}}"""
-        assertEquals(setOf("Pet XP Buff", "SLASHED Pricing"), MayorPerks.parse(answer))
-        assertEquals(emptySet<String>(), MayorPerks.parse("{}"))
+        assertEquals(setOf("Pet XP Buff", "SLASHED Pricing"), Election.parse(answer).perks)
+        assertEquals(emptySet<String>(), Election.parse("{}").perks)
     }
 
     @Test

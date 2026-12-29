@@ -3,6 +3,7 @@ package net.sbo.tapestry.vanilla.chat
 import java.util.IdentityHashMap
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.ChatComponent.ChatGraphicsAccess
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.util.FormattedCharSequence
@@ -39,6 +40,9 @@ internal object ChatLook : LayerReplacement {
     const val MAX_SIZE = 10
 
     private const val MAX_LINES = 512
+
+    /** What the chat needs beside its text. */
+    private const val EDGE = 12
     override val parts get() = ChatStyle.parts
 
     override var enabled = false
@@ -56,6 +60,7 @@ internal object ChatLook : LayerReplacement {
     private var guiScale = 0
     private var stacked = false
     private var hiding = false
+    private var wide = ChatStyle.VANILLA_WIDTH
 
     var opens = 0
         private set
@@ -96,17 +101,37 @@ internal object ChatLook : LayerReplacement {
     fun stacking() = active() && ChatStyle.value(ChatStyle.EXTRAS, StyleProp.CHAT_REPEATS) != "off"
 
     /**
-     * Wraps the history again when stacking or hiding starts or ends, also through entering or leaving SkyBlock. Else old repeats stay apart and their
+     * Wraps the history again when stacking or hiding starts or ends or a wide chat changes, also through entering or leaving SkyBlock. Else old repeats stay apart and their
      * counters begin again. An open chat waits, because a new wrap scrolls it down.
      */
     fun follow(mc: Minecraft) {
         val now = stacking()
         val hides = ChatHider.active
-        if (now == stacked && hides == hiding || mc.level == null || mc.gui.screen() is ChatScreen) return
+        val width = width(ChatStyle.VANILLA_WIDTH)
+        if (now == stacked && hides == hiding && width == wide || mc.level == null || mc.gui.screen() is ChatScreen) return
         stacked = now
         hiding = hides
+        wide = width
         mc.gui.hud.chat.rescaleChat()
     }
+
+    /** The width of the chat on the screen. Only an option of Minecraft at its maximum can become wider here. */
+    @JvmStatic
+    fun width(original: Int): Int {
+        if (original < ChatStyle.VANILLA_WIDTH || !active()) return original
+        return ChatStyle.width.coerceIn(ChatStyle.VANILLA_WIDTH, widest())
+    }
+
+    /** The width with the option of Minecraft as it is now. */
+    fun width() = width(ChatComponent.getWidth(Minecraft.getInstance().options.chatWidth().get()))
+
+    fun widest() = (Minecraft.getInstance().window.guiScaledWidth - EDGE).coerceIn(ChatStyle.VANILLA_WIDTH, StyleProp.CHAT_WIDTH.max)
+
+    /** The rest of a separator that did not fit into one line would be a second, short one. */
+    @JvmStatic
+    fun wrapped(lines: List<FormattedCharSequence>) = if (active()) ChatLine.withoutRests(lines) else lines
+
+    private fun textWidth() = (width() / Minecraft.getInstance().options.chatScale().get().coerceAtLeast(0.1)).toInt()
 
     /**
      * How many lines Minecraft keeps, never below [original]. It also holds outside SkyBlock and while a layout loads, else a visit to the
@@ -140,7 +165,7 @@ internal object ChatLook : LayerReplacement {
 
     fun flash(source: List<FormattedCharSequence>) = shown.flash(source)
 
-    private fun line(text: FormattedCharSequence) = lines.getOrPut(text) { ChatLine(text) }
+    private fun line(text: FormattedCharSequence) = lines.getOrPut(text) { ChatLine(text, textWidth()) }
 
     @JvmStatic
     fun clicks(access: ChatGraphicsAccess): ChatGraphicsAccess = if (active()) clicks.also { it.access = access } else access
@@ -213,7 +238,10 @@ internal object ChatLook : LayerReplacement {
         pose.scale(1f / scale, 1f / scale)
         try {
             if (fresh) document.render { chat(shown, mc.user.name, open, ticks) }
-            document.draw(ctx, 0f, 0f, scale)
+            val panel = ChatStyle.frame()[StyleProp.CHAT_BOX.key] != "lines"
+            val alpha = if (panel) ChatContent.boxAlpha(shown) else 0f
+            if (panel) ChatStyle.effects.around(ctx, 0f, 0f, document, scale, alpha) { document.draw(ctx, 0f, 0f, scale) }
+            else document.draw(ctx, 0f, 0f, scale)
         } finally {
             pose.popMatrix()
         }

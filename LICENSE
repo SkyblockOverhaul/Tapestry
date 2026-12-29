@@ -61,3 +61,7 @@ Maven repository or its GitHub releases).
 
 Third-party components bundled with Tapestry, under their own licenses:
 - WeaveUI (bundled jar-in-jar): WeaveUI License
+- java-vorbis-support (bundled jar-in-jar): GNU Lesser General Public License, version 3 or later, https://github.com/Trilarion/java-vorbis-support
+- JLayer (bundled jar-in-jar): GNU Library General Public License, version 2 or later, http://www.javazoom.net/javalayer/javalayer.html
+- Pet data from NotEnoughUpdates-REPO: MIT License, https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO
+  The license texts are in assets/tapestry/licenses.

@@ -12,6 +12,7 @@ internal data class ColorChoice(
     val automatic: Int,
     val className: String,
     val disabled: Boolean,
+    val spread: ColorSpread?,
     val onPick: (String, Boolean) -> Unit
 ) {
     val rgb get() = Rainbow.isRainbow(color)
@@ -23,6 +24,7 @@ internal data class ColorChoice(
  *
  * @param color The stored value, empty while there is none.
  * @param automatic The ARGB color to show while [color] does not parse.
+ * @param spread Lets the user change the color in every place that has it.
  * @param onPick Gets the new stored value. Its second argument is false while the color is still being dragged.
  */
 internal fun NodeBuilder.colorChoice(
@@ -30,8 +32,9 @@ internal fun NodeBuilder.colorChoice(
     automatic: Int = -1,
     className: String = "",
     disabled: Boolean = false,
+    spread: ColorSpread? = null,
     onPick: (String, Boolean) -> Unit
-) = swatch(ColorChoice(color, automatic, className, disabled, onPick))
+) = swatch(ColorChoice(color, automatic, className, disabled, spread, onPick))
 
 private val swatch = component<ColorChoice>("ColorChoice") { choice ->
     var open by useState(false)

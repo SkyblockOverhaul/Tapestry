@@ -16,7 +16,7 @@ import net.sbo.tapestry.vanilla.server.ServerTps
 
 /** The current value of every [Placeholder]. The sidebar is read again only after a change and only when a text asks for it. */
 internal object LiveValues {
-    private val clock = DateTimeFormatter.ofPattern("HH:mm")
+    val clock: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     /** Hypixel puts this letter in front of the areas of the Rift. */
     private const val RIFT_MARK = 'ф'
@@ -33,6 +33,18 @@ internal object LiveValues {
     /** Fills an own text of the user. Its color codes become real ones first, so a value never adds one. */
     fun fill(text: String, editing: Boolean): String = Placeholder.fill(ColorCodes.paint(text)) { value, detail ->
         read(value, detail) ?: if (editing) value.sample else ""
+    }
+
+    /** True for a line with values when each of them is missing or 0. */
+    fun empty(line: String): Boolean {
+        if (!Placeholder.isLive(line)) return false
+        var any = false
+        Placeholder.fill(line) { value, detail ->
+            val text = read(value, detail)?.let(LineFormat::stripFormatting)?.trim()
+            if (text != null && !LineFormat.nothing(text)) any = true
+            ""
+        }
+        return !any
     }
 
     private fun read(value: Placeholder, detail: String): String? {
@@ -71,21 +83,27 @@ internal object LiveValues {
         return lines[section]
     }
 
-    /** Keeps the first line of every section, for the date the one with the season. */
     private fun readSidebar() {
         changed = false
         lines.clear()
         val board = Minecraft.getInstance().level?.scoreboard ?: return
         val objective = board.getDisplayObjective(DisplaySlot.SIDEBAR) ?: return
-        SectionRules.each(SidebarLines.read(board, objective)) { section, line ->
-            if (section == null) return@each
+        lines += values(SidebarLines.read(board, objective))
+    }
+
+    /** The first line of every section. The name of the Rift is no location. */
+    fun values(source: List<String>): Map<Section, String> {
+        val result = HashMap<Section, String>()
+        SectionRules.each(source) { section, line ->
+            if (section == null || line.trim() == SectionRules.RIFT) return@each
             val text = when (section) {
                 Section.PURSE, Section.BITS, Section.GEMS -> LineFormat.withoutGain(line.substringAfter(':')).trim()
                 Section.AREA -> line.dropWhile { !it.isLetterOrDigit() || it == RIFT_MARK || it in ''..'' }
                 Section.TIME -> line.dropLastWhile { !it.isLetterOrDigit() }
                 else -> line
             }
-            if (section == Section.DATE && LineFormat.season(line).isNotEmpty()) lines[section] = text else lines.putIfAbsent(section, text)
+            result.putIfAbsent(section, text)
         }
+        return result
     }
 }

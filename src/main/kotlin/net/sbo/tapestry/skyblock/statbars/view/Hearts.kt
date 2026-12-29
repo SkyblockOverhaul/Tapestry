@@ -5,6 +5,7 @@ import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.skyblock.statbars.stat.Reading
 import net.sbo.tapestry.style.ElementLook
 import net.sbo.tapestry.style.Looks
+import net.sbo.tapestry.time.GameClock
 import net.sbo.weaveui.core.dsl.NodeBuilder
 import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.img
@@ -19,7 +20,7 @@ internal object Hearts {
     private const val DEFAULT_ROW = 10
     private const val DEFAULT_SIZE = 9
     private const val LOW_SHARE = 0.2f
-    private const val FLASH_NANOS = 600_000_000L
+    private const val FLASH_MS = 600L
     private const val PIXEL = "minecraft:textures/gui/sprites/hud/heart/"
     private const val VECTOR = "tapestry:icons/heart/"
 
@@ -75,14 +76,14 @@ internal object Hearts {
         val base = if (pixel) PIXEL else VECTOR
         val ext = if (pixel) ".png" else ".svg"
         val empty = base + (if (pixel) "container" else "empty") + ext
-        val now = System.nanoTime()
+        val now = GameClock.now()
         if (lastHealth >= 0f && reading.current < lastHealth) {
             flashes++
             flashAt = now
         }
         lastHealth = reading.current
         val pulse = look.value(Looks.HEARTS, StyleProp.PULSE) != "false" && share in 0f..LOW_SHARE && maximum > 0f
-        val flash = look.value(Looks.HEARTS, StyleProp.FLASH) != "false" && flashAt != 0L && now - flashAt < FLASH_NANOS
+        val flash = look.value(Looks.HEARTS, StyleProp.FLASH) != "false" && flashAt != 0L && now - flashAt < FLASH_MS
         val room = "width: ${width(l, total)}px; height: ${(rows - 1) * l.step + l.size}px;"
 
         /** Golden hearts have the numbers after the red ones. Above the red ones their first row is the lowest, so a part of a row is on top. */

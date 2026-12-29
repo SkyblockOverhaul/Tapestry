@@ -1,6 +1,7 @@
 package net.sbo.tapestry.editor.panel
 
 import net.sbo.tapestry.api.Tapestry
+import net.sbo.tapestry.time.GameClock
 import net.sbo.weaveui.core.dom.component
 import net.sbo.weaveui.core.dsl.input
 
@@ -22,13 +23,13 @@ internal class PanelSearch {
         input(className = "search", placeholder = if (Tapestry.enabled) "Search features, elements and settings" else "Find an element", value = text, onInput = {
             text = it.value
             query = it.value
-            searchAt = System.nanoTime() + 100_000_000L
+            searchAt = GameClock.now() + PAUSE_MS
         })
     }
 
-    /** Applies the typed text once the user paused for 100 ms. Runs every frame. True when the list has to be built again. */
+    /** Applies the typed text once the user paused for [PAUSE_MS]. Runs every frame. True when the list has to be built again. */
     fun settle(): Boolean {
-        if (searchAt == 0L || System.nanoTime() < searchAt) return false
+        if (searchAt == 0L || GameClock.now() < searchAt) return false
         search = query.trim()
         searchAt = 0L
         return true
@@ -41,5 +42,9 @@ internal class PanelSearch {
         search = ""
         searchAt = 0L
         version++
+    }
+
+    private companion object {
+        const val PAUSE_MS = 100L
     }
 }

@@ -5,6 +5,7 @@ import net.sbo.tapestry.api.hud.HudContext
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.ElementStyle
 import net.sbo.tapestry.editor.move.Groups
+import net.sbo.tapestry.time.GameClock
 
 internal typealias Styles = Map<String, ElementStyle>
 
@@ -53,7 +54,7 @@ internal class EditHistory {
         val sameStyles = (frame.styles == null || frame.styles == styles) && (frame.show == null || frame.show == show)
         if (sameStyles && groups == frame.groups && frame.entries.all { it.layout == it.target.snapshot() }) return
         redo.clear()
-        val now = System.nanoTime() / 1_000_000L
+        val now = GameClock.now()
         val last = undo.lastOrNull()
         val joined = nudge && last != null && last === nudged && now - nudgedAt < NUDGE_MS && last.context == frame.context &&
             last.groups == frame.groups && last.entries.map { it.target } == frame.entries.map { it.target }

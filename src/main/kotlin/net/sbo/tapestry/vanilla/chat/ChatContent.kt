@@ -30,15 +30,13 @@ internal object ChatContent {
         val frame = ChatStyle.frame()
         val panel = frame[StyleProp.CHAT_BOX.key] != "lines"
         val fit = frame[StyleProp.CHAT_FIT.key] == "true"
-        val options = Minecraft.getInstance().options
-        val full = (options.chatOpacity().get().toFloat() * 0.9f + 0.1f).coerceAtLeast(0.1f)
         val box = ChatStyle.css(Looks.FRAME)
         val smooth = ChatStyle.smooth()
         val shadow = ChatStyle.shadow()
         val mention = ChatStyle.mention()
         val width = if (fit) "" else "min-width: ${shown.right - ChatStyle.PAD}px;"
         div(className = "chat " + if (open) ChatStyle.openClass() else "", style = ChatStyle.lineCss(), key = "${ChatStyle.revision}/${ChatLook.opens}/$open") {
-            if (panel) div(className = "chat-box", style = box + "opacity: " + percent(rows.maxOf { it.alpha } / full), key = "box")
+            if (panel) div(className = "chat-box", style = box + "opacity: " + percent(boxAlpha(shown)), key = "box")
             for (i in rows.indices) {
                 val row = rows[i]
                 val line = row.line ?: continue
@@ -52,6 +50,12 @@ internal object ChatContent {
                 }
             }
         }
+    }
+
+    /** The background fades with the last visible line. The opacity of the options is for the text alone. */
+    fun boxAlpha(shown: ShownRows): Float {
+        val full = (Minecraft.getInstance().options.chatOpacity().get().toFloat() * 0.9f + 0.1f).coerceAtLeast(0.1f)
+        return (shown.rows.maxOf { it.alpha } / full).coerceIn(0f, 1f)
     }
 
     /** A separator becomes a thin bar in its own color. A line that a host moves stays invisible here and only keeps its place, see [ChatOverlay]. */

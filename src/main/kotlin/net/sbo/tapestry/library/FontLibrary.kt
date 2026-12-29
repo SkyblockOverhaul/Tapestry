@@ -2,6 +2,7 @@ package net.sbo.tapestry.library
 
 import java.nio.file.Path
 import net.sbo.tapestry.io.TapestryFiles
+import net.sbo.tapestry.library.font.GameFont
 import net.sbo.weaveui.fabric.font.FontManager
 
 /**
@@ -12,13 +13,18 @@ internal object FontLibrary {
     /** Starts every family name, so a file never replaces a font of another mod. */
     private const val PREFIX = "tapestry-"
     private val EXTENSIONS = setOf("ttf", "otf")
+    private const val BOLD = 600
+    private const val HEAVIEST = 1000
     val dir: Path by lazy { TapestryFiles.config("fonts") }
 
     var fonts: List<String> = emptyList()
         private set
 
     private val listeners = ArrayList<() -> Unit>()
-    private val watch = FolderWatch(dir) { refresh() }
+    private val watch = FolderWatch(dir) { names ->
+        refresh()
+        GameFont.changed(names)
+    }
 
     fun onChange(listener: () -> Unit) {
         listeners += listener
@@ -37,6 +43,8 @@ internal object FontLibrary {
         return PREFIX + key.map { if (it.isLetterOrDigit()) it else '-' }.joinToString("") + "-" + Integer.toHexString(name.hashCode())
     }
 
+    fun bold(name: String) = BoldFile.of(name, fonts)
+
     fun title(name: String) = name.substringBeforeLast('.')
 
     fun install() {
@@ -51,7 +59,11 @@ internal object FontLibrary {
     private fun refresh() {
         val next = LibraryFiles.list(dir, ::supported).map { it.fileName.toString() }
         for (name in fonts) if (name !in next) FontManager.unregister(family(name))
-        for (name in next) FontManager.registerFile(family(name), dir.resolve(name))
+        for (name in next) {
+            val bold = BoldFile.of(name, next)
+            FontManager.registerFile(family(name), dir.resolve(name), maxWeight = if (bold == null) HEAVIEST else BOLD - 1)
+            if (bold != null) FontManager.registerFile(family(name), dir.resolve(bold), minWeight = BOLD)
+        }
         fonts = next
         listeners.forEach { it() }
     }

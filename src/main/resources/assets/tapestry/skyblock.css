@@ -69,9 +69,16 @@
 }
 .sidebar .title { color: #ffda61; font-weight: bold; text-align: center; }
 .sidebar .mayor, .sidebar .minister { color: #ffda61; }
-.sidebar .footer, .sidebar .pet, .sidebar .purse { color: #ffc966; }
+.sidebar .footer, .sidebar .pet, .sidebar .purse, .sidebar .kernels { color: #ffc966; }
 .sidebar .profile, .sidebar .gems, .sidebar .bits_available, .sidebar .powder, .sidebar .bits, .sidebar .area { color: #78d6ed; }
-.sidebar .date { color: #a7abb2; }
+.sidebar .date, .sidebar .lobby, .sidebar .clock { color: #a7abb2; }
+.sidebar .island { color: #88db8e; }
+.sidebar .players { color: #7c9cf5; }
+.sidebar .motes, .sidebar .north_stars, .sidebar .cookie { color: #e58cf0; }
+.sidebar .brass, .sidebar .heat, .sidebar .god_potion { color: #ff8a7a; }
+.sidebar .sowdust { color: #6fbf73; }
+.sidebar .soulflow { color: #4fb8c4; }
+.sidebar .cold { color: #92dcff; }
 .free-frame { background-color: rgba(14, 14, 16, 0.78); border-radius: 4px; }
 .tab-widget { display: flex; flex-direction: column; gap: 1px; }
 .extra {
@@ -88,6 +95,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    text-align: center;
     width: 90px;
     padding: 3px 4px;
     gap: 2px;
@@ -112,6 +120,9 @@
 .stat-rest { height: 100%; flex-grow: 1; width: 0; }
 .stat-line { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 3px; align-self: stretch; }
 .sidebar > div { flex-shrink: 0; padding-top: 2px; margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar.layered { position: relative; }
+.sidebar.layered > div { position: relative; }
+.sidebar.layered > .board-image { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; margin: 0; padding: 0; border-radius: 5px; }
 .stat-icon { flex-shrink: 0; }
 .inactive-preview {
     display: flex;
@@ -340,3 +351,4 @@
 .music-fill { height: 100%; }
 @keyframes tapestry-beat { 0% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0.3); } }
 @keyframes tapestry-loop { 0% { transform: translateX(0); } 15% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.board-hint { display: flex; flex-direction: column; gap: 1px; max-width: 160px; padding: 4px 5px; border-radius: 4px; background-color: rgba(14, 14, 16, 0.94); font-family: inter; font-size: 8px; line-height: 10px; color: #dbdee1; white-space: normal; }

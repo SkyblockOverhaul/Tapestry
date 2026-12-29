@@ -4,11 +4,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.element.ServerWideElement
 import net.sbo.tapestry.style.Looks
 import net.sbo.tapestry.time.GameClock
@@ -113,7 +113,7 @@ internal object TwitchFrame {
             return clear()
         }
         if (frame.update(settings)) dirty = true
-        if (Minecraft.getInstance().gui.screen() is HudEditorScreen) refresh(true)
+        if (currentEditor != null) refresh(true)
     }
 
     fun save() = frame.save()

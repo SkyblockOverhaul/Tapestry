@@ -14,6 +14,8 @@ import net.sbo.tapestry.api.editor.EditorSettings
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.io.TapestryFiles
 import net.sbo.tapestry.io.logger
+import net.sbo.tapestry.keys.HudKeys
+import net.sbo.tapestry.skyblock.scoreboard.Sidebar
 
 /**
  * Reads and writes `config/tapestry/layout.json`, which holds one [AccountLayout] per account. One worker thread keeps all saves in order,
@@ -22,7 +24,6 @@ import net.sbo.tapestry.io.logger
  */
 internal object LayoutStore {
     private const val VERSION = 1
-    private const val BOARD = "tapestry:scoreboard"
     private const val OLD_TITLE = "title"
     private const val TITLE_SECTION = "section.TITLE"
     private val worker = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("Tapestry IO").factory())
@@ -56,7 +57,10 @@ internal object LayoutStore {
 
     /** Brings old style values of all profiles to their new names. The next save writes the result. */
     private fun upgrade(layout: AccountLayout): AccountLayout {
-        fun EditorSettings.upgraded() = copy(styles = StyleUpgrade.of(styles))
+        fun EditorSettings.upgraded() = copy(
+            styles = StyleUpgrade.of(styles),
+            areas = HudKeys.adopt(areas)
+        )
         val others = layout.profiles?.let { state -> state.copy(others = state.others.mapValues { it.value.copy(editor = it.value.editor.upgraded()) }) }
         return titled(layout.copy(editor = layout.editor.upgraded(), profiles = others))
     }
@@ -64,10 +68,10 @@ internal object LayoutStore {
     /** The scoreboard Title part became the title section. Its values move there unless the section sets its own. */
     private fun titled(layout: AccountLayout): AccountLayout {
         val styles = layout.editor.styles
-        val board = styles[BOARD] ?: return layout
+        val board = styles[Sidebar.ID] ?: return layout
         val title = board[OLD_TITLE] ?: return layout
         val next = board - OLD_TITLE + (TITLE_SECTION to title + board[TITLE_SECTION].orEmpty())
-        return layout.copy(editor = layout.editor.copy(styles = styles + (BOARD to next)))
+        return layout.copy(editor = layout.editor.copy(styles = styles + (Sidebar.ID to next)))
     }
 
     /** Tapestry never writes null. A file edited by hand can hold one, and every list or map read from it would fail much later. */
@@ -86,7 +90,10 @@ internal object LayoutStore {
         run {
             try {
                 val entry = accounts().get(account)
-                if (entry != null) checkFilled(entry)
+                if (entry != null) {
+                    checkFilled(entry)
+                    BoardUpgrade.account(entry.asJsonObject)
+                }
                 val saved = if (entry == null) null else upgrade(requireNotNull(gson.fromJson(entry, AccountLayout::class.java)))
                 if (saved != null) {
                     check(saved.editor, saved.elements)

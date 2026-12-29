@@ -9,61 +9,100 @@ import net.sbo.tapestry.style.Looks
 
 /** Turns the collected lines of every section into the rows the scoreboard shows. The options come from the style of the sections. */
 internal object SidebarRows {
-    private const val MAX_TEXT = 80
-    private const val MAX_CUSTOM = 240
+    /** Stands for a blank line the user asked for until [gaps] knows its neighbors. */
+    private const val GAP = "\n"
+    private const val MAX_TEXT = 240
     private const val MAX_LABEL = 40
+
+    /** The footer of the test server is `alpha.hypixel.net`. */
+    private const val ALPHA = "alpha."
 
     private val customHeadTail = listOf(Section.TITLE, Section.FOOTER)
     private val customTexts = customHeadTail + Section.CUSTOM
-    private val compactable = setOf(Section.PURSE, Section.BANK, Section.GEMS, Section.BITS, Section.BITS_AVAILABLE, Section.POWDER)
 
-    /** Changes [rows] on the way. While [editing], values in own texts show a sample when the game has none. An empty text is a separator. */
-    fun of(rows: MutableMap<Section, MutableList<String>>, look: ElementLook, order: List<Section>, hidden: Set<String>, editing: Boolean): List<Pair<Section, String>> {
-        addCustom(rows, look, hidden, editing)
+    /** The lines of other games have no section, so the own order does not count there. */
+    private val elsewhere = listOf(Section.TITLE, Section.OTHER, Section.CUSTOM, Section.FOOTER)
+    private val compactable = setOf(Section.PURSE, Section.BANK, Section.GEMS, Section.BITS, Section.BITS_AVAILABLE, Section.POWDER,
+        Section.MOTES, Section.BRASS, Section.SOWDUST, Section.KERNELS, Section.NORTH_STARS, Section.SOULFLOW, Section.STATS)
+
+    /**
+     * Changes [rows] on the way. While [editing], values in own texts show a sample when the game has none. An empty text is a separator.
+     *
+     * @param hidden The sections that are turned off. One that is on but has no line hands its blank line to the next one.
+     * @param gains A change like ` (+20)` for the first line of a section.
+     * @param outside True in lobbies and other games, where the title of the server can stay.
+     */
+    fun of(
+        rows: MutableMap<Section, MutableList<String>>, look: ElementLook, order: List<Section>, hidden: Set<String>, gains: Map<Section, String>, editing: Boolean,
+        outside: Boolean = false
+    ): List<Pair<Section, String>> {
+        addCustom(rows, look, hidden, editing, outside)
         applyRules(rows, look)
         val display = look.source[Looks.DISPLAY].orEmpty()
+        val noZero = display[StyleProp.HIDE_ZERO.key] == "true"
         val globalCompact = display[StyleProp.COMPACT.key] == "true"
-        val ordered = order.flatMap { section ->
+        var gap = false
+        val ordered = (if (outside) elsewhere else order).flatMap { section ->
+            if (section.name in hidden) return@flatMap emptyList()
             val values = look.source[section.part]
-            if (section.name in hidden) emptyList() else rows[section].orEmpty().mapNotNull { line ->
-                format(section, line, values, globalCompact)?.let { section to it }
+            var gain = gains[section].orEmpty()
+            val lines = rows[section].orEmpty().mapNotNull { line ->
+                if (noZero && SectionLines.empty(section, line)) return@mapNotNull null
+                format(section, line, if (outside) values?.minus(StyleProp.MARK_UNKNOWN.key) else values, globalCompact)?.let { text -> section to if (text.isEmpty()) text else text + gain.also { gain = "" } }
             }
+            if (values?.get(StyleProp.GAP_ABOVE.key) == "true") gap = true
+            if (!gap || lines.none { it.second.isNotEmpty() }) return@flatMap lines
+            gap = false
+            listOf(section to GAP) + lines
         }
         val separators = display[StyleProp.SEPARATORS.key]
-        return if (separators == "one" || separators == "all") separated(ordered, separators, display[StyleProp.TRIM_EDGES.key] != "false") else ordered
+        val spaced = gaps(ordered)
+        return if (separators == "one" || separators == "all") separated(spaced, separators, display[StyleProp.TRIM_EDGES.key] != "false") else spaced
+    }
+
+    /** An own gap only shows between two lines, never at an edge or beside a blank line. */
+    private fun gaps(rows: List<Pair<Section, String>>): List<Pair<Section, String>> {
+        if (rows.none { it.second == GAP }) return rows
+        val result = ArrayList<Pair<Section, String>>()
+        for ((i, row) in rows.withIndex()) {
+            if (row.second != GAP) result.add(row)
+            else if (result.lastOrNull()?.second?.isNotEmpty() == true && rows[i + 1].second.isNotEmpty()) result.add(row.first to "")
+        }
+        return result
     }
 
     fun isLive(look: ElementLook): Boolean =
-        customTexts.any { look.value(it.part, StyleProp.CUSTOM_TEXT)?.let(Placeholder::isLive) == true }
+        customTexts.any { section -> ownTexts.any { look.value(section.part, it)?.let(Placeholder::isLive) == true } }
 
-    /** Puts the own title and footer in place of the first server line and adds the custom lines, which are split at `|`. */
-    private fun addCustom(rows: MutableMap<Section, MutableList<String>>, look: ElementLook, hidden: Set<String>, editing: Boolean) {
-        fun text(section: Section, max: Int) = if (section.name in hidden) null
-        else look.value(section.part, StyleProp.CUSTOM_TEXT)?.take(max)?.trim()?.let { LiveValues.fill(it, editing) }
+    private val ownTexts = listOf(StyleProp.CUSTOM_TEXT, StyleProp.ALPHA_TEXT)
+
+    /** Puts the own title and footer in place of the first server line and adds the custom lines. All of them are split at `|`. */
+    private fun addCustom(rows: MutableMap<Section, MutableList<String>>, look: ElementLook, hidden: Set<String>, editing: Boolean, outside: Boolean) {
+        fun text(section: Section, prop: StyleProp = StyleProp.CUSTOM_TEXT): List<String> {
+            val stored = look.value(section.part, prop)?.take(MAX_TEXT)?.trim()
+            if (section.name in hidden || stored.isNullOrEmpty()) return emptyList()
+            return LiveValues.fill(stored, editing).split('|').map { it.trim() }.dropLastWhile { it.isEmpty() }
+        }
         for (section in customHeadTail) {
-            val text = text(section, MAX_TEXT)
-            if (!text.isNullOrEmpty()) {
-                val lines = rows.getOrPut(section) { mutableListOf() }
-                val start = lines.indexOfFirst { it.isNotEmpty() }
-                if (start < 0) lines.add(text) else lines[start] = text
-            }
+            if (section == Section.TITLE && outside && look.value(section.part, StyleProp.TITLE_OUTSIDE) == "false") continue
+            val alpha = section == Section.FOOTER && rows[section].orEmpty().any { ALPHA in it }
+            val own = (if (alpha) text(section, StyleProp.ALPHA_TEXT) else emptyList()).ifEmpty { text(section) }.ifEmpty { continue }
+            val lines = rows.getOrPut(section) { mutableListOf() }
+            val start = lines.indexOfFirst { it.isNotEmpty() }
+            if (start >= 0) lines.removeAt(start)
+            lines.addAll(if (start < 0) lines.size else start, own)
         }
-        val custom = text(Section.CUSTOM, MAX_CUSTOM)
-        if (!custom.isNullOrEmpty()) {
-            val parts = custom.split('|').map { it.trim() }.filter { it.isNotEmpty() }
-            if (parts.isNotEmpty()) rows[Section.CUSTOM] = parts.toMutableList()
-        }
+        text(Section.CUSTOM).filter { it.isNotEmpty() }.ifEmpty { null }?.let { rows[Section.CUSTOM] = it.toMutableList() }
     }
 
     private fun applyRules(rows: MutableMap<Section, MutableList<String>>, look: ElementLook) {
-        if (look.value(Section.PURSE.part, StyleProp.HIDE_DUNGEON) == "true" &&
-            rows.values.any { lines -> lines.any(LineFormat::inDungeon) }
-        ) rows.remove(Section.PURSE)
+        val away = listOf(Section.PURSE, Section.BANK).filter { look.value(it.part, StyleProp.HIDE_DUNGEON) == "true" }
+        if (away.isNotEmpty() && rows.values.any { lines -> lines.any(LineFormat::inDungeon) }) away.forEach(rows::remove)
         if (look.value(Section.SLAYER.part, StyleProp.HIDE_OUTSIDE_SLAYER) == "true" &&
-            rows[Section.AREA]?.none(LineFormat::inSlayerArea) == true
-        ) rows.remove(Section.SLAYER)
-        if (look.value(Section.EVENT.part, StyleProp.SORT_EVENTS) != "false") {
-            rows[Section.EVENT]?.takeIf { it.size > 1 }?.let { rows[Section.EVENT] = sortedEvents(it) }
+            rows[Section.AREA]?.none { it.trim() != SectionRules.RIFT && LineFormat.inSlayerArea(it) } == true
+        ) {
+            rows.remove(Section.SLAYER)
+            rows.remove(Section.SLAYER_STATS)
         }
     }
 
@@ -95,8 +134,8 @@ internal object SidebarRows {
             else -> globalCompact && section in compactable
         }
         val formatted = when {
-            section == Section.TIME && values?.get(StyleProp.CLOCK_24.key) == "true" -> LineFormat.clock(line)
-            section == Section.DATE && values != null -> LineFormat.date(line, values[StyleProp.DATE_ORDER.key])
+            (section == Section.TIME || section == Section.CLOCK) && values?.get(StyleProp.CLOCK_24.key) == "true" -> LineFormat.clock(line)
+            section == Section.LOBBY && values != null -> LineFormat.date(line, values[StyleProp.DATE_ORDER.key])
             section == Section.PET && values?.get(StyleProp.SHOW_LEVEL.key) == "false" -> LineFormat.withoutLevel(line)
             section == Section.OTHER && values?.get(StyleProp.MARK_UNKNOWN.key) == "true" && line.isNotEmpty() -> "[?] $line"
             compact -> LineFormat.compact(line)

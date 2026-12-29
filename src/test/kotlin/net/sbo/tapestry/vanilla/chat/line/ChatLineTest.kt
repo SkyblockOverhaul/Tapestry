@@ -24,4 +24,11 @@ class ChatLineTest {
         )
         assertEquals(listOf("Party > ", "Alex"), ChatLine.read(text).map { it.text })
     }
+
+    @Test
+    fun theRestOfAWrappedSeparatorIsLeftOut() {
+        val rule = "-".repeat(40)
+        val lines = listOf("Hi", rule, " ---", "Text", " ---", rule, rule).map { FormattedCharSequence.forward(it, Style.EMPTY) }
+        assertEquals(lines.filterIndexed { i, _ -> i != 2 }, ChatLine.withoutRests(lines))
+    }
 }

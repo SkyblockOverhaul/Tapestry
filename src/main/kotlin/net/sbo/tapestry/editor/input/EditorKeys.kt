@@ -52,7 +52,7 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
         }
         if (writing) return null
         if (historyKey(keyInput) || switchKey(keyInput)) return true
-        if (key == InputConstants.KEY_ESCAPE && screen.selected != null) {
+        if (key == InputConstants.KEY_ESCAPE && (screen.selected != null || screen.area.targets.isNotEmpty())) {
             screen.select(null)
             return true
         }
@@ -76,12 +76,14 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
     private fun elementKey(keyInput: KeyEvent): Boolean? {
         val key = keyInput.key
         if (historyKey(keyInput)) return true
-        val target = screen.selected ?: return null
+        val area = screen.area.targets
+        val target = screen.selected ?: area.firstOrNull() ?: return null
         if (target.locked || target.hidden) return null
         if (key == InputConstants.KEY_DELETE && Tapestry.enabled) {
-            screen.hide(target)
+            if (area.size > 1) screen.edits.hide(area.toList()) else screen.hide(target)
             return true
         }
+        if (screen.selected == null && key !in ARROWS) return null
         val drag = screen.drag
         val amount = ElementDrag.step(keyInput.hasControlDown(), keyInput.hasShiftDown())
         when (key) {
@@ -135,6 +137,7 @@ internal class EditorKeys(private val screen: HudEditorScreen, private val panel
     }
 
     private companion object {
+        val ARROWS = intArrayOf(InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_UP, InputConstants.KEY_DOWN)
         val TOGGLES = intArrayOf(InputConstants.KEY_G, InputConstants.KEY_S, InputConstants.KEY_L, InputConstants.KEY_B, InputConstants.KEY_H)
     }
 }

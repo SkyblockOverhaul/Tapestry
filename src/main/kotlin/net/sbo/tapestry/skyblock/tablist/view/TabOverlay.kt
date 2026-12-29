@@ -6,6 +6,7 @@ import net.minecraft.util.FormattedCharSequence
 import net.sbo.tapestry.element.free.LiveTexts
 import net.sbo.tapestry.skyblock.tablist.content.TabContent
 import net.sbo.tapestry.skyblock.tablist.content.TabLine
+import net.sbo.tapestry.time.GameClock
 import net.sbo.weaveui.core.dom.Element
 import net.sbo.weaveui.core.dom.Ref
 import net.sbo.weaveui.core.dsl.div
@@ -41,7 +42,7 @@ internal class TabOverlay {
     /** Runs once per frame while the list is open. The pose starts at the top left corner of the list and already has [scale]. */
     fun draw(ctx: GuiGraphicsExtractor, mc: Minecraft, scale: Float, fit: Float) {
         val pose = ctx.pose()
-        val now = System.nanoTime() / 1_000_000L
+        val now = GameClock.now()
         live.begin()
         for (name in moving) {
             val place = name.node.current?.getBoundingClientRect() ?: continue

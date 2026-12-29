@@ -2,6 +2,10 @@ package net.sbo.tapestry.skyblock.scoreboard
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import net.sbo.tapestry.skyblock.text.ColorCodes
 
 /**
@@ -12,7 +16,11 @@ internal object LineFormat {
     private val clock = Regex("""\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])m\b""", RegexOption.IGNORE_CASE)
     private val date = Regex("""\b(0?[1-9]|1[0-2])/(0?[1-9]|[12]\d|3[01])/(\d{4}|\d{2})\b""")
     private val number = Regex("""(?<![\w.,])(?:\d{1,3}(?:,\d{3})+|\d{4,})(?:\.\d+)?(?![\w.,])""")
-    private val gain = Regex("""\h*\(\+[\d,.]+[kKmMbB]?\)""")
+
+    /** Hypixel cuts long lines, so the end of a change can be missing at the end of the line. */
+    private val gain = Regex("""\h*\((?:[+-][\d,.]+[kKmMbB]?\)|[+-]?[\d,.]*[kKmMbB]?$)""")
+    private val zero = Regex("""0(?:\.0+)?(?:/0)?""")
+    private const val CENTURY = 2000
     private val units = listOf("", "k", "M", "B", "T")
     private val level = Regex("""\[(?:Lvl|Level)\s+\d+]\s*""", RegexOption.IGNORE_CASE)
     private val dungeon = Regex("""The Catacombs\s*\([FM]\d+\)|Dungeon Cleared:|Cleared:\s*\d+%""", RegexOption.IGNORE_CASE)
@@ -61,6 +69,9 @@ internal object LineFormat {
         }
     }
 
+    /** True for a value that says there is none, like `0`, `0/0` or `Expired`. */
+    fun nothing(value: String) = value.isEmpty() || value == "Expired" || zero.matches(value)
+
     fun withoutLevel(line: String) = level.replaceFirst(line, "")
 
     fun withoutGain(line: String) = gain.replace(line, "")
@@ -76,7 +87,9 @@ internal object LineFormat {
         return prefix.removeSuffix(":") + end + line.substringAfter(':')
     }
 
-    fun season(line: String) = when {
+    /** @param plain True for the exact orange of Minecraft. */
+    fun season(line: String, plain: Boolean = false) = when {
+        plain && "Autumn" in line -> "color: #ffaa00;"
         "Spring" in line -> "color: #88db8e;"
         "Summer" in line -> "color: #ffda61;"
         "Autumn" in line -> "color: #ffa65a;"
@@ -89,8 +102,23 @@ internal object LineFormat {
         hour.toString().padStart(2, '0') + ":" + it.groupValues[2]
     }
 
-    /** Rewrites American dates. [order] is `day` for day/month/year and `year` for year-month-day, anything else keeps the line. */
+    private val dates = mapOf(
+        "us" to "MM/dd/yyyy", "us-dash" to "MM-dd-yyyy", "uk" to "dd/MM/yyyy", "uk-dash" to "dd-MM-yyyy", "iso" to "yyyy-MM-dd", "ymd" to "yyyy/MM/dd",
+        "long" to "dd MMMM yyyy", "short" to "dd MMM yyyy", "us-long" to "MMMM dd, yyyy", "us-short" to "MMM dd, yyyy"
+    ).mapValues { DateTimeFormatter.ofPattern(it.value, Locale.ENGLISH) }
+
+    private fun written(date: MatchResult, format: DateTimeFormatter): String {
+        val (month, day, year) = date.destructured
+        return try {
+            LocalDate.of(year.toInt() + if (year.length == 2) CENTURY else 0, month.toInt(), day.toInt()).format(format)
+        } catch (_: DateTimeException) {
+            date.value
+        }
+    }
+
+    /** Rewrites American dates. [order] is one of the choices of the date, anything unknown keeps the line. */
     fun date(line: String, order: String?): String {
+        dates[order]?.let { format -> return date.replace(line) { written(it, format) } }
         if (order != "day" && order != "year") return line
         return date.replace(line) {
             val month = it.groupValues[1].padStart(2, '0')

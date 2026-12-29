@@ -28,9 +28,9 @@ internal object SpotifyLooks {
 
     val parts = listOf(
         StylePart(Looks.FRAME, "Frame", linkedMapOf(
-            StyleProp.BOX_WIDTH to WIDTH.toString(), StyleProp.PADDING to "5", StyleProp.GAP to GAP.toString(), StyleProp.ALIGN to "left",
-            StyleProp.RADIUS to "4", StyleProp.BACKGROUND to Looks.PANEL, StyleProp.COVER_GROUND to "false",
-            StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to Looks.OUTLINE
+            StyleProp.BOX_WIDTH to WIDTH.toString(), StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to "5", StyleProp.GAP to GAP.toString(), StyleProp.ALIGN to "left",
+            StyleProp.RADIUS to "4", StyleProp.BACKGROUND to Looks.PANEL, StyleProp.BLUR to "false", StyleProp.COVER_GROUND to "false",
+            StyleProp.BORDER_WIDTH to "0", StyleProp.BORDER_COLOR to Looks.OUTLINE, StyleProp.FRAME_SHADOW to "0", StyleProp.FRAME_SHADOW_COLOR to Looks.SHADE
         ).withGrowth().withImage()),
         StylePart(COVER, "Cover", linkedMapOf(
             StyleProp.COVER_PLACE to "left", StyleProp.COVER_SIZE to COVER_SIZE.toString(), StyleProp.RADIUS to "3", StyleProp.COVER_GRAY to "false",

@@ -2,7 +2,7 @@ package net.sbo.tapestry.skyblock.area
 
 import net.minecraft.client.Minecraft
 import net.sbo.tapestry.api.editor.AreaRule
-import net.sbo.tapestry.api.editor.HudEditorScreen
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.skyblock.HypixelLocation
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
@@ -16,7 +16,6 @@ internal object AreaRules {
         private set
     private var rules: Map<String, AreaRule> = emptyMap()
     private var hidden: Set<String> = emptySet()
-    private var held: Set<String> = emptySet()
     private var mode: String? = null
     private var wasInSkyBlock = false
     private var tabChanged = true
@@ -24,6 +23,7 @@ internal object AreaRules {
     fun configure(next: Map<String, AreaRule>) {
         if (rules == next) return
         rules = next
+        HudKeys.configure(next)
         apply()
     }
 
@@ -55,12 +55,11 @@ internal object AreaRules {
     private fun apply() {
         val area = current?.name
         hidden = rules.filterValues { !it.shows(area) }.keys
-        held = rules.filterValues { it.held }.keys
     }
 
     /** Without rules this is one check, so it may run per frame. The editor still shows a hidden element as inactive. */
-    fun hides(id: String): Boolean = hidden.isNotEmpty() && id in hidden || held.isNotEmpty() && id in held && !peeking()
+    fun hides(id: String): Boolean = hidden.isNotEmpty() && id in hidden || rules.isNotEmpty() && !peeking(id)
 
     /** Without a key nothing could ever show them, and the editor has to show them too. */
-    private fun peeking() = HudKeys.peek.isDown || HudKeys.peek.isUnbound || Minecraft.getInstance().gui.screen() is HudEditorScreen
+    private fun peeking(id: String) = HudKeys.element(id)?.visible != false || currentEditor != null
 }

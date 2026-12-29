@@ -6,11 +6,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.element.ServerWideElement
+import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.spotify.debug.SpotifyDebug
 import net.sbo.tapestry.spotify.player.Playback
 import net.sbo.tapestry.spotify.player.SpotifyAction
@@ -59,7 +60,6 @@ internal object SpotifyHud {
 
     /** Runs once before Fabric closes the HUD registry. */
     fun install() {
-        SpotifyKeys.install()
         slot.install()
         onChatClick { clicked(it.x, it.y) }
         onChatScroll(::scrolled)
@@ -68,20 +68,20 @@ internal object SpotifyHud {
             element?.let { grip.drag(it, Minecraft.getInstance(), now) }
             grip.drop(now)
         }
-        ClientTickEvents.END_CLIENT_TICK.register(::tick)
+        ClientTickEvents.END_CLIENT_TICK.register { tick() }
         ClientLifecycleEvents.CLIENT_STOPPING.register { SpotifyLink.close() }
     }
 
-    private fun tick(mc: Minecraft) {
+    private fun tick() {
         val on = element != null && Tapestry.enabled
-        SpotifyKeys.poll { if (on) use(it) }
+        for (i in HudKeys.spotify.indices) while (HudKeys.spotify[i].consumeClick()) if (on) use(SpotifyAction.entries[i])
         if (!on && !SpotifyDebug.on) return SpotifyLink.stop()
         if (!coversReady) {
             coversReady = true
             Images.addFolder(SpotifyView.FOLDER, SpotifyCovers.dir)
         }
         SpotifyLink.start()
-        val editor = mc.gui.screen() as? HudEditorScreen
+        val editor = currentEditor
         refresh(editor != null)
         if (editor != null && told != status) {
             told = status
@@ -123,7 +123,7 @@ internal object SpotifyHud {
             return clear()
         }
         if (slot.update(settings)) dirty = true
-        if (Minecraft.getInstance().gui.screen() is HudEditorScreen) refresh(true)
+        if (currentEditor != null) refresh(true)
     }
 
     fun save() = slot.save()

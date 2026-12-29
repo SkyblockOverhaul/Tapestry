@@ -3,6 +3,7 @@ package net.sbo.tapestry.skyblock.pet.read
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.skyblock.gear.EquipmentMenus
+import net.sbo.tapestry.skyblock.ownSlots
 import net.sbo.tapestry.skyblock.pet.PetTracker
 import net.sbo.tapestry.skyblock.pet.data.PetCatalog
 
@@ -10,7 +11,7 @@ import net.sbo.tapestry.skyblock.pet.data.PetCatalog
 internal class PetMenus(private val tracker: PetTracker) {
     /** Reads the slots of the menu without those of the player. */
     fun read(title: String, menu: AbstractContainerMenu) {
-        val size = menu.slots.size - INVENTORY
+        val size = menu.ownSlots
         fun stack(slot: Int): ItemStack = if (slot < size) menu.slots[slot].item else ItemStack.EMPTY
         fun each(action: (ItemStack) -> Unit) {
             for (i in 0 until size) menu.slots[i].item.takeUnless { it.isEmpty }?.let(action)
@@ -64,7 +65,6 @@ internal class PetMenus(private val tracker: PetTracker) {
     }
 
     companion object {
-        private const val INVENTORY = 36
         private const val COLUMNS = 9
         private const val FIRST = 10
         private const val LAST = 43

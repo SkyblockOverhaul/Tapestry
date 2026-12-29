@@ -97,9 +97,15 @@ internal abstract class PlacedElement(
     /** A change in the editor starts from where the element is now, so it never jumps. */
     protected fun keep(x: String?, y: String?, editing: Boolean) {
         if (x == keptX && y == keptY) return
-        if (editing && !moving && width > 0 && exactWidth > 0f) commitPosition()
+        val convert = editing && !moving && width > 0 && exactWidth > 0f
+        if (convert) base = Growth.rebase(base, exactWidth, exactHeight, width, height, keptX, keptY)
         keptX = x
         keptY = y
+        if (!convert) return
+        dirty = true
+        val screen = width
+        width = -1
+        resolve(context, screen, height)
     }
 
     val growsLeft get() = !moving && Growth.toLeft(layout.x(width), placedWidth * scale, width, keptX)
@@ -121,7 +127,13 @@ internal abstract class PlacedElement(
         if (moving) put(renderX, renderY) else settle()
     }
 
-    override fun snapshot() = base
+    /** Takes over a style the element has not drawn with yet. Everything that reads the place to store it runs this first. */
+    protected open fun catchUp() = Unit
+
+    override fun snapshot(): HudLayout {
+        catchUp()
+        return base
+    }
 
     override fun restore(saved: HudLayout) {
         base = saved
@@ -152,10 +164,33 @@ internal abstract class PlacedElement(
         return layout.moved(anchor, renderX, renderY, scale, width, height).copy(width = exactWidth, height = exactHeight)
     }
 
-    override fun commitPosition() = change(placed(scale))
-    override fun scaleTo(value: Float) = change(placed(value))
-    override fun visibility(hidden: Boolean) = change(layout.copy(hidden = hidden))
-    override fun lock(locked: Boolean) = change(layout.copy(locked = locked))
-    override fun reset() = change(initial)
-    override fun layerTo(value: Int) = restore(base.copy(layer = value))
+    override fun commitPosition() {
+        catchUp()
+        change(placed(scale))
+    }
+
+    override fun scaleTo(value: Float) {
+        catchUp()
+        change(placed(value))
+    }
+
+    override fun visibility(hidden: Boolean) {
+        catchUp()
+        change(layout.copy(hidden = hidden))
+    }
+
+    override fun lock(locked: Boolean) {
+        catchUp()
+        change(layout.copy(locked = locked))
+    }
+
+    override fun reset() {
+        catchUp()
+        change(initial)
+    }
+
+    override fun layerTo(value: Int) {
+        catchUp()
+        restore(base.copy(layer = value))
+    }
 }

@@ -2,9 +2,11 @@ package net.sbo.tapestry.style
 
 import net.sbo.tapestry.api.style.StyleProp
 
-internal fun MutableMap<StyleProp, String>.withImage() = apply {
+/** With [fades] the image can be see through. The element then has to draw [net.sbo.tapestry.api.style.StyleCss.imageLayer]. */
+internal fun MutableMap<StyleProp, String>.withImage(fades: Boolean = false) = apply {
     this[StyleProp.IMAGE] = ""
     this[StyleProp.IMAGE_MODE] = "stretch"
+    if (fades) this[StyleProp.IMAGE_ALPHA] = StyleProp.IMAGE_ALPHA.max.toString()
     this[StyleProp.IMAGE_X] = StyleProp.CENTER.toString()
     this[StyleProp.IMAGE_Y] = StyleProp.CENTER.toString()
     this[StyleProp.SLICE] = StyleProp.DEFAULT_SLICE.toString()

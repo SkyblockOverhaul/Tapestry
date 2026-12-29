@@ -106,6 +106,8 @@ internal object TextureLibrary {
         //#endif
     }
 
+    fun accepts(file: Path) = supported(file.fileName.toString()) && LibraryFiles.tooLarge(file, Images.MAX_FILE_BYTES) == null
+
     private fun supported(name: String) = LibraryFiles.extension(name) in Images.EXTENSIONS
 
     private fun scan() {

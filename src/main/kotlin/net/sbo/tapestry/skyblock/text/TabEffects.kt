@@ -16,8 +16,7 @@ internal object TabEffects {
 
     fun time(name: String): String? {
         if (name.isBlank()) return null
-        val mc = Minecraft.getInstance()
-        val times = cached ?: parse(TabSections.entries(mc).map { it.tabListDisplayName?.string.orEmpty() }).also { if (mc.player != null) cached = it }
+        val times = cached ?: parse(TabSections.plain()).also { if (Minecraft.getInstance().player != null) cached = it }
         return find(times, name)
     }
 

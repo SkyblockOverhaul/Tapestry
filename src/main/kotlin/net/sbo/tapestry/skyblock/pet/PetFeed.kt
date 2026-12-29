@@ -6,6 +6,7 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.world.item.ItemStack
 import net.sbo.tapestry.data.LayoutStore
 import net.sbo.tapestry.skyblock.MenuWatch
+import net.sbo.tapestry.skyblock.SkyBlockProfile
 import net.sbo.tapestry.skyblock.pet.data.Pet
 import net.sbo.tapestry.skyblock.pet.data.PetCatalog
 import net.sbo.tapestry.skyblock.pet.data.PetStore
@@ -17,7 +18,6 @@ import net.sbo.tapestry.skyblock.pet.read.PetWidget
 import net.sbo.tapestry.skyblock.pet.read.Tinted
 import net.sbo.tapestry.skyblock.pet.xp.MayorPerks
 import net.sbo.tapestry.skyblock.scoreboard.LineFormat
-import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.scoreboard.TabSections
 import net.sbo.tapestry.time.GameClock
 import net.sbo.tapestry.vanilla.VanillaHud
@@ -70,6 +70,7 @@ internal object PetFeed {
         }
         if (!VanillaHud.inSkyBlock()) return
         mayor.refresh()
+        use(SkyBlockProfile.name)
         readTab(mc, now)
         watch.next(mc)?.let { menus.read(LineFormat.stripFormatting(it.title.string), it.menu) }
         val player = mc.player ?: return
@@ -103,7 +104,6 @@ internal object PetFeed {
         if (!tabDirty || now < tabAt) return
         tabAt = now + TAB_MS
         tabDirty = !tracker.tabCounts
-        TabSections.read()[Section.PROFILE]?.firstOrNull()?.let { use(it.substringAfter(':')) }
         val lines = TabSections.entries(mc).mapNotNull { it.tabListDisplayName }.map(Tinted::of)
         val next = tab.read(lines)
         if (tab.late) tabDirty = true
@@ -119,7 +119,7 @@ internal object PetFeed {
     private fun use(name: String) {
         val store = store ?: return
         val before = tracker.box
-        if (!store.use(name.trim().takeWhile { it.isLetter() })) return
+        if (!store.use(name)) return
         if (store.box === before) tracker.changed() else load(store)
     }
 
@@ -136,7 +136,6 @@ internal object PetFeed {
         PetTexts.upgraded(text)?.let { (name, level) -> tracker.attribute(name, level) }
         PetTexts.switched(text)?.let { (name, on) -> tracker.attribute(name, on = on) }
         PetTexts.added(line)?.let { name -> handPet?.takeIf { PetCatalog.matches(it.kind, name) }?.let(tracker::add) }
-        for (start in listOf("You are playing on profile:", "Your profile was changed to:")) if (text.startsWith(start)) use(text.removePrefix(start))
     }
 
     private fun hover(message: Component): List<Tinted> {

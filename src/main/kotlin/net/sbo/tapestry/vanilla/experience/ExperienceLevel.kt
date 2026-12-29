@@ -3,9 +3,9 @@ package net.sbo.tapestry.vanilla.experience
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.editor.EditorSettings
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.skyblock.ServerIcons.tinted
 import net.sbo.tapestry.skyblock.text.ColorCodes
 import net.sbo.tapestry.style.Looks
@@ -23,7 +23,7 @@ internal object ExperienceLevel : DocumentLayer() {
 
     override val parts = listOf(
         Looks.frame(
-            StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to DEFAULT_PADDING.toString(), StyleProp.GAP to DEFAULT_GAP.toString(),
+            StyleProp.FRAME_WIDTH to "", StyleProp.FRAME_HEIGHT to "", StyleProp.PADDING to DEFAULT_PADDING.toString(), StyleProp.GAP to DEFAULT_GAP.toString(),
             background = Looks.CLEAR_PANEL
         ),
         StylePart(Looks.VALUE, "Value", linkedMapOf(
@@ -53,7 +53,7 @@ internal object ExperienceLevel : DocumentLayer() {
     override fun render(ctx: GuiGraphicsExtractor) {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        val inEditor = mc.gui.screen() is HudEditorScreen
+        val inEditor = currentEditor != null
         if (!inEditor && (player.isSpectator || player.experienceLevel <= 0)) return
         val level = if (inEditor && player.experienceLevel <= 0) PREVIEW_LEVEL else player.experienceLevel
         val fresh = build(level != lastLevel) { content(level) }
@@ -69,7 +69,7 @@ internal object ExperienceLevel : DocumentLayer() {
         val text = "$prefix$level"
         val frameCss = "display: flex; flex-direction: row; align-items: center; justify-content: center; " +
             "padding: ${padding}px; gap: ${gap}px; background-color: transparent; border-radius: 4px; " +
-            look.css(Looks.FRAME)
+            look.css(Looks.FRAME) + look.centered("row")
         val shadow = StyleProp.SHADOW.css(look.value(Looks.VALUE, StyleProp.SHADOW) ?: "true")
         val valueCss = "font-family: ${Looks.FONT}; font-size: ${DEFAULT_SIZE}px; color: ${ExperienceStyle.LEVEL_COLOR}; $shadow " +
             look.css(Looks.VALUE)

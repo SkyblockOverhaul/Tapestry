@@ -1,12 +1,12 @@
 package net.sbo.tapestry.element
 
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.sbo.tapestry.api.Tapestry
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.HudLayout
 import net.sbo.tapestry.api.style.StylePart
 import net.sbo.tapestry.api.style.StyleProp
+import net.sbo.tapestry.editor.currentEditor
+import net.sbo.tapestry.element.effect.FrameEffects
 import net.sbo.tapestry.skyblock.ServerIcons
 import net.sbo.tapestry.skyblock.ServerIcons.serverText
 import net.sbo.tapestry.style.ElementLook
@@ -26,6 +26,7 @@ internal class WeaveUIElement(
     private val parts: List<StylePart> = emptyList()
 ) : PlacedElement(id, label, initial) {
     val look = ElementLook(parts)
+    private val effects = FrameEffects(look)
 
     /** A part the element does not use right now, like the bar while Health shows hearts. Its tab is left out. */
     var hiddenPart: String? = null
@@ -91,9 +92,9 @@ internal class WeaveUIElement(
     fun draw(ctx: GuiGraphicsExtractor) {
         if (!present || hidden) return
         val document = hud ?: return
-        if (styled != look.revision) follow()
+        catchUp()
         if (inactive) {
-            val editor = Minecraft.getInstance().gui.screen() as? HudEditorScreen ?: return
+            val editor = currentEditor ?: return
             if (!editor.showsInFull(this)) return measure(ctx, document)
         }
         if (fresh) {
@@ -101,15 +102,25 @@ internal class WeaveUIElement(
             VanillaHud.measure(ctx, document, scale)
             measured(document.width, document.height)
         }
-        document.draw(ctx, renderX, renderY, scale)
+        effects.around(ctx, renderX, renderY, document, scale) { document.draw(ctx, renderX, renderY, scale) }
         measured(document.width, document.height)
     }
 
     /** The first style belongs to the stored place. Every later one comes from the editor. */
     private fun follow() {
-        val editing = styled >= 0 && Minecraft.getInstance().gui.screen() is HudEditorScreen
+        val editing = styled >= 0 && currentEditor != null
         styled = look.revision
         keep(look.value(Looks.FRAME, StyleProp.GROW_X), look.value(Looks.FRAME, StyleProp.GROW_Y), editing)
+    }
+
+    override fun catchUp() {
+        if (styled != look.revision) follow()
+    }
+
+    /** The new place belongs to the newest style, so the sides that stay have to be known before. */
+    override fun restore(saved: HudLayout) {
+        catchUp()
+        super.restore(saved)
     }
 
     /** Lays the content out without showing it, so the outline of an inactive element has the right size. */

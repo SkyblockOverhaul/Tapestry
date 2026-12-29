@@ -62,7 +62,7 @@ internal abstract class GearHud(id: String, label: String, initial: HudLayout, p
         val direction = if (horizontal) "row" else "column"
         val size = slotSize()
         val gap = slotGap()
-        val frameCss = "display: flex; flex-direction: $direction; gap: ${gap}px; " + look.css(Looks.FRAME)
+        val frameCss = "display: flex; flex-direction: $direction; gap: ${gap}px; " + look.css(Looks.FRAME) + look.centered(direction)
         val slotCss = slotCss(size)
         val itemCss = itemCss(size)
         element.update {

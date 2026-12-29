@@ -11,6 +11,7 @@ import net.sbo.weaveui.core.dom.Element
 internal class PanelScroll(private val panel: EditorPanel) {
     var revealSelector: String? = null
     var revealRow = false
+    var revealTemplate = false
     private var anchor: String? = null
     private var anchorY = 0f
 
@@ -37,22 +38,9 @@ internal class PanelScroll(private val panel: EditorPanel) {
     fun afterLayout() {
         val menu = panel.menu
         val screen = panel.screen
-        if (menu.showPicker) {
-            val rows = screen.root.document.body.querySelector(".style-list")
-            val picker = rows?.querySelector(".image-picker")
-            if (rows != null && picker != null) {
-                menu.showPicker = false
-                show(rows, picker)
-            }
-        }
-        if (revealRow) {
-            val rows = screen.root.document.body.querySelector(".menu-list")
-            val row = rows?.querySelector(".picked")
-            if (rows != null && row != null) {
-                revealRow = false
-                show(rows, row)
-            }
-        }
+        if (menu.showPicker && reveal(".style-list", ".image-picker")) menu.showPicker = false
+        if (revealRow && reveal(".menu-list", ".picked")) revealRow = false
+        if (revealTemplate && reveal(".help-body", ".template-controls")) revealTemplate = false
         if (panel.frame.collapsed || panel.dragging || anchor == null && revealSelector == null) return
         val list = screen.root.document.body.querySelector("#elements") ?: return
         val id = anchor
@@ -65,6 +53,13 @@ internal class PanelScroll(private val panel: EditorPanel) {
         val selector = revealSelector ?: return
         revealSelector = null
         show(list, list.querySelector(selector) ?: return)
+    }
+
+    /** False while the row does not exist yet. */
+    private fun reveal(list: String, row: String): Boolean {
+        val view = panel.screen.root.document.body.querySelector(list) ?: return false
+        show(view, view.querySelector(row) ?: return false)
+        return true
     }
 
     private fun show(list: Element, row: Element) {

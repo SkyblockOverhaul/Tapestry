@@ -4,23 +4,27 @@ import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.sbo.tapestry.library.font.GameFont
 import net.sbo.weaveui.core.dom.Element
 
 /**
  * One wrapped chat line of Minecraft, prepared once. All sizes are GUI pixels before the chat scale.
  * Leading spaces become a margin of the same width as in Minecraft. Many of them mean the server centered the text by hand, so the text
  * centers in its old place whatever the font.
+ * @param limit The width Minecraft wrapped the line to. It wraps with another font than the server counts with, so the old place can end
+ * outside of the chat.
  */
-internal class ChatLine(val source: FormattedCharSequence) {
+internal class ChatLine(val source: FormattedCharSequence, limit: Int = Int.MAX_VALUE) {
     var runs = read(source)
         private set
 
     private val indent = runs.takeWhile { it.text.isBlank() }.sumOf { it.text.length } +
         (runs.firstOrNull { it.text.isNotBlank() }?.text?.let { text -> text.length - text.trimStart(' ').length } ?: 0)
-    private val plain = runs.joinToString("") { it.text }
-    val text = plain.trim()
-    val margin = indent * SPACE
-    val width = (Minecraft.getInstance().font.width(source) - margin).coerceAtLeast(0)
+    private val content = runs.joinToString("") { it.text }
+    val text = content.trim()
+    private val place = indent * SPACE
+    val width = (GameFont.packWidth(source) - place).coerceIn(0, limit)
+    val margin = if (place + width <= limit) place else (limit - width) / 2
     val centered = indent >= CENTERED
     val rule = if (isRule(text)) runs.first { it.text.isNotBlank() }.style else null
 
@@ -62,7 +66,7 @@ internal class ChatLine(val source: FormattedCharSequence) {
     /** Reads the places of all runs from the layout and builds [hit] from them. Runs once per line after its first draw. */
     fun measure(row: Element) {
         val origin = row.getBoundingClientRect().x
-        val bar = Minecraft.getInstance().font.width(BAR_TEXT).coerceAtLeast(1)
+        val bar = Minecraft.getInstance().font.splitter.stringWidth(BAR_TEXT).coerceAtLeast(1f)
         val spans = ArrayList<Pair<Style, Int>>()
         var drawn = 0
         for (run in runs) {
@@ -102,6 +106,24 @@ internal class ChatLine(val source: FormattedCharSequence) {
         private const val RULE_CHARS = "-_=~—─━═▬"
 
         fun isRule(text: String) = text.length >= RULE_LENGTH && text[0] in RULE_CHARS && text.all { it == text[0] }
+
+        fun withoutRests(lines: List<FormattedCharSequence>): List<FormattedCharSequence> {
+            var rule: Char? = null
+            return lines.filter { line ->
+                val text = plain(line)
+                val last = rule
+                val rest = last != null && text.startsWith(' ') && text.isNotBlank() && text.trim().all { it == last }
+                if (!rest) rule = text.trim().takeIf(::isRule)?.first()
+                !rest
+            }
+        }
+
+        private fun plain(source: FormattedCharSequence) = buildString {
+            source.accept { _, _, code ->
+                appendCodePoint(code)
+                true
+            }
+        }
 
         fun read(source: FormattedCharSequence): List<ChatRun> {
             val runs = ArrayList<ChatRun>()

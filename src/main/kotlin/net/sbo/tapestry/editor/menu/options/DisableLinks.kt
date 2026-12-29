@@ -11,6 +11,7 @@ import net.sbo.tapestry.element.free.FreeLayers
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.tablist.TabWidgets
 import net.sbo.tapestry.spotify.SpotifyHud
+import net.sbo.tapestry.style.HiddenColors
 import net.sbo.tapestry.twitch.TwitchChat
 import net.sbo.tapestry.twitch.TwitchPlace
 import net.sbo.tapestry.twitch.frame.TwitchFrame
@@ -73,7 +74,7 @@ private fun NodeBuilder.twitchLinks(screen: HudEditorScreen, panel: EditorPanel,
 }
 
 private fun NodeBuilder.spotifyLinks(screen: HudEditorScreen, panel: EditorPanel, open: (EditorTarget?) -> Unit) {
-    button(className = "menu-link", title = "Keys for pause, skip, volume and more", onClick = { panel.toggle(EditorWindow.SPOTIFY) }) { +"Keybinds" }
+    button(className = "menu-link", title = "Keys for pause, skip, volume and more", onClick = { panel.toggle(EditorWindow.KEYBINDS) }) { +"Keybinds" }
     endLink("Turn off", "Takes Spotify off the HUD. Its place and look are kept") {
         open(null)
         screen.configure(screen.settings.copy(spotifyHud = false))
@@ -102,6 +103,7 @@ private fun NodeBuilder.deleteElement(screen: HudEditorScreen, target: EditorTar
             open(null)
             screen.configure(kind.with(settings, kind.ids(settings) - id).copy(
                 styles = settings.styles - id,
+                hiddenColors = HiddenColors.filter(settings.hiddenColors) { it != id },
                 areas = settings.areas - id,
                 groups = settings.groups.mapValues { (_, groups) -> groups.detach(id) }
             ))

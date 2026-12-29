@@ -48,9 +48,12 @@ internal class ElementDrag(private val screen: HudEditorScreen, private val pane
     private val width get() = screen.width
     private val height get() = screen.height
 
+    /** Several selected elements stay together whatever the keys say, and never link to others. */
+    private val several get() = screen.area.targets.size > 1
+
     /** Starts a drag at the mouse position in GUI pixels. When the group of the element cannot move it only sets [blocked]. */
     fun grab(target: EditorTarget, mouseX: Double, mouseY: Double) {
-        separating = minecraft.hasAltDown()
+        separating = minecraft.hasAltDown() && !several
         if (!prepareMove(target, separating)) return
         draggingElement = true
         grabX = mouseX - target.renderX
@@ -70,7 +73,11 @@ internal class ElementDrag(private val screen: HudEditorScreen, private val pane
 
     /** Collects what moves along and opens an undo step. With [free] the group stays behind. Returns false when the group is blocked. */
     private fun prepareMove(target: EditorTarget, free: Boolean): Boolean {
-        val members = if (free) null else groups.members(target.editorId)
+        val members = when {
+            free -> null
+            several -> screen.area.targets.flatMap { groups.members(it.editorId) ?: listOf(it.editorId) }.distinct()
+            else -> groups.members(target.editorId)
+        }
         blocked = !movement.begin(target, members, items, width, height) || !movement.targets.all(screen::active)
         if (blocked) {
             panel.changed()
@@ -93,7 +100,7 @@ internal class ElementDrag(private val screen: HudEditorScreen, private val pane
 
     fun drag(target: EditorTarget, mouseX: Double, mouseY: Double) {
         val free = separating || minecraft.hasAltDown()
-        if (!moved && free && !separating) {
+        if (!moved && free && !separating && !several) {
             separating = true
             movement.begin(target, null, items, width, height)
         }
@@ -112,7 +119,7 @@ internal class ElementDrag(private val screen: HudEditorScreen, private val pane
         if (!moved) for (i in movement.targets.indices) screen.notifyEdit(movement.targets[i])
         moved = true
         movement.move(ScreenCenter.snap(x), ScreenCenter.snap(y))
-        contact = if (Tapestry.enabled && snap && settings.link && !separating) movement.contact(candidates, horizontal, vertical) else null
+        contact = if (Tapestry.enabled && snap && settings.link && !separating && !several) movement.contact(candidates, horizontal, vertical) else null
     }
 
     /**

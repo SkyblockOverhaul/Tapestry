@@ -4,6 +4,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.AbstractContainerMenu
 
+private const val INVENTORY = 36
+
+/** How many slots come before those of the player. */
+internal val AbstractContainerMenu.ownSlots get() = (slots.size - INVENTORY).coerceAtLeast(0)
+
 /** Notices when the open container menu is another one or got new content, so a menu is read only then. */
 internal class MenuWatch {
     private var menu: AbstractContainerMenu? = null

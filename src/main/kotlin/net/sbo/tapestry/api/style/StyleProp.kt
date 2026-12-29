@@ -36,22 +36,34 @@ enum class StyleProp(
 
     HEIGHT("height", "Height", StyleKind.LENGTH, 1, 24),
 
+    /** The fixed width of a whole element with its content centered. Content wider than that is cut. */
+    FRAME_WIDTH("frameWidth", "Width", StyleKind.LENGTH, 8, 480),
+
     /** The fixed height of a whole element with its content centered. Content taller than that is cut. */
     FRAME_HEIGHT("frameHeight", "Height", StyleKind.LENGTH, 8, 160),
-    PADDING("padding", "Padding", StyleKind.LENGTH, 0, 16),
+    PADDING("padding", "Padding", StyleKind.LENGTH, 0, 20),
     GAP("gap", "Spacing", StyleKind.LENGTH, 0, 16),
-    RADIUS("radius", "Corners", StyleKind.LENGTH, 0, 16),
+    RADIUS("radius", "Corners", StyleKind.LENGTH, 0, 20),
     BACKGROUND("background", "Background", StyleKind.COLOR),
+    /** The keys of the first two choices are those of the toggle this once was. */
+    BLUR("blur", "Blur behind", StyleKind.CHOICE, choices = listOf("false" to "Off", "true" to "Blur", "glass" to "Glass")),
 
     /** The border of a frame. Unlike [RING_WIDTH] it is part of the box. */
-    BORDER_WIDTH("borderWidth", "Outline", StyleKind.LENGTH, 0, 4),
+    BORDER_WIDTH("borderWidth", "Outline", StyleKind.LENGTH, 0, 10),
     BORDER_COLOR("borderColor", "Outline color", StyleKind.COLOR, requires = "borderWidth"),
 
-    BORDER_SIDES("borderSides", "Side colors", StyleKind.TOGGLE, requires = "borderWidth", hideOff = true),
+    /** The keys of the first two choices are those of the toggle this once was. */
+    BORDER_SIDES("borderSides", "Outline style", StyleKind.CHOICE, requires = "borderWidth", hideOff = true, choices = listOf(
+        "false" to "One color", "true" to "Per side", "corners" to "Per corner"
+    )),
     BORDER_TOP("borderTop", "Top color", StyleKind.COLOR, requires = "borderSides", requiresValue = "true", hideOff = true),
     BORDER_RIGHT("borderRight", "Right color", StyleKind.COLOR, requires = "borderSides", requiresValue = "true", hideOff = true),
     BORDER_BOTTOM("borderBottom", "Bottom color", StyleKind.COLOR, requires = "borderSides", requiresValue = "true", hideOff = true),
     BORDER_LEFT("borderLeft", "Left color", StyleKind.COLOR, requires = "borderSides", requiresValue = "true", hideOff = true),
+    BORDER_TOP_LEFT("borderTopLeft", "Top left", StyleKind.COLOR, requires = "borderSides", requiresValue = "corners", hideOff = true),
+    BORDER_TOP_RIGHT("borderTopRight", "Top right", StyleKind.COLOR, requires = "borderSides", requiresValue = "corners", hideOff = true),
+    BORDER_BOTTOM_LEFT("borderBottomLeft", "Bottom left", StyleKind.COLOR, requires = "borderSides", requiresValue = "corners", hideOff = true),
+    BORDER_BOTTOM_RIGHT("borderBottomRight", "Bottom right", StyleKind.COLOR, requires = "borderSides", requiresValue = "corners", hideOff = true),
 
     /**
      * Draws an outline outside the box, so the content keeps its size. It is a border with a negative margin.
@@ -62,6 +74,10 @@ enum class StyleProp(
 
     DROP("drop", "Shadow", StyleKind.LENGTH, 0, 4),
     DROP_COLOR("dropColor", "Shadow color", StyleKind.COLOR, requires = "drop"),
+
+    /** A soft shadow around a whole element. A bar has the hard [DROP] instead. */
+    FRAME_SHADOW("frameShadow", "Shadow", StyleKind.LENGTH, 0, 16),
+    FRAME_SHADOW_COLOR("frameShadowColor", "Shadow color", StyleKind.COLOR, requires = "frameShadow"),
     COLOR("color", "Text color", StyleKind.COLOR),
 
     VALUE_COLOR("valueColor", "Values", StyleKind.COLOR),
@@ -108,6 +124,8 @@ enum class StyleProp(
     IMAGE_MODE("imageMode", "Image fit", StyleKind.CHOICE, requires = "image", hideOff = true, choices = listOf(
         "stretch" to "Stretch", "fit" to "Fit", "fill" to "Fill", "center" to "Center", "tile" to "Tile", "slice" to "9-slice"
     )),
+
+    IMAGE_ALPHA("imageAlpha", "Opacity", StyleKind.LENGTH, 5, 100, requires = "image", hideOff = true),
 
     /** Moves the image inside the frame in percent like `background-position`. 0 is the left edge and 100 the right edge. */
     IMAGE_X("imageX", "Position X", StyleKind.LENGTH, 0, 100, requires = "imageMode", requiresValue = "fit|fill|center|tile", hideOff = true),
@@ -173,6 +191,41 @@ enum class StyleProp(
     /** Replaces the label in front of the colon, or stands in front of the experience level. Empty keeps the default. */
     PREFIX("prefix", "Label", StyleKind.TEXT),
 
+    BOARD_LABEL("boardLabel", "Label place", StyleKind.CHOICE, choices = listOf("before" to "Before", "after" to "After", "off" to "Off")),
+    LABEL_COLOR("labelColor", "Label color", StyleKind.COLOR),
+    GAP_ABOVE("gapAbove", "Blank line above", StyleKind.TOGGLE),
+    INDENT("indent", "Indent", StyleKind.TOGGLE),
+    LOBBY_DATE("lobbyDate", "Show date", StyleKind.TOGGLE),
+    SMOOTH_TIME("smoothTime", "Every minute", StyleKind.TOGGLE),
+    TIME_MINUTES("timeMinutes", "Minutes", StyleKind.TOGGLE),
+    BITS_TOTAL("bitsTotal", "With available", StyleKind.TOGGLE),
+    BANK_LAYOUT("bankLayout", "Accounts", StyleKind.CHOICE, choices = listOf("coop" to "Co-op first", "personal" to "Own first", "sum" to "Sum")),
+    GEMS_AREA("gemsArea", "Only in shop", StyleKind.TOGGLE),
+    SHOW_MP("showMp", "Show amount", StyleKind.TOGGLE),
+    ARROW_COLOR("arrowColor", "Color by amount", StyleKind.TOGGLE),
+    ARROW_PERCENT("arrowPercent", "Percent", StyleKind.TOGGLE),
+    POWDER_SHOW("powderShow", "Amount", StyleKind.CHOICE, choices = listOf("current" to "Now", "total" to "Total", "both" to "Both")),
+    PET_DETAIL("petDetail", "Level below", StyleKind.TOGGLE),
+    MAYOR_TIME("mayorTime", "Time left", StyleKind.TOGGLE),
+    PERK_COUNT("perkCount", "Perk count", StyleKind.TOGGLE),
+    MAYOR_BOTH("mayorBoth", "With minister", StyleKind.TOGGLE),
+    JERRY_GUEST("jerryGuest", "Mayor of Jerry", StyleKind.TOGGLE),
+    FOXY_EVENT("foxyEvent", "Name extra event", StyleKind.TOGGLE),
+    PARTY_MAX("partyMax", "Members", StyleKind.LENGTH, 1, 30),
+    PARTY_EVERYWHERE("partyEverywhere", "Everywhere", StyleKind.TOGGLE),
+    SLAYER_SHOW_LEVEL("slayerShowLevel", "Show level", StyleKind.TOGGLE),
+    STATS_ROW("statsRow", "Per line", StyleKind.LENGTH, 1, 6),
+    HIDE_ZERO("hideZero", "Hide empty", StyleKind.TOGGLE),
+    ALL_EVENTS("allEvents", "All at once", StyleKind.TOGGLE),
+    EVENT_GAPS("eventGaps", "Lines between", StyleKind.TOGGLE),
+    EVENT_TAB("eventTab", "From tab list", StyleKind.TOGGLE),
+    EVENT_PREFIX("eventPrefix", "\"Event:\" label", StyleKind.TOGGLE, requires = "eventTab", requiresValue = "true", hideOff = true),
+    EVENT_DUNGEON("eventDungeon", "Not in dungeons", StyleKind.TOGGLE, requires = "eventTab", requiresValue = "true", hideOff = true),
+    EVENT_VOTES("eventVotes", "Votes", StyleKind.TOGGLE),
+    EVENT_POWDER("eventPowder", "Powder lines", StyleKind.TOGGLE),
+    TOGETHER("together", "Name \"Better Together\"", StyleKind.TOGGLE),
+    FLIGHT_LETTERS("flightLetters", "Flight as 3h 5m", StyleKind.TOGGLE),
+
     COLORED_MONTH("coloredMonth", "Season color", StyleKind.TOGGLE),
 
     /** Leaves the purse out while the scoreboard shows a dungeon run. */
@@ -222,6 +275,10 @@ enum class StyleProp(
     /** Replaces the title or the footer of the scoreboard. In the custom section it adds own lines, split by `|`. */
     CUSTOM_TEXT("customText", "Text", StyleKind.TEXT),
 
+    /** Takes the place of [CUSTOM_TEXT] on the Alpha server. */
+    ALPHA_TEXT("alphaText", "On Alpha", StyleKind.TEXT),
+    TITLE_OUTSIDE("titleOutside", "Outside SkyBlock", StyleKind.TOGGLE),
+
     /** What the editor calls a free element. It does not show in the game. */
     ELEMENT_NAME("elementName", "Name", StyleKind.TEXT),
 
@@ -229,7 +286,11 @@ enum class StyleProp(
     CLOCK_24("clock24", "24-hour clock", StyleKind.TOGGLE),
 
     /** Writes the date like the server, as day/month/year or as year-month-day. */
-    DATE_ORDER("dateOrder", "Date", StyleKind.CHOICE, choices = listOf("server" to "Auto", "day" to "DMY", "year" to "YMD")),
+    DATE_ORDER("dateOrder", "Date", StyleKind.CHOICE, choices = listOf(
+        "server" to "Like the server", "day" to "31/12/26", "year" to "26-12-31", "us" to "12/31/2026", "us-dash" to "12-31-2026", "uk" to "31/12/2026",
+        "uk-dash" to "31-12-2026", "iso" to "2026-12-31", "ymd" to "2026/12/31", "long" to "31 December 2026", "short" to "31 Dec 2026",
+        "us-long" to "December 31, 2026", "us-short" to "Dec 31, 2026"
+    )),
 
     BOX_WIDTH("boxWidth", "Width", StyleKind.LENGTH, 1, 8192),
 
@@ -266,8 +327,20 @@ enum class StyleProp(
     /** Chooses between own icons and those of the Hypixel resource pack. Auto takes the ones that fit the font. */
     SERVER_ICONS("serverIcons", "Icons", StyleKind.CHOICE, choices = listOf("auto" to "Auto", "vector" to "Vector", "pixel" to "Pixel")),
 
+    /** Keeps the colors of Hypixel inside of a scoreboard line. Off gives every section one color. */
+    SERVER_COLORS("serverColors", "Mixed colors", StyleKind.TOGGLE),
+
+    /** Gives every value of the line with several values the color of its own section. */
+    STATS_COLORS("statsColors", "Own colors", StyleKind.TOGGLE),
+
+    /** Shows the last known value where the server does not send it. */
+    KEEP_VALUE("keepValue", "Show everywhere", StyleKind.TOGGLE),
+
     /** One background behind the whole chat or one per line. Everything up to [CHAT_RIGHT_CLICK] shapes the custom chat. */
     CHAT_BOX("chatBox", "Box", StyleKind.CHOICE, choices = listOf("panel" to "One panel", "lines" to "Per line")),
+
+    /** Minecraft stops at 320. A larger number makes the custom chat wider, below that its own option counts. */
+    CHAT_WIDTH("chatWidth", "Width", StyleKind.LENGTH, 320, 1000),
 
     CHAT_FIT("chatFit", "Fit to text", StyleKind.TOGGLE),
 
@@ -357,6 +430,7 @@ enum class StyleProp(
 
     /** Also shows the pets in Exp Share slots that need a perk of the mayor. */
     PET_IDLE("petIdle", "Without perk", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
+    PET_NO_ITEM("petNoItem", "Without item", StyleKind.TOGGLE, requires = "musicLine", requiresValue = "true", hideOff = true),
     PET_GLIDE("petGlide", "Smooth XP", StyleKind.TOGGLE),
     PET_HINT("petHint", "Widget hint", StyleKind.TOGGLE);
 
@@ -385,6 +459,10 @@ enum class StyleProp(
         fun url(name: String) = "url('" + TextureLibrary.src(name) + "')"
 
         const val CENTER = 50
+
+        /** The choice of [BORDER_SIDES] with one color per corner. */
+        const val CORNERS = "corners"
+        const val GLASS = "glass"
 
         /** The color of a text outline without an own one. */
         const val EDGE_COLOR = "#000000e6"

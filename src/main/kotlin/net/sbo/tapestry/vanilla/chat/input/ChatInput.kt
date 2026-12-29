@@ -4,7 +4,6 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
 import net.sbo.tapestry.api.style.StyleProp
 import net.sbo.tapestry.element.KeyedDocument
@@ -19,6 +18,7 @@ import net.sbo.weaveui.core.dsl.div
 import net.sbo.weaveui.core.dsl.span
 import net.sbo.weaveui.core.layout.TextStyle
 import net.sbo.weaveui.fabric.font.FontManager
+import net.sbo.weaveui.fabric.font.VanillaFont
 
 /**
  * The look of the chat input and the search field. Minecraft keeps doing all the editing on its own input box.
@@ -41,6 +41,7 @@ internal object ChatInput {
     private var style: TextStyle? = null
     private var styleRevision = -1
     private var styleScale = 0
+    private var styleFonts = -1
     private val widths = HashMap<Int, Float>()
 
     @JvmStatic
@@ -57,12 +58,13 @@ internal object ChatInput {
 
     private fun value(prop: StyleProp) = ChatStyle.value(ChatStyle.INPUT, prop)
 
-    /** Read again when the style or the GUI scale changed. A new font also clears [widths]. */
+    /** Read again when the style, the GUI scale or a font changed. That also clears [widths]. */
     private fun style(): TextStyle {
         val current = style
         val scale = Minecraft.getInstance().window.guiScale
-        if (current != null && styleRevision == ChatStyle.revision && styleScale == scale) return current
+        if (current != null && styleRevision == ChatStyle.revision && styleScale == scale && styleFonts == FontManager.generation) return current
         styleScale = scale
+        styleFonts = FontManager.generation
         widths.clear()
         styleRevision = ChatStyle.revision
         val font = value(StyleProp.FONT)
@@ -75,10 +77,15 @@ internal object ChatInput {
         return TextStyle(listOf(family), ChatStyle.size(ChatStyle.INPUT).toFloat(), 400, false, -1).also { style = it }
     }
 
+    /** Minecraft rounds the width of a text up. For single letters that adds up, so they are measured without it. */
     private fun advance(code: Int): Float {
         val current = style()
         if (widths.size > CACHE) widths.clear()
-        return widths.getOrPut(code) { FontManager.width(String(Character.toChars(code)), current) }
+        return widths.getOrPut(code) {
+            val text = String(Character.toChars(code))
+            if (FontManager.fontFor(current) != null) FontManager.width(text, current)
+            else Minecraft.getInstance().font.splitter.stringWidth(text) * current.fontSize / VanillaFont.NATIVE_SIZE
+        }
     }
 
     private fun exact(text: String): Float {
@@ -121,10 +128,13 @@ internal object ChatInput {
 
     fun bar(ctx: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int) {
         val key = listOf(ChatStyle.revision, ChatStyle.phase, ChatLook.opens, width, height)
-        frame.get(key) {
+        val document = frame.get(key) {
             div(className = "chat-input " + ChatStyle.openClass(), key = "${ChatStyle.revision}/${ChatLook.opens}",
                 style = ChatStyle.css(ChatStyle.INPUT) + "width: ${width}px; height: ${height}px;")
-        }.draw(ctx, x.toFloat(), y.toFloat())
+        }
+        ChatStyle.inputEffects.around(ctx, x.toFloat(), y.toFloat(), width.toFloat(), height.toFloat(), 1f) {
+            document.draw(ctx, x.toFloat(), y.toFloat())
+        }
     }
 
     /** The cursor of the chat input hides while the search field is open. */
@@ -138,10 +148,8 @@ internal object ChatInput {
 
     /** Right edge of the chat panel on the screen, so the input can end below it. */
     fun panelRight(): Int {
-        val options = Minecraft.getInstance().options
-        val scale = options.chatScale().get().toFloat().coerceAtLeast(0.1f)
-        val width = ChatComponent.getWidth(options.chatWidth().get())
-        return ((ceil(width / scale) + 12) * scale).roundToInt()
+        val scale = Minecraft.getInstance().options.chatScale().get().toFloat().coerceAtLeast(0.1f)
+        return ((ceil(ChatLook.width() / scale) + 12) * scale).roundToInt()
     }
 
     fun release() {

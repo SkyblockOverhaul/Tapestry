@@ -1,7 +1,6 @@
 package net.sbo.tapestry.editor
 
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.KeyMapping
 import net.sbo.tapestry.api.Tapestry
 import net.sbo.tapestry.api.editor.EditorTarget
 import net.sbo.tapestry.api.editor.HudEditorScreen
@@ -12,12 +11,14 @@ import net.sbo.tapestry.editor.panel.PanelFrame
 import net.sbo.tapestry.editor.panel.PanelScroll
 import net.sbo.tapestry.editor.panel.PanelSearch
 import net.sbo.tapestry.editor.panel.panelBody
+import net.sbo.tapestry.editor.settings.SettingsTab
 import net.sbo.tapestry.editor.settings.editorPreferences
 import net.sbo.tapestry.editor.settings.hiderWindow
-import net.sbo.tapestry.editor.settings.spotifyWindow
+import net.sbo.tapestry.editor.settings.keybindWindow
 import net.sbo.tapestry.editor.settings.twitchWindow
 import net.sbo.tapestry.editor.tour.Tour
 import net.sbo.tapestry.editor.tour.tourCard
+import net.sbo.tapestry.keys.HudKey
 import net.sbo.tapestry.keys.HudKeys
 import net.sbo.tapestry.library.SoundLibrary
 import net.sbo.tapestry.skyblock.SkyBlockHud
@@ -46,11 +47,14 @@ internal class EditorPanel {
     val tour = Tour(this)
     val menuOpen get() = menu.target != null
 
+    private var returnToSettings = false
+    var settingsTab = SettingsTab.PROFILES
+        private set
     var window: EditorWindow? = null
         private set
 
     /** The keybind that waits for a key, or null. */
-    var binding: KeyMapping? = null
+    var binding: HudKey? = null
         private set
 
     val covered get() = window != null
@@ -77,6 +81,7 @@ internal class EditorPanel {
     fun options(target: EditorTarget?, x: Int? = null, y: Int? = null) {
         screen.finishStyle()
         screen.root.document.focusedElement?.blur()
+        binding = null
         menu.open(screen, target)
         if (target != null) {
             screen.select(target)
@@ -104,14 +109,20 @@ internal class EditorPanel {
             if (next != EditorWindow.HELP && next != EditorWindow.SETTINGS) options(null)
             if (next == EditorWindow.TWITCH) SoundLibrary.scan()
         }
+        returnToSettings = next == EditorWindow.KEYBINDS && window == EditorWindow.SETTINGS
         binding = null
         window = if (window == next) null else next
         changed()
     }
 
+    fun settings(tab: SettingsTab) {
+        settingsTab = tab
+        show(EditorWindow.SETTINGS)
+    }
+
     fun show(next: EditorWindow) = if (window == next) changed() else toggle(next)
 
-    fun bind(mapping: KeyMapping?) {
+    fun bind(mapping: HudKey?) {
         screen.root.document.focusedElement?.blur()
         binding = mapping
         changed()
@@ -119,13 +130,23 @@ internal class EditorPanel {
 
     /** Gives the key to the keybind that waits for one. False when none does. */
     fun bound(key: InputConstants.Key): Boolean {
-        HudKeys.bind(binding ?: return false, key)
-        bind(null)
+        val action = binding ?: return false
+        binding = null
+        val name = if (key == InputConstants.UNKNOWN) "" else key.name
+        if (action.element) {
+            val settings = screen.settings
+            val rule = settings.areas[action.id]
+            if (rule == null) changed() else screen.configure(settings.copy(areas = settings.areas + (action.id to rule.copy(key = name))))
+        } else {
+            HudKeys.bind(action, name)
+            changed()
+        }
         return true
     }
 
     fun closeCover() {
-        window?.let(::toggle)
+        if (window == EditorWindow.KEYBINDS && returnToSettings) show(EditorWindow.SETTINGS)
+        else window?.let(::toggle)
     }
 
     fun collapse(on: Boolean) {
@@ -249,9 +270,9 @@ internal class EditorPanel {
         val close = ::closeCover
         when (window) {
             EditorWindow.HELP -> editorHelp(enabled, close, tour::start)
-            EditorWindow.SETTINGS -> editorPreferences(screen, close)
+            EditorWindow.SETTINGS -> editorPreferences(this@EditorPanel, close)
             EditorWindow.TWITCH -> twitchWindow(screen, this@EditorPanel, close)
-            EditorWindow.SPOTIFY -> spotifyWindow(this@EditorPanel, close)
+            EditorWindow.KEYBINDS -> keybindWindow(this@EditorPanel, close)
             EditorWindow.HIDDEN_MESSAGES -> hiderWindow("", close)
             null -> Unit
         }

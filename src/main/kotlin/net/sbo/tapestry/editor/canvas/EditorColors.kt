@@ -10,6 +10,8 @@ internal object EditorColors {
     val GUIDE = 0xdc55ffdc.toInt()
     val SPACING = 0xf0ff5c8a.toInt()
 
+    const val AREA = 0x2255ffdc
+
     const val CENTER_LINE = 0x40ffffff
     const val GRID_LINE = 0x14ffffff
     const val PICK_HOVER = 0x6655ffdc

@@ -26,6 +26,7 @@ internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit, tour: (
         }
         group("Move and resize") {
             tip("Drag", "Move an element", "Grab it on the HUD or select its name in the list. Use the arrow keys to move it one pixel at a time.")
+            tip("Drag an area", "Select several", "Drag from an empty spot over the elements, then drag one of them or use the arrow keys to move all. Delete hides them. Hold Ctrl to start on top of an element.")
             tip("Scroll", "Change size", "Select an element and scroll over the HUD. Point at the part you want to keep in place. The number pad + and - keys also work.")
             tip("Shift", "Fine adjustments", "Hold Shift while scaling for 1% steps, Ctrl for 50%, or both for 5%. The range is 50% to 500%.")
         }
@@ -45,7 +46,7 @@ internal fun NodeBuilder.editorHelp(enabled: Boolean, close: () -> Unit, tour: (
                 tip("Layer", "What lies on top", "The number in the menu of an element. A higher one draws above a lower one where two overlap.")
                 tip("Codes", "Color your texts", "Texts and labels take the codes of Minecraft with &, like &a for green, &l for bold and &r for normal. Write && for a real &.")
                 tip("Pet", "Your active pet", "Open the Pets menu once so Tapestry knows your pets, and turn on the Pet widget with /widget for exact XP.")
-                tip("Hold a key", "Peek at an element", "Click Everywhere next to Shows and turn on Only while holding a key. The element then hides until you hold it, like your inventory.")
+                tip("Hold / Toggle", "Peek at an element", "Click Shows on an element, pick Hold or Toggle and set its key. Manage shortcuts under Tapestry settings > Keybinds.")
                 tip("Copy style", "Reuse a look", "Open Copy style in a menu and click the element to copy on the HUD. Apply to does the reverse for as many elements as you click. Text and bar colors stay unless you copy them too. Simple at the top of a menu hides the fine tuning.")
                 tip("SkyBlock", "Stats and scoreboard", "The action bar has two switches in its menu: Stats turns Health, Mana and more into own elements, Text styles what is left over. Both are also in the Features tab.")
                 tip("Tab list", "Own cards", "Its Widgets tab moves, hides and colors every card. It draws here only while selected.")

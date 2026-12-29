@@ -5,6 +5,7 @@ import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.style.StyleKind
 import net.sbo.tapestry.editor.EditorPanel
 import net.sbo.tapestry.editor.EditorWindow
+import net.sbo.tapestry.editor.settings.SettingsTab
 import net.sbo.tapestry.skyblock.SkyBlockHud
 import net.sbo.tapestry.skyblock.scoreboard.Section
 import net.sbo.tapestry.skyblock.statbars.stat.Stat
@@ -30,6 +31,7 @@ internal object SettingSearch {
         fun add(place: String, title: String, hidden: String = "", open: (EditorPanel) -> Unit) {
             if (results.size < MAX_RESULTS && (title.contains(text, true) || hidden.contains(text, true))) results += Result(place, title, open)
         }
+        add("Tapestry settings", "Minecraft font", "global game font inter ttf otf fonts folder") { it.settings(SettingsTab.LOOK) }
         for (feature in Feature.entries.sortedBy { it == Feature.STATS }) {
             if (!feature.on(screen.settings)) continue
             val targets: List<EditorTarget> = if (feature == Feature.STATS) SkyBlockHud.stats.filterIndexed { i, _ -> i < Stat.entries.size } else listOfNotNull(feature.target)
@@ -42,14 +44,18 @@ internal object SettingSearch {
             }
             if (feature == Feature.STATS) add("Health", "Effective Health", "ehp defense tank") { it.jump(SkyBlockHud.stats[Stat.HEALTH.ordinal], Looks.FRAME) }
             if (feature == Feature.SCOREBOARD) SkyBlockHud.board?.let { board ->
-                for (section in Section.entries) add("${board.label} > Sections", section.title) { it.jump(board, Looks.SECTIONS, section.name) }
-                add("${board.label} > Sections > Purse", "Show coin gains") { it.jump(board, Looks.SECTIONS, Section.PURSE.name) }
+                for (section in Section.entries) if (section.widgetPlace.isEmpty()) add("${board.label} > Sections", section.title) { it.jump(board, Looks.SECTIONS, section.name) }
+                add("${board.label} > Sections > Purse", "Show changes (+20)", "coin gains purse") { it.jump(board, Looks.SECTIONS, Section.PURSE.name) }
             }
         }
-        for (title in listOf("Layout profiles", "Share or import", "Fonts", "Turn off Tapestry")) add("Tapestry settings", title) { it.toggle(EditorWindow.SETTINGS) }
+        add("Tapestry settings", "Colors", "recolor palette theme replace color everywhere") { it.settings(SettingsTab.LOOK) }
+        add("Tapestry settings", "Profiles", "layout ready look preset minimal glass classic") { it.settings(SettingsTab.PROFILES) }
+        add("Tapestry settings", "Share or import", "code zip friend") { it.settings(SettingsTab.PROFILES) }
+        add("Tapestry settings", "Turn off Tapestry") { it.settings(SettingsTab.GENERAL) }
         for (title in listOf("Twitch channel", "Twitch bots and commands", "Twitch message sound", "7TV emotes", "Shared chat")) add("Twitch chat", title) { it.toggle(EditorWindow.TWITCH) }
         add("Hidden messages", "Hide chat messages", "filter block ignore regex") { it.toggle(EditorWindow.HIDDEN_MESSAGES) }
-        if (screen.settings.spotifyHud) for (action in SpotifyAction.entries) add("Spotify keybinds", action.title, "keybind hotkey") { it.toggle(EditorWindow.SPOTIFY) }
+        add("Tapestry settings", "Keybinds", "hotkey shortcut peek toggle scoreboard") { it.toggle(EditorWindow.KEYBINDS) }
+        for (action in SpotifyAction.entries) add("Keybinds > Spotify", action.title) { it.toggle(EditorWindow.KEYBINDS) }
         return results
     }
 

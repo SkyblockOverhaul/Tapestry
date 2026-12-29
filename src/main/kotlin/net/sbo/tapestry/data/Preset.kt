@@ -9,8 +9,9 @@ import net.sbo.tapestry.api.editor.EditorSettings
  * @property title The name in the settings and of the profile it becomes.
  */
 internal enum class Preset(val title: String, val detail: String) {
-    SWIFT("Swift", "Everything around the hotbar: health and mana bars, items and a small scoreboard, dark and without clutter."),
-    CLASSIC("Classic", "Close to Minecraft: its font, hearts and hotbar in their usual place, with your SkyBlock stats and scoreboard.");
+    MINIMAL("Minimal", "Bars, items and a small scoreboard around the hotbar, dark."),
+    GLASS("Glass", "Like Minimal with pet and music, on real looking glass."),
+    CLASSIC("Classic", "Hearts and hotbar like in Minecraft, with your SkyBlock stats.");
 
     /** Reads the file of this preset. The editor setup of [editor] stays, like the grid and the place of the panel. */
     fun load(editor: EditorSettings): SavedProfile {

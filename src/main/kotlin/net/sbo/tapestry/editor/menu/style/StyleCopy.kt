@@ -15,7 +15,7 @@ import net.sbo.tapestry.style.Looks
 internal object StyleCopy {
     /** Copied only when both elements start with the same value, else a bar would get the size of a scoreboard. */
     private val sizes = EnumSet.of(
-        StyleProp.WIDTH, StyleProp.FRAME_HEIGHT, StyleProp.MIN_WIDTH, StyleProp.MIN_HEIGHT, StyleProp.BOX_WIDTH, StyleProp.BOX_HEIGHT,
+        StyleProp.WIDTH, StyleProp.FRAME_WIDTH, StyleProp.FRAME_HEIGHT, StyleProp.MIN_WIDTH, StyleProp.MIN_HEIGHT, StyleProp.BOX_WIDTH, StyleProp.BOX_HEIGHT,
         StyleProp.SLOT_SIZE, StyleProp.DIRECTION
     )
 

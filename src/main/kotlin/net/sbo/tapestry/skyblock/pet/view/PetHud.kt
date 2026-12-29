@@ -2,9 +2,9 @@ package net.sbo.tapestry.skyblock.pet.view
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
-import net.sbo.tapestry.api.editor.HudEditorScreen
 import net.sbo.tapestry.api.hud.Anchor
 import net.sbo.tapestry.api.hud.HudLayout
+import net.sbo.tapestry.editor.currentEditor
 import net.sbo.tapestry.skyblock.area.Area
 import net.sbo.tapestry.skyblock.area.AreaRules
 import net.sbo.tapestry.skyblock.gear.GearHud
@@ -24,7 +24,7 @@ internal class PetHud : GearHud("tapestry:pet", "Pet", HudLayout(Anchor.LEFT, 4f
 
     override fun read(mc: Minecraft, player: LocalPlayer) {
         PetFeed.tick(mc)
-        val editor = mc.gui.screen() is HudEditorScreen
+        val editor = currentEditor != null
         if (revision != PetFeed.tracker.revision || widget != PetFeed.widget || editing != editor || glide.moves(GameClock.now())) dirty = true
         revision = PetFeed.tracker.revision
         widget = PetFeed.widget

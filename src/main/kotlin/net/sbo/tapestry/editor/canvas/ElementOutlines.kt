@@ -37,7 +37,7 @@ internal class ElementOutlines(private val screen: HudEditorScreen, private val 
             if (copying && target is VanillaLayer && target.fullScreen) continue
             val usable = copying && target !== selected && panel.menu.matches(screen, target)
             val color = when {
-                selected === target -> EditorColors.SELECTED
+                selected === target || !copying && target in screen.area.targets -> EditorColors.SELECTED
                 copying && target in panel.menu.copied -> EditorColors.LINK
                 copying -> if (usable) EditorColors.GUIDE else 0
                 contact === target -> EditorColors.LINK
